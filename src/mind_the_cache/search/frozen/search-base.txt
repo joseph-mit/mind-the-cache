@@ -1,0 +1,84 @@
+def restore_order(torch, tokens, orders):
+    return torch.zeros_like(tokens).scatter_(1, orders, tokens)
+
+def rollout(self, bsz, cfg=1.0, cfg_schedule="linear", labels=None, temperature=1.0, attn_mask = None, top_k=0, top_p=1.0, group_sizes = None, orders: torch.Tensor = None):
+    device = "cuda"
+    tokens = torch.zeros(bsz, self.seq_len, dtype=torch.int64, device=device)
+
+    orders_original = orders.clone()
+    orders = torch.cat([torch.zeros(bsz, 1, device=orders.device, dtype=orders.dtype), orders+1], dim=1)
+    pos_embed = torch.gather(self.pos_embed.clone().repeat(bsz, 1, 1), dim=1, index=orders.unsqueeze(-1).expand(-1, -1, self.pos_embed.shape[2]))
+
+    if labels is not None:
+        class_embedding = self.class_emb(labels)
+    else:
+        class_embedding = self.fake_latent.repeat(bsz, 1)
+
+    if not cfg == 1.0:
+        class_embedding = torch.cat([class_embedding, self.fake_latent.repeat(bsz, 1)], dim=0)
+        pos_embed = torch.cat([pos_embed, pos_embed], dim=0)
+        bsz = bsz * 2
+
+    self.enable_kv_cache(max_bs=bsz, max_seq_len=tokens.shape[1], n_cond_tokens=1, device=tokens.device)
+
+    group_sizes = torch.tensor(group_sizes, dtype=torch.int, device=device)
+    group_sizes_cumsum = torch.cumsum(group_sizes, dim=0)
+    group_sizes_cumsum = torch.cat([torch.tensor([0, 1], dtype=torch.int, device=device), group_sizes_cumsum+1])
+
+    for i in range(len(group_sizes)):
+        if i == 0:
+            previous_token = class_embedding.unsqueeze(1)
+        else:
+            previous_token = self.token_emb(tokens[:, group_sizes_cumsum[i]-1 : group_sizes_cumsum[i+1]-1])
+            if not cfg == 1.0:
+                previous_token = torch.cat([previous_token, previous_token], dim=0)
+
+        x_mask = self.mask_token.repeat(bsz, group_sizes[i], 1)
+
+        x = torch.cat([previous_token, x_mask], dim = 1) 
+        x = x + pos_embed[:, group_sizes_cumsum[i]:group_sizes_cumsum[i+2], :]
+        x = self.z_proj_ln(x)
+
+        input_pos = torch.arange(group_sizes_cumsum[i], group_sizes_cumsum[i+2])
+        num_new_ctx = previous_token.shape[1]
+        num_query_tokens = int(group_sizes[i].item())
+
+        for block in self.blocks:
+            x = block.forward_inference(x, input_pos, attn_mask, num_new_ctx=num_new_ctx,
+                num_query_tokens=num_query_tokens,)
+
+        x = self.norm(x)
+        x = x[:, -group_sizes[i]:]
+        logits = self.head(x)
+
+        if cfg_schedule == "linear":
+            cfg_iter = 1 + (cfg - 1) * torch.linspace(group_sizes_cumsum[i+1] - 1, group_sizes_cumsum[i+1] + logits.shape[1] - 2, logits.shape[1], device=device) / (group_sizes_cumsum[-1] - 1)
+        elif cfg_schedule == "constant":
+            cfg_iter = torch.tensor([cfg], device=device)
+        else:
+            raise NotImplementedError
+        if not cfg == 1.0:
+            cond_logits, uncond_logits = torch.chunk(logits, 2, dim=0)
+            B, N, C = cond_logits.shape
+            logits = uncond_logits + cfg_iter.unsqueeze(0).unsqueeze(-1).expand(B, N, C) * (cond_logits - uncond_logits)
+        else:
+            B, N, C = logits.shape
+
+        sampled_token = sample(logits.reshape(B*N, 1, C), temperature=temperature, top_k=top_k, top_p=top_p)[0]
+        sampled_token = sampled_token.reshape(B, N)
+        tokens[:, group_sizes_cumsum[i+1]-1:group_sizes_cumsum[i+2]-1] = sampled_token
+
+    tokens = restore_spatial(self, tokens, orders_original)
+
+    self.disable_kv_cache()
+
+    return tokens.long()
+
+def write(cache, step, k, v):
+    # A mismatch materializes only the newly committed rows in the reader layout.
+    for dest, src in zip(cache.write, (k, v)):
+        dest[:, :, step.past:step.live] = src[:, :, :step.added]
+    if cache.read is not cache.write:
+        cache.adapt(step)
+    for dest, src in zip(cache.read, (k, v)):
+        dest[:, :, step.live:step.end] = src[:, :, step.added:]
