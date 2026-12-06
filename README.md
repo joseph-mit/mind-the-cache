@@ -30,7 +30,7 @@ that every image stays the same, and measures how long each image takes.
 ### The idea in one step
 
 <p align="center">
-  <img src="docs/figures/cache_step.svg" width="760" alt="Cache rows 0 to 7 are committed. One step writes two context rows to slots 8 and 9 and two position queries to slots 10 and 11. Released LPD addresses them with the index list 8, 9, 10, 11; range writes copy into rows 8 to 10 and 10 to 12.">
+  <img src="docs/figures/cache_step.svg" width="100%" alt="Cache rows 0 to 7 are committed. One step writes two context rows to slots 8 and 9 and two position queries to slots 10 and 11. Released LPD addresses them with the index list 8, 9, 10, 11; range writes copy into rows 8 to 10 and 10 to 12.">
 </p>
 
 Released LPD sends the destinations of new cache rows as a tensor of positions. A range writer
