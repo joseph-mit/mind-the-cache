@@ -1,45 +1,42 @@
-<h1 align="center">Mind the Cache</h1>
-
-<p align="center"><b>Faster Autoregressive Image Generation with a Known Decoding Schedule</b></p>
-
-<p align="center">Joseph Firmansyah · Rongjie Huang · Alexandra Ding · Saisneha Ghatti</p>
-
 <p align="center">
-  <a href="#install-and-check-the-published-results">Quickstart</a> ·
-  <a href="#results">Results</a> ·
-  <a href="#run-it-on-a-gpu">Run on a GPU</a> ·
-  <a href="docs/reproduce.md">Reproduce</a> ·
-  <a href="#documentation">Docs</a> ·
-  <a href="#credits-and-license">Cite</a>
+  <img src="docs/figures/hero.svg" width="100%" alt="Mind the Cache: faster autoregressive image generation with a known decoding schedule. Joseph Firmansyah, Rongjie Huang, Alexandra Ding, Saisneha Ghatti.">
 </p>
 
 <p align="center">
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-2b5aa8">
-  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.5%2B-2b5aa8">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-5b6b80">
-  <img alt="Built on LPD" src="https://img.shields.io/badge/built%20on-LPD-c2412d">
+  <a href="#install-and-check-the-published-results"><b>Quickstart</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#results"><b>Results</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#run-it-on-a-gpu"><b>Run on a GPU</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="docs/reproduce.md"><b>Reproduce</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#documentation"><b>Docs</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#credits-and-license"><b>Cite</b></a>
 </p>
 
-[Locality-aware Parallel Decoding (LPD)](https://arxiv.org/abs/2507.01957) can predict two
-distant parts of an image in the same step. The corresponding entries sit next to each other
-in the attention cache. This package lets you change how the GPU writes and reads those
-entries, then measure how long it takes to produce the image.
+<br>
+
+[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) predicts several
+distant parts of an image in the same step. Their entries sit next to each other in the
+attention cache. This package changes how the GPU writes and reads those entries, checks
+that every image stays the same, and measures how long each image takes.
+
+<p align="center">
+  <img src="docs/figures/at-a-glance.svg" width="100%" alt="33.1 percent less time per image, 242.49 to 162.27 ms. 16.5 percent from range writes alone, 194.31 to 162.27 ms, 7 of 7 blocks. 9.5 percent from whole-program search versus the best handwritten choice, 158.98 to 143.83 ms. FID-50K unchanged at 2.3664.">
+</p>
+
+### The idea in one step
 
 <p align="center">
   <img src="docs/figures/cache_step.svg" width="760" alt="Cache rows 0 to 7 are committed. One step writes two context rows to slots 8 and 9 and two position queries to slots 10 and 11. Released LPD addresses them with the index list 8, 9, 10, 11; range writes copy into rows 8 to 10 and 10 to 12.">
 </p>
 
 Released LPD sends the destinations of new cache rows as a tensor of positions. A range writer
-copies into contiguous rows whose bounds the CPU already knows from the decoding schedule.
-The model, its weights and the cache contents stay the same. [The cache example](docs/cache-example.md)
+copies into contiguous rows whose bounds the CPU already knows from the decoding schedule. The
+model, its weights and the cache contents stay the same. [The cache example](docs/cache-example.md)
 walks through a full step.
-
-| On one NVIDIA H20, batch 1 | Time to a decoded image |
-| :--- | :--- |
-| Released LPD → range writes | 242.49 → 162.27 ms, 33.1% less |
-| Index lists → ranges, nothing else changed | 194.31 → 162.27 ms, 16.5% less, faster in 7 of 7 blocks |
-| Best handwritten choice → whole-program search | 158.98 → 143.83 ms, 9.5% less |
-| Image quality (FID-50K) | 2.3664 for both; all 50,000 Inception features identical |
 
 LPD is by Zhuoyang Zhang, Luke J. Huang, Chengyue Wu, Shang Yang, Kelly Peng, Yao Lu and
 Song Han ([code](https://github.com/mit-han-lab/lpd), MIT HAN Lab). This project builds on it.

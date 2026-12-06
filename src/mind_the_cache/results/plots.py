@@ -8,18 +8,20 @@ from statistics import median
 
 from mind_the_cache.results.data import rows
 
-MAIN = "#2b5aa8"      # the series a chart is about
-MUTED = "#86a6d8"     # comparisons
-ACCENT = "#c2412d"    # one highlight per chart
-INK = "#1d2733"
-SOFT_INK = "#5b6b80"
-GRID = "#e3e8ef"
+MAIN = "#14284b"      # the series a chart is about
+MUTED = "#9db7df"     # comparisons
+ACCENT = "#b8432f"    # one highlight per chart
+INK = "#14284b"
+SOFT_INK = "#6b7686"
+GRID = "#e7e2d8"
+PAPER = "#fbfaf7"
 
 
 def _style(plt):
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": GRID, "axes.labelcolor": SOFT_INK,
                          "xtick.color": SOFT_INK, "ytick.color": SOFT_INK, "svg.fonttype": "none",
-                         "font.family": "DejaVu Sans"})
+                         "font.family": "DejaVu Sans",
+                         "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER})
 
 
 def request_times(path: Path):

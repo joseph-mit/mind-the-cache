@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="33.1 percent less time per image; 16.5 percent from range writes alone; 9.5 percent from whole-program search; FID-50K unchanged at 2.3664.">
+<rect width="1280" height="300" rx="18" fill="#fbfaf7"/>
+<rect x="0.5" y="0.5" width="1279" height="299" rx="18" fill="none" stroke="#e7e2d8"/>
+<text x="80.0" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="68" fill="#b8432f">33.1%</text>
+<text x="82.0" y="188" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#14284b">less time per image</text>
+<text x="82.0" y="214" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7686">released LPD 242.49 ms → 162.27 ms</text>
+<rect x="336.0" y="72" width="1" height="150" fill="#e7e2d8"/>
+<text x="360.0" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="68" fill="#14284b">16.5%</text>
+<text x="362.0" y="188" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#14284b">from range writes alone</text>
+<text x="362.0" y="214" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7686">194.31 ms → 162.27 ms, 7 of 7 blocks</text>
+<rect x="616.0" y="72" width="1" height="150" fill="#e7e2d8"/>
+<text x="640.0" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="68" fill="#14284b">9.5%</text>
+<text x="642.0" y="188" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#14284b">from whole-program search</text>
+<text x="642.0" y="214" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7686">vs best handwritten, 158.98 → 143.83 ms</text>
+<rect x="896.0" y="72" width="1" height="150" fill="#e7e2d8"/>
+<text x="920.0" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="68" fill="#14284b">2.3664</text>
+<text x="922.0" y="188" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#14284b">FID-50K, unchanged</text>
+<text x="922.0" y="214" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7686">50,000 images, every feature identical</text>
+<text x="80" y="266" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" letter-spacing="2.5" fill="#6b7686">ONE NVIDIA H20  ·  20 STEPS  ·  EACH NUMBER FROM ITS OWN MATCHED EXPERIMENT</text>
+</svg>

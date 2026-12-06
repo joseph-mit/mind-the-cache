@@ -1,25 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="232" viewBox="0 0 760 232" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
   <title id="title">One LPD decoding step in the attention cache</title>
   <desc id="desc">Cache rows 0 to 7 are already committed. A step writes two context rows to slots 8 and 9 and two position queries to slots 10 and 11. Released LPD addresses them with the index list 8, 9, 10, 11; a range writer copies into rows 8 to 10 and 10 to 12.</desc>
-  <rect width="760" height="232" fill="#ffffff"/>
+  <rect width="760" height="232" rx="14" fill="#fbfaf7"/><rect x="0.5" y="0.5" width="759" height="231" rx="14" fill="none" stroke="#e7e2d8"/>
   <g font-size="13" fill="#5b6b80">
     <text x="40" y="34">Cache rows during one step</text>
   </g>
-  <g stroke="#ffffff" stroke-width="2">
-    <rect x="40"  y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="90"  y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="140" y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="190" y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="240" y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="290" y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="340" y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="390" y="48" width="48" height="48" rx="4" fill="#1f3f73"/>
-    <rect x="440" y="48" width="48" height="48" rx="4" fill="#4f7cc0"/>
-    <rect x="490" y="48" width="48" height="48" rx="4" fill="#4f7cc0"/>
-    <rect x="540" y="48" width="48" height="48" rx="4" fill="#a9c6ec"/>
-    <rect x="590" y="48" width="48" height="48" rx="4" fill="#a9c6ec"/>
-    <rect x="640" y="48" width="48" height="48" rx="4" fill="#eef2f7"/>
-    <rect x="690" y="48" width="48" height="48" rx="4" fill="#eef2f7"/>
+  <g stroke="#fbfaf7" stroke-width="2">
+    <rect x="40"  y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="90"  y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="140" y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="190" y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="240" y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="290" y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="340" y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="390" y="48" width="48" height="48" rx="4" fill="#14284b"/>
+    <rect x="440" y="48" width="48" height="48" rx="4" fill="#3d6fb6"/>
+    <rect x="490" y="48" width="48" height="48" rx="4" fill="#3d6fb6"/>
+    <rect x="540" y="48" width="48" height="48" rx="4" fill="#b9cfee"/>
+    <rect x="590" y="48" width="48" height="48" rx="4" fill="#b9cfee"/>
+    <rect x="640" y="48" width="48" height="48" rx="4" fill="#efece5"/>
+    <rect x="690" y="48" width="48" height="48" rx="4" fill="#efece5"/>
   </g>
   <g font-size="14" text-anchor="middle" fill="#ffffff">
     <text x="64" y="77">0</text><text x="114" y="77">1</text><text x="164" y="77">2</text><text x="214" y="77">3</text>
@@ -30,9 +30,9 @@
     <text x="564" y="77">10</text><text x="614" y="77">11</text>
   </g>
   <g font-size="12" fill="#1d2733">
-    <rect x="40" y="114" width="12" height="12" rx="2" fill="#1f3f73"/><text x="58" y="124">committed rows</text>
-    <rect x="200" y="114" width="12" height="12" rx="2" fill="#4f7cc0"/><text x="218" y="124">new context rows (kept)</text>
-    <rect x="400" y="114" width="12" height="12" rx="2" fill="#a9c6ec"/><text x="418" y="124">position queries (discarded after the step)</text>
+    <rect x="40" y="114" width="12" height="12" rx="2" fill="#14284b"/><text x="58" y="124">committed rows</text>
+    <rect x="200" y="114" width="12" height="12" rx="2" fill="#3d6fb6"/><text x="218" y="124">new context rows (kept)</text>
+    <rect x="400" y="114" width="12" height="12" rx="2" fill="#b9cfee"/><text x="418" y="124">position queries (discarded after the step)</text>
   </g>
   <g font-size="13">
     <text x="40" y="166" fill="#5b6b80">Released LPD</text>
@@ -40,6 +40,6 @@
     <text x="510" y="166" fill="#5b6b80">positions sent as a tensor</text>
     <text x="40" y="200" fill="#5b6b80">Range writes</text>
     <text x="180" y="200" fill="#1d2733" font-family="DejaVu Sans Mono, Menlo, monospace">k_cache[:, :, 8:10], k_cache[:, :, 10:12]</text>
-    <text x="510" y="200" fill="#c2412d">bounds already known on the CPU</text>
+    <text x="510" y="200" fill="#b8432f">bounds already known on the CPU</text>
   </g>
 </svg>
