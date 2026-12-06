@@ -37,10 +37,10 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-batch.svg" width="100%" alt="Trade-off. Fusion loses once you batch. Relative to PyTorch's attention, the fused kernel takes 0.95 times as long at batch 1 and 1.03 to 1.17 times as long from batch 16 to 64.">
+  <img src="docs/figures/tile-quality.svg" width="100%" alt="Image quality. Faster, with identical output. Every logit and every cache entry matched released LPD exactly, with a largest difference of 0.0 in 20- and 32-step runs. Across 50,000 images, every one of their 2,048 Inception features was identical, and FID-50K was 2.3664 for both.">
 </p>
 
-<p align="center"><a href="docs/protocols.md">How we measured&nbsp;›</a></p>
+<p align="center"><a href="docs/protocols.md">How we checked&nbsp;›</a></p>
 
 <br>
 
@@ -172,6 +172,6 @@ If this is useful to you, please cite it along with LPD ([CITATION.cff](CITATION
 
 <p><sub>² Median of three search runs (seeds 41 to 43), each capped at 180 GPU seconds, with edits proposed by GPT-6.1 Sol. The unseen inputs were batches of four. Measured separately from note 1.</sub></p>
 
-<p><sub>³ Same H20 and the same range-written cache, seven timing blocks per batch size.</sub></p>
+<p><sub>³ Logits and cache contents are compared with released LPD at every step of one 20-step and two 32-step runs. FID uses the ADM ImageNet 256 reference statistics.</sub></p>
 
 <p><sub>The macaw, tiger and Samoyed at the top are photographs, each shown in a 20-step decoding order. LPD did not generate them. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
