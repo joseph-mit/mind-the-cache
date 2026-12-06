@@ -21,10 +21,18 @@
 <br>
 
 <p align="center">
+  <img src="docs/figures/tile-step.svg" width="100%" alt="Inside one step. The cache write cost more than attention itself: in released LPD, GPU time per image summed over 24 layers and 20 steps was 19.67 ms for the input projection, 29.21 ms for the cache update, 25.02 ms for the attention call and 3.69 ms for the output projection. In each of the 24 layers, context tokens and position queries are projected into queries, keys and values. Context keys and values are written to the layer cache as new rows after the earlier rows; position-query keys and values are temporary. Attention produces context rows and query rows, and only query rows read the temporary keys. At layer 24, tokens are sampled from the query rows and become context for the next step.">
+</p>
+
+<p align="center"><a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
+
+<br>
+
+<p align="center">
   <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts, so before each step we know which cache rows it will fill. Rows 0 to 7 are already in the cache; a step adds rows 8 and 9, which are kept, and query rows 10 and 11, which are dropped after the step. With an index list, each row carries its own destination and the GPU runs a scatter. With two ranges, 8 to 10 and 10 to 12, it runs a plain copy.">
 </p>
 
-<p align="center"><a href="docs/cache-example.md">One step, in detail&nbsp;›</a>&emsp;&emsp;<a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
+<p align="center"><a href="docs/cache-example.md">The write, row by row&nbsp;›</a></p>
 
 <br>
 
@@ -170,8 +178,10 @@ If this is useful to you, please cite it along with LPD ([CITATION.cff](CITATION
 
 <p><sub>¹ One NVIDIA H20, one image, 20 steps, BF16, guidance scale 4.8. Medians of seven timing blocks run in shuffled order, each after two warmups. The clock covers sampling and decoding, not loading.</sub></p>
 
-<p><sub>² Median of three search runs (seeds 41 to 43), each capped at 180 GPU seconds, with edits proposed by GPT-6.1 Sol. The unseen inputs were batches of four. Measured separately from note 1.</sub></p>
+<p><sub>² PyTorch profiler on released LPD: one H20, one image, BF16, 20 steps. Each bar is GPU time for that operation, summed over all layers and steps.</sub></p>
 
-<p><sub>³ Logits and cache contents are compared with released LPD at every step of one 20-step and two 32-step runs. FID uses the ADM ImageNet 256 reference statistics.</sub></p>
+<p><sub>³ Median of three search runs (seeds 41 to 43), each capped at 180 GPU seconds, with edits proposed by GPT-6.1 Sol. The unseen inputs were batches of four. Measured separately from note 1.</sub></p>
+
+<p><sub>⁴ Logits and cache contents are compared with released LPD at every step of one 20-step and two 32-step runs. FID uses the ADM ImageNet 256 reference statistics.</sub></p>
 
 <p><sub>The macaw, tiger and Samoyed at the top are photographs, each shown in a 20-step decoding order. LPD did not generate them. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
