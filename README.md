@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/figures/hero.svg" width="100%" alt="Mind the Cache: Rethinking GPU Attention Kernels for Autoregressive Image Generation. Joseph Firmansyah, Rongjie Huang, Alexandra Ding, Saisneha Ghatti. Department of Electrical Engineering and Computer Science, Massachusetts Institute of Technology.">
+  <img src="docs/figures/hero.svg" width="100%" alt="Mind the Cache: Rethinking GPU Attention Kernels for Autoregressive Image Generation. Joseph Firmansyah, Rongjie Huang, Alexandra Ding, Saisneha Ghatti. Department of Electrical Engineering and Computer Science, Massachusetts Institute of Technology. A scarlet macaw, a tiger and a Samoyed appear patch by patch in 20-step decoding orders.">
 </p>
 
 <p align="center">
@@ -159,4 +159,4 @@ If this is useful to you, please cite it along with LPD ([CITATION.cff](CITATION
 
 <p><sub>³ Same H20 and the same range-written cache, seven timing blocks per batch size.</sub></p>
 
-<p><sub>The tiger at the top is a photograph, shown in one of LPD's 20-step decoding orders. LPD did not generate it. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
+<p><sub>The macaw, tiger and Samoyed at the top are photographs, each shown in a 20-step decoding order. LPD did not generate them. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
