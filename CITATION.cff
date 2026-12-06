@@ -9,12 +9,16 @@ repository-code: "https://github.com/joseph-mit/mind-the-cache"
 authors:
   - family-names: Firmansyah
     given-names: Joseph
+    affiliation: Massachusetts Institute of Technology
   - family-names: Huang
     given-names: Rongjie
+    affiliation: Massachusetts Institute of Technology
   - family-names: Ding
     given-names: Alexandra
+    affiliation: Massachusetts Institute of Technology
   - family-names: Ghatti
     given-names: Saisneha
+    affiliation: Massachusetts Institute of Technology
 references:
   - type: article
     title: "Locality-aware Parallel Decoding for Efficient Autoregressive Image Generation"
