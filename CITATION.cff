@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the LPD paper it builds on."
+title: "Mind the Cache: Faster Autoregressive Image Generation with a Known Decoding Schedule"
+type: software
+version: 1.0.0
+date-released: 2026-12-06
+license: MIT
+repository-code: "https://github.com/joseph-mit/mind-the-cache"
+authors:
+  - family-names: Firmansyah
+    given-names: Joseph
+  - family-names: Huang
+    given-names: Rongjie
+  - family-names: Ding
+    given-names: Alexandra
+  - family-names: Ghatti
+    given-names: Saisneha
+references:
+  - type: article
+    title: "Locality-aware Parallel Decoding for Efficient Autoregressive Image Generation"
+    authors:
+      - family-names: Zhang
+        given-names: Zhuoyang
+      - family-names: Huang
+        given-names: Luke J.
+      - family-names: Wu
+        given-names: Chengyue
+      - family-names: Yang
+        given-names: Shang
+      - family-names: Peng
+        given-names: Kelly
+      - family-names: Lu
+        given-names: Yao
+      - family-names: Han
+        given-names: Song
+    journal: "arXiv preprint arXiv:2507.01957"
+    year: 2025
