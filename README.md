@@ -69,7 +69,8 @@ mind-the-cache results
 The first command checks that the measurement files are intact:
 
 ```text
-Packaged measurements are complete and unmodified: 11 files, 112 cache rows, 214 reader rows, 54 search rows, 4 frozen programs
+Packaged measurements are complete and unmodified:
+  11 files, 112 cache rows, 214 reader rows, 54 search rows, 4 frozen programs
 ```
 
 The second recomputes the table below from the raw timings. It needs Python 3.10 or later.
@@ -109,12 +110,21 @@ pip install ".[assets]"
 mind-the-cache prepare
 ```
 
-| Task | Command |
-| :--- | :--- |
-| Generate images | `mind-the-cache generate --class Samoyed tiger --implementation HH-masked --out samples.png` |
-| Time released, index-list and range writes | `mind-the-cache request --out runs/three-way.json` |
-| Time the model's programs | `mind-the-cache request --preset search --out runs/search.json` |
-| Record a demo and play it back | `mind-the-cache demo-record --class tiger --out traces/tiger.json`, then `mind-the-cache demo traces/` |
+```sh
+# Generate images
+mind-the-cache generate --class Samoyed tiger --implementation HH-masked \
+    --out samples.png
+
+# Time released LPD, index-list writes and range writes
+mind-the-cache request --out runs/three-way.json
+
+# Time the model's programs
+mind-the-cache request --preset search --out runs/search.json
+
+# Record a demo, then play it back in the browser
+mind-the-cache demo-record --class tiger --out traces/tiger.json
+mind-the-cache demo traces/
+```
 
 Before anything is timed, it has to produce the same logits and cache contents as released LPD at
 each step. You'll need an NVIDIA GPU with BF16 support, plus Triton for the custom kernels. We
@@ -136,16 +146,21 @@ If this is useful to you, please cite it along with LPD ([CITATION.cff](CITATION
 
 ```bibtex
 @software{firmansyah2026mindthecache,
-  title={Mind the Cache: Rethinking GPU Attention Kernels for Autoregressive Image Generation},
-  author={Firmansyah, Joseph and Huang, Rongjie and Ding, Alexandra and Ghatti, Saisneha},
-  institution={Department of Electrical Engineering and Computer Science, Massachusetts Institute of Technology},
+  title={Mind the Cache: Rethinking GPU Attention Kernels
+         for Autoregressive Image Generation},
+  author={Firmansyah, Joseph and Huang, Rongjie and
+          Ding, Alexandra and Ghatti, Saisneha},
+  institution={Department of Electrical Engineering and Computer Science,
+               Massachusetts Institute of Technology},
   url={https://github.com/joseph-mit/mind-the-cache},
   year={2026}
 }
 
 @article{zhang2025locality,
-  title={Locality-aware Parallel Decoding for Efficient Autoregressive Image Generation},
-  author={Zhang, Zhuoyang and Huang, Luke J and Wu, Chengyue and Yang, Shang and Peng, Kelly and Lu, Yao and Han, Song},
+  title={Locality-aware Parallel Decoding for Efficient
+         Autoregressive Image Generation},
+  author={Zhang, Zhuoyang and Huang, Luke J and Wu, Chengyue and
+          Yang, Shang and Peng, Kelly and Lu, Yao and Han, Song},
   journal={arXiv preprint arXiv:2507.01957},
   year={2025}
 }

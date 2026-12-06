@@ -6,7 +6,8 @@ Every GPU command below needs an NVIDIA GPU with BF16 support and the assets fro
 ## Generate an image
 
 ```sh
-mind-the-cache generate --class Samoyed 207 --seed 0 --implementation HH-masked --out samples.png
+mind-the-cache generate --class Samoyed 207 --seed 0 --implementation HH-masked \
+    --out samples.png
 ```
 
 `--class` takes ImageNet class IDs or exact class names, one image each. `--implementation`
@@ -75,7 +76,8 @@ baselines on fixed tokens before timing.
 ```sh
 mind-the-cache attention --vqgan_path TOKENIZER --pretrained_ckpt CHECKPOINT --bf16 \
     --generation_steps 20 --order lpd --lpd_order_file ORDERS --cfg 4.8 --eval_bsz 1 \
-    --compare_attn_impls baseline split_cq_qq_unified_fixed indexed_control contiguous fused_query \
+    --compare_attn_impls baseline split_cq_qq_unified_fixed indexed_control \
+        contiguous fused_query \
     --timed_batches 10 --skip_profile \
     --output_dir runs/attention/rep0
 mind-the-cache attention-summary runs/attention --pairs timed

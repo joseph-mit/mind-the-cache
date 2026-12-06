@@ -113,8 +113,8 @@ def verify_results_command(argv) -> int:
     except IntegrityError as error:
         print(f"FAILED: {error}", file=sys.stderr)
         return 1
-    print("Packaged measurements are complete and unmodified: " + ", ".join(f"{v} {k.replace('_', ' ')}"
-                                                                         for k, v in counts.items()))
+    print("Packaged measurements are complete and unmodified:")
+    print("  " + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in counts.items()))
     return 0
 
 

@@ -13,7 +13,7 @@ both kinds produce keys and values.
 @dataclass(frozen=True)
 class Step:
     past: int     # rows already committed to the cache
-    added: int    # context rows written at this step (the class row, or last step's tokens)
+    added: int    # context rows written now: the class row, or last step's tokens
     queries: int  # position queries, discarded after the step
 
     live = past + added
