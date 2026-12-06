@@ -10,3 +10,5 @@ traces/
 *.pth
 *.pt
 *.npz
+reproduction/
+.venv/

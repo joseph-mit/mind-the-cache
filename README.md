@@ -69,12 +69,23 @@ and Song Han ([code](https://github.com/mit-han-lab/lpd)).
 
 ## Quickstart
 
-You can check our numbers on a laptop. Nothing here needs a GPU, the model weights or a network
-connection.
+One command reproduces everything on a laptop. It needs Python 3.10 or later, but no GPU and no
+model weights.
 
 ```sh
 git clone https://github.com/joseph-mit/mind-the-cache
 cd mind-the-cache
+./reproduce.sh
+```
+
+It installs the package into `.venv`, checks the measurement files, recomputes every number on
+this page and draws the charts. Everything goes into a new folder under `reproduction/`. On a
+machine with an NVIDIA GPU, `./reproduce.sh --gpu` also downloads LPD-L and times every
+comparison again (see [Run it on a GPU](#run-it-on-a-gpu)).
+
+To run the steps yourself instead:
+
+```sh
 pip install .
 mind-the-cache verify-results
 mind-the-cache results
@@ -125,8 +136,14 @@ across the collection. Lower scores indicate a closer match.
 
 ## Run it on a GPU
 
-First download the checkpoint, tokenizer and generation orders (about 1.6 GB from Hugging Face).
-The files are checked against the ones we used.
+```sh
+./reproduce.sh --gpu          # timing at 20 and 32 steps, plus the search winners
+./reproduce.sh --gpu --fid    # adds the matched FID-50K pair (100,000 images)
+```
+
+The script downloads the checkpoint, tokenizer and generation orders (about 1.6 GB from Hugging
+Face), checks them against the ones we used, times each comparison and prints the new medians
+next to the published ones. To run the pieces by hand:
 
 ```sh
 pip install ".[assets]"

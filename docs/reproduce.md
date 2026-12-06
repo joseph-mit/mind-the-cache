@@ -1,5 +1,8 @@
 # Reproduction map
 
+`./reproduce.sh` at the top of the repository runs the offline column below in one go.
+`./reproduce.sh --gpu` adds the three-way and search timings, and `--fid` adds the FID-50K pair.
+
 Each published result has stored observations in `src/mind_the_cache/results/data/`, an
 offline command that recomputes it, and a GPU command that measures it again.
 
