@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  Run <code>./reproduce.sh</code> to recompute every number on this page.
+  Run <code>./reproduce.sh</code> to reproduce every number on this page.
 </p>
 
 <br>
