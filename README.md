@@ -1,21 +1,48 @@
-# Mind the Cache: Faster Autoregressive Image Generation with a Known Decoding Schedule
+<h1 align="center">Mind the Cache</h1>
 
-Joseph Firmansyah, Rongjie Huang, Alexandra Ding, Saisneha Ghatti
+<p align="center"><b>Faster Autoregressive Image Generation with a Known Decoding Schedule</b></p>
 
-This project builds on [Locality-aware Parallel Decoding (LPD)](https://arxiv.org/abs/2507.01957)
-by Zhuoyang Zhang, Luke J. Huang, Chengyue Wu, Shang Yang, Kelly Peng, Yao Lu and Song Han
-([code](https://github.com/mit-han-lab/lpd), MIT HAN Lab).
+<p align="center">Joseph Firmansyah · Rongjie Huang · Alexandra Ding · Saisneha Ghatti</p>
 
-LPD can predict two distant parts of an image in the same step. The corresponding entries
-sit next to each other in the attention cache. This package lets you change how the GPU
-writes and reads those entries, then measure how long it takes to produce the image.
+<p align="center">
+  <a href="#install-and-check-the-published-results">Quickstart</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#run-it-on-a-gpu">Run on a GPU</a> ·
+  <a href="docs/reproduce.md">Reproduce</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="#credits-and-license">Cite</a>
+</p>
 
-Here is the whole idea in one step. Say the cache already holds rows 0 to 7. The next step
-adds two tokens that were just sampled and two position queries, so it writes rows 8 to 11.
-Released LPD sends the destinations as a tensor of positions, `[8, 9, 10, 11]`. A range
-writer copies into rows `8:10` and `10:12`, whose bounds the CPU already knows from the
-decoding schedule. Nothing else about the model changes, and the cache contents are the same.
-[The cache example](docs/cache-example.md) walks through a full step.
+<p align="center">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-2b5aa8">
+  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.5%2B-2b5aa8">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-5b6b80">
+  <img alt="Built on LPD" src="https://img.shields.io/badge/built%20on-LPD-c2412d">
+</p>
+
+[Locality-aware Parallel Decoding (LPD)](https://arxiv.org/abs/2507.01957) can predict two
+distant parts of an image in the same step. The corresponding entries sit next to each other
+in the attention cache. This package lets you change how the GPU writes and reads those
+entries, then measure how long it takes to produce the image.
+
+<p align="center">
+  <img src="docs/figures/cache_step.svg" width="760" alt="Cache rows 0 to 7 are committed. One step writes two context rows to slots 8 and 9 and two position queries to slots 10 and 11. Released LPD addresses them with the index list 8, 9, 10, 11; range writes copy into rows 8 to 10 and 10 to 12.">
+</p>
+
+Released LPD sends the destinations of new cache rows as a tensor of positions. A range writer
+copies into contiguous rows whose bounds the CPU already knows from the decoding schedule.
+The model, its weights and the cache contents stay the same. [The cache example](docs/cache-example.md)
+walks through a full step.
+
+| On one NVIDIA H20, batch 1 | Time to a decoded image |
+| :--- | :--- |
+| Released LPD → range writes | 242.49 → 162.27 ms, 33.1% less |
+| Index lists → ranges, nothing else changed | 194.31 → 162.27 ms, 16.5% less, faster in 7 of 7 blocks |
+| Best handwritten choice → whole-program search | 158.98 → 143.83 ms, 9.5% less |
+| Image quality (FID-50K) | 2.3664 for both; all 50,000 Inception features identical |
+
+LPD is by Zhuoyang Zhang, Luke J. Huang, Chengyue Wu, Shang Yang, Kelly Peng, Yao Lu and
+Song Han ([code](https://github.com/mit-han-lab/lpd), MIT HAN Lab). This project builds on it.
 
 ## Install and check the published results
 
