@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <b>Every number on this page reproduces in one step:</b> <code>./reproduce.sh</code>
+  Run <code>./reproduce.sh</code> to recompute every number on this page.
 </p>
 
 <br>
@@ -28,7 +28,7 @@
   <img src="docs/figures/tile-speed.svg" width="100%" alt="Results. 33 percent less time to make an image with LPD-L, and the same FID. Released LPD 242.49 ms, index-list writes 194.31 ms, range writes 162.27 ms.">
 </p>
 
-<p align="center"><a href="#results">The numbers&nbsp;›</a>&emsp;&emsp;<a href="#reproduce">Reproduce in one step&nbsp;›</a></p>
+<p align="center"><a href="#results">Results&nbsp;›</a>&emsp;&emsp;<a href="#reproduce">Reproduce&nbsp;›</a></p>
 
 <br>
 
@@ -42,7 +42,7 @@
   <img src="docs/figures/tile-layer.svg" width="100%" alt="Inside one layer: where the keys and values go. Sampled tokens from the last step and the positions to fill in this step go into the layer, which computes a query, key and value for each. The sampled tokens' keys and values are written to the KV cache after those saved from earlier steps. The positions' keys and values are used once and dropped after the step. Attention gives outputs for the sampled tokens and for the positions to fill; only the positions read the keys used once. After the last of the 24 layers, tokens are picked for the positions, and they become sampled tokens for the next step.">
 </p>
 
-<p align="center"><a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
+<p align="center"><a href="docs/masks-and-fusion.md">Masks and fusion&nbsp;›</a></p>
 
 <br>
 
@@ -50,7 +50,7 @@
   <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts, so before each step we know which cache rows it will fill. Rows 0 to 7 are already in the cache; a step adds rows 8 and 9, which are kept, and query rows 10 and 11, which are dropped after the step. With an index list, each row carries its own destination and the GPU runs a scatter. With two ranges, 8 to 10 and 10 to 12, it runs a plain copy.">
 </p>
 
-<p align="center"><a href="docs/cache-example.md">The write, row by row&nbsp;›</a></p>
+<p align="center"><a href="docs/cache-example.md">The cache example&nbsp;›</a></p>
 
 <br>
 
@@ -58,7 +58,7 @@
   <img src="docs/figures/tile-search.svg" width="100%" alt="Search. We let a model rewrite the sampler. GPT-6.1 Sol edited three functions. Our best hand-tuned version takes 158.98 ms; the model's best program takes 143.83 ms, 9.5 percent less. Its edits: empty_like instead of zeros_like, expand instead of clone and repeat, a Python integer instead of item(), and one cache write instead of two.">
 </p>
 
-<p align="center"><a href="docs/search.md">The winning edits&nbsp;›</a></p>
+<p align="center"><a href="docs/search.md">The search winners&nbsp;›</a></p>
 
 <br>
 
@@ -66,7 +66,7 @@
   <img src="docs/figures/tile-quality.svg" width="100%" alt="Image quality. Range writes matched released LPD on all token scores and every cache row checked in the 20- and 32-step replays. In a separate test, all 2,048 Inception features matched for each of 50,000 image pairs. Both FID scores were 2.3664.">
 </p>
 
-<p align="center"><a href="docs/protocols.md">How we checked&nbsp;›</a></p>
+<p align="center"><a href="docs/protocols.md">Experiment protocols&nbsp;›</a></p>
 
 <br>
 
