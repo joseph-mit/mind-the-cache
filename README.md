@@ -51,7 +51,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-quality.svg" width="100%" alt="Image quality. Faster, with identical output. Every logit and every cache entry matched released LPD exactly, with a largest difference of 0.0 in 20- and 32-step runs. Across 50,000 images, every one of their 2,048 Inception features was identical, and FID-50K was 2.3664 for both.">
+  <img src="docs/figures/tile-quality.svg" width="100%" alt="Image quality. Range writes matched released LPD on all token scores and every cache row checked in the 20- and 32-step replays. In a separate test, all 2,048 Inception features matched for each of 50,000 image pairs. Both FID scores were 2.3664.">
 </p>
 
 <p align="center"><a href="docs/protocols.md">How we checked&nbsp;›</a></p>
@@ -60,8 +60,8 @@
 
 [Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD), from Song Han's
 lab at MIT, generates an image a group of tokens at a time and decides the groups before it
-starts. We use that to rewrite how the attention cache is written and read on the GPU. Every
-variant here is checked against the released model, step by step, before we time it.
+starts. We use that to rewrite how the attention cache is written and read on the GPU. We
+check each cache implementation against the released model before timing it.
 LPD's authors are Zhuoyang Zhang, Luke J. Huang, Chengyue Wu, Shang Yang, Kelly Peng, Yao Lu
 and Song Han ([code](https://github.com/mit-han-lab/lpd)).
 
@@ -92,27 +92,36 @@ The second recomputes the table below from the raw timings. It needs Python 3.10
 ## Results
 
 All timings are from one NVIDIA H20 with BF16, 20 steps and one image at a time, unless the row
-says otherwise. Each number is the median time to a finished image. Each row comes from its own
-experiment, so don't add the percentages together.
+says otherwise. Each number is the median time to a finished image. The first two rows use the same seven timing
+blocks. The first measures the full change from released LPD. The second isolates the write
+by keeping the buffers, attention masks and reader fixed.
 
 | Comparison | Baseline (ms) | Candidate (ms) | Reduction |
 | :--- | ---: | ---: | ---: |
-| Released LPD → range writes | 242.49 | 162.27 | 33.1% |
+| Released LPD → reusable cache with range writes | 242.49 | 162.27 | 33.1% |
 | Index lists → ranges, nothing else changed | 194.31 | 162.27 | 16.5% |
-| Released LPD → range writes, 32 steps | 372.13 | 247.97 | 33.4% |
+| Released LPD → reusable cache with range writes, 32 steps | 372.13 | 247.97 | 33.4% |
 | Our best hand-tuned version → the model's best program | 158.98 | 143.83 | 9.5% |
 | PyTorch attention → fused kernel | 199.10 | 189.56 | 4.8% |
 | Query projection outside → inside the kernel, 24 images | 16.37 | 17.90 | −9.3% |
-
-| Image quality | Released LPD | Range writes |
-| :--- | ---: | ---: |
-| FID-50K | 2.3664 | 2.3664 |
-| Identical Inception features | | 50,000 of 50,000 |
 
 Ranges beat index lists in all seven timing blocks. Resampling those blocks puts the saving
 between 10.7% and 21.4%, and five separate fresh processes gave a median of 8.6%. The fused
 kernel's lead at one image is within noise. The last row times a pair that differs only in where
 the query projection runs. [How we measured](docs/protocols.md) has the settings behind each row.
+
+### Image quality
+
+In a separate H20 run at batch 16, we paired images by class, prediction order and random seed.
+Inception-v3, an image classifier, represents each image with 2,048 numbers called features.
+Fréchet Inception Distance (FID) compares the features of generated and real ImageNet images
+across the collection. Lower scores indicate a closer match.
+
+| Check | Result |
+| :--- | ---: |
+| FID on 50,000 images per implementation | 2.3664 for both |
+| Pairs matching on all 2,048 features | 50,000 of 50,000 |
+| Pixel matches in the first 16 saved images | 16 of 16 |
 
 ## Run it on a GPU
 
@@ -140,10 +149,13 @@ mind-the-cache demo-record --class tiger --out traces/tiger.json
 mind-the-cache demo traces/
 ```
 
-Before anything is timed, it has to produce the same logits and cache contents as released LPD at
-each step. You'll need an NVIDIA GPU with BF16 support, plus Triton for the custom kernels. We
-measured on an H20; other GPUs may rank the kernels differently. Run `mind-the-cache --help` for
-the full list of commands.
+Before timing a request, we replay the tokens sampled by released LPD. At each step we compare
+the token scores (logits) and selected cache rows in all 24 layers. The benchmark times only
+implementations that pass the [numerical checks](docs/protocols.md#time-complete-requests).
+
+You'll need an NVIDIA GPU with BF16 support, plus Triton for the custom kernels. We measured
+on an H20. Other GPUs may rank the kernels differently. Run `mind-the-cache --help` for the
+full list of commands.
 
 ## Documentation
 
@@ -188,6 +200,6 @@ If this is useful to you, please cite it along with LPD ([CITATION.cff](CITATION
 
 <p><sub>³ Median of three search runs (seeds 41 to 43), each capped at 180 GPU seconds, with edits proposed by GPT-6.1 Sol. The unseen inputs were batches of four. Measured separately from note 1.</sub></p>
 
-<p><sub>⁴ Logits and cache contents are compared with released LPD at every step of one 20-step and two 32-step runs. FID uses the ADM ImageNet 256 reference statistics.</sub></p>
+<p><sub>⁴ We checked logits and selected cache rows at every step of one 20-step and two 32-step replays. In each layer we checked the first row, both sides of the boundary between old and new context, and the last new context row. FID uses the ADM ImageNet 256 reference statistics.</sub></p>
 
 <p><sub>The macaw, tiger and Samoyed at the top are photographs, each shown in a 20-step decoding order. LPD did not generate them. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
