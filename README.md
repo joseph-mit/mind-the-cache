@@ -21,7 +21,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts. Rows 0 to 7 are committed; a step writes context rows 8 and 9 and position queries 10 and 11. Before: one index list, 8, 9, 10, 11. After: two ranges, 8 to 10 and 10 to 12.">
+  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts, so before each step we know which cache rows it will fill. Rows 0 to 7 are already in the cache; a step adds rows 8 and 9, which are kept, and query rows 10 and 11, which are dropped after the step. With an index list, each row carries its own destination and the GPU runs a scatter. With two ranges, 8 to 10 and 10 to 12, it runs a plain copy.">
 </p>
 
 <p align="center"><a href="docs/cache-example.md">One step, in detail&nbsp;›</a>&emsp;&emsp;<a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
@@ -29,7 +29,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-search.svg" width="100%" alt="Search. We also let a model rewrite the sampler. Our best hand-tuned version takes 158.98 ms; the model's best program takes 143.83 ms, 9.5 percent less.">
+  <img src="docs/figures/tile-search.svg" width="100%" alt="Search. We let a model rewrite the sampler. GPT-6.1 Sol edited three functions. Our best hand-tuned version takes 158.98 ms; the model's best program takes 143.83 ms, 9.5 percent less. Its edits: empty_like instead of zeros_like, expand instead of clone and repeat, a Python integer instead of item(), and one cache write instead of two.">
 </p>
 
 <p align="center"><a href="docs/search.md">The winning edits&nbsp;›</a></p>
@@ -37,7 +37,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-batch.svg" width="100%" alt="Trade-off. Fusion loses once you batch. Relative to the PyTorch reader, the fused kernel takes 0.95 times as long at batch 1 and 1.03 to 1.17 times as long from batch 16 to 64.">
+  <img src="docs/figures/tile-batch.svg" width="100%" alt="Trade-off. Fusion loses once you batch. Relative to PyTorch's attention, the fused kernel takes 0.95 times as long at batch 1 and 1.03 to 1.17 times as long from batch 16 to 64.">
 </p>
 
 <p align="center"><a href="docs/protocols.md">How we measured&nbsp;›</a></p>
