@@ -1,7 +1,7 @@
 """Draw the README charts from the packaged measurements (needs the ``plots`` extra).
 
-Each chart is written twice, for light and dark page backgrounds. Backgrounds are
-transparent and text is converted to outlines, so the charts look the same everywhere.
+Backgrounds are transparent and text is converted to outlines, so the charts look the
+same in every viewer.
 """
 from __future__ import annotations
 
@@ -15,8 +15,6 @@ from mind_the_cache.results.data import rows
 THEMES = {
     "light": dict(main="#14284b", muted="#a7bde3", accent="#b8281d", ink="#1d1d1f", soft="#6e6e73",
                   grid="#e5e5ea", halo="#ffffff"),
-    "dark": dict(main="#dfe7f5", muted="#4d6690", accent="#ff5e4d", ink="#f5f5f7", soft="#a1a1a6",
-                 grid="#2c2f36", halo="#0d1117"),
 }
 FONTS = ("Inter", "Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans")
 
@@ -108,8 +106,6 @@ def main(argv=None):
         raise SystemExit("Install the plots extra: pip install 'mind-the-cache[plots]'") from error
     matplotlib.use("Agg")
     opt.out.mkdir(parents=True, exist_ok=True)
-    for theme in THEMES:
-        suffix = "" if theme == "light" else "-dark"
-        request_times(opt.out / f"request_times{suffix}.svg", theme)
-        readers_by_batch(opt.out / f"readers_by_batch{suffix}.svg", theme)
-    print(f"Wrote light and dark request_times and readers_by_batch charts to {opt.out}")
+    request_times(opt.out / "request_times.svg", "light")
+    readers_by_batch(opt.out / "readers_by_batch.svg", "light")
+    print(f"Wrote request_times.svg and readers_by_batch.svg to {opt.out}")
