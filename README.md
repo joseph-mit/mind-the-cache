@@ -21,7 +21,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-step.svg" width="100%" alt="Inside one step. The cache write cost more than attention itself: in released LPD, GPU time per image summed over 24 layers and 20 steps was 19.67 ms for the input projection, 29.21 ms for the cache update, 25.02 ms for the attention call and 3.69 ms for the output projection. In each of the 24 layers, context tokens and position queries are projected into queries, keys and values. Context keys and values are written to the layer cache as new rows after the earlier rows; position-query keys and values are temporary. Attention produces context rows and query rows, and only query rows read the temporary keys. At layer 24, tokens are sampled from the query rows and become context for the next step.">
+  <img src="docs/figures/tile-step.svg" width="100%" alt="Inside one step. Saving keys and values cost more than attention itself. Each layer saves the keys and values of every sampled token so later steps can reuse them; that store is the KV cache. In released LPD, GPU time per image summed over 24 layers and 20 steps was 19.67 ms for computing queries, keys and values, 29.21 ms for writing the KV cache, 25.02 ms for attention and 3.69 ms for projecting the output. One step: read the tokens sampled so far and the positions to fill; each of the 24 layers turns every input into a query, a key and a value; new keys and values are written to the KV cache; each position to fill reads every saved key and the model picks its token. The new tokens feed the next step, 20 steps in all.">
 </p>
 
 <p align="center"><a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
