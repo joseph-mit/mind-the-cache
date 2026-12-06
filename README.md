@@ -24,6 +24,12 @@
   <img src="docs/figures/tile-step.svg" width="100%" alt="Inside one step. Saving keys and values cost more than attention itself. Each layer saves the keys and values of every sampled token so later steps can reuse them; that store is the KV cache. In released LPD, GPU time per image summed over 24 layers and 20 steps was 19.67 ms for computing queries, keys and values, 29.21 ms for writing the KV cache, 25.02 ms for attention and 3.69 ms for projecting the output. One step: read the tokens sampled so far and the positions to fill; each of the 24 layers turns every input into a query, a key and a value; new keys and values are written to the KV cache; each position to fill reads every saved key and the model picks its token. The new tokens feed the next step, 20 steps in all.">
 </p>
 
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-layer.svg" width="100%" alt="Inside one layer: where the keys and values go. Sampled tokens from the last step and the positions to fill in this step go into the layer, which computes a query, key and value for each. The sampled tokens' keys and values are written to the KV cache after those saved from earlier steps. The positions' keys and values are used once and dropped after the step. Attention gives outputs for the sampled tokens and for the positions to fill; only the positions read the keys used once. After the last of the 24 layers, tokens are picked for the positions, and they become sampled tokens for the next step.">
+</p>
+
 <p align="center"><a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
 
 <br>
