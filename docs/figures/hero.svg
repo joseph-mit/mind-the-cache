@@ -4,8 +4,8 @@
 <text x="96" y="150" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" letter-spacing="4" fill="#6b7686">LOCALITY-AWARE PARALLEL DECODING</text>
 <text x="92" y="238" font-family="Georgia, 'Times New Roman', serif" font-size="84" fill="#14284b">Mind the Cache</text>
 <rect x="96" y="270" width="56" height="2" fill="#b8432f"/>
-<text x="96" y="318" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-style="italic" fill="#14284b">Faster autoregressive image generation</text>
-<text x="96" y="352" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-style="italic" fill="#14284b">with a known decoding schedule</text>
+<text x="96" y="318" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-style="italic" fill="#14284b">Rethinking GPU attention kernels</text>
+<text x="96" y="352" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-style="italic" fill="#14284b">for autoregressive image generation</text>
 <text x="96" y="420" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" letter-spacing="0.6" fill="#6b7686">Joseph Firmansyah  ·  Rongjie Huang  ·  Alexandra Ding  ·  Saisneha Ghatti</text>
 <rect x="840" y="92" width="17" height="17" rx="3" fill="#efece5"/>
 <rect x="860" y="92" width="17" height="17" rx="3" fill="#efece5"/>

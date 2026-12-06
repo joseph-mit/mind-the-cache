@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it and the LPD paper it builds on."
-title: "Mind the Cache: Faster Autoregressive Image Generation with a Known Decoding Schedule"
+title: "Mind the Cache: Rethinking GPU Attention Kernels for Autoregressive Image Generation"
 type: software
 version: 1.0.0
 date-released: 2026-12-06

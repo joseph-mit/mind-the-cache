@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/figures/hero.svg" width="100%" alt="Mind the Cache: faster autoregressive image generation with a known decoding schedule. Joseph Firmansyah, Rongjie Huang, Alexandra Ding, Saisneha Ghatti.">
+  <img src="docs/figures/hero.svg" width="100%" alt="Mind the Cache: Rethinking GPU Attention Kernels for Autoregressive Image Generation. Joseph Firmansyah, Rongjie Huang, Alexandra Ding, Saisneha Ghatti.">
 </p>
 
 <p align="center">
