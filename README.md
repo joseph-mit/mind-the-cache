@@ -16,15 +16,15 @@
   <img src="docs/figures/tile-speed.svg" width="100%" alt="Speed. A third less time per image. Released LPD takes 242.49 ms; range writes take 162.27 ms. Of the 80.22 ms removed, 32.04 ms comes from replacing index lists with ranges and 48.18 ms from reusable buffers, mask preparation and the reader.">
 </p>
 
-<p align="center"><a href="#results">See every measurement&nbsp;›</a>&emsp;&emsp;<a href="docs/reproduce.md">Reproduce it without a GPU&nbsp;›</a></p>
+<p align="center"><a href="#results">The numbers&nbsp;›</a>&emsp;&emsp;<a href="docs/reproduce.md">Reproduce on a laptop&nbsp;›</a></p>
 
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. The schedule already knows every address. Rows 0 to 7 are committed; a step writes context rows 8 and 9 and position queries 10 and 11. Before: one index list, 8, 9, 10, 11. After: two ranges, 8 to 10 and 10 to 12.">
+  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. The schedule knows where each key goes. Rows 0 to 7 are committed; a step writes context rows 8 and 9 and position queries 10 and 11. Before: one index list, 8, 9, 10, 11. After: two ranges, 8 to 10 and 10 to 12.">
 </p>
 
-<p align="center"><a href="docs/cache-example.md">Walk through one step&nbsp;›</a>&emsp;&emsp;<a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
+<p align="center"><a href="docs/cache-example.md">One step, in detail&nbsp;›</a>&emsp;&emsp;<a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
 
 <br>
 
@@ -32,7 +32,7 @@
   <img src="docs/figures/tile-search.svg" width="100%" alt="Search. Programs that rewrite the sampler. The best of eight handwritten choices takes 158.98 ms; the searched program takes 143.83 ms, 9.5 percent less.">
 </p>
 
-<p align="center"><a href="docs/search.md">See the winning edits&nbsp;›</a></p>
+<p align="center"><a href="docs/search.md">The winning edits&nbsp;›</a></p>
 
 <br>
 
@@ -40,7 +40,7 @@
   <img src="docs/figures/tile-batch.svg" width="100%" alt="Trade-off. One image, or many. Relative to the PyTorch reader, the fused kernel takes 0.95 times as long at batch 1 and 1.03 to 1.17 times as long from batch 16 to 64.">
 </p>
 
-<p align="center"><a href="docs/protocols.md">How each number was measured&nbsp;›</a></p>
+<p align="center"><a href="docs/protocols.md">How we measured&nbsp;›</a></p>
 
 <br>
 
@@ -55,7 +55,7 @@ Song Han at MIT HAN Lab ([code](https://github.com/mit-han-lab/lpd)).
 
 ## Quickstart
 
-Reproduce every published comparison on a laptop. No GPU, model weights or network access needed.
+Reproduce the published comparisons on a laptop. You don't need a GPU, model weights or a network connection.
 
 ```sh
 git clone https://github.com/joseph-mit/mind-the-cache
@@ -71,7 +71,7 @@ mind-the-cache results
 Packaged measurements are complete and unmodified: 11 files, 112 cache rows, 214 reader rows, 54 search rows, 4 frozen programs
 ```
 
-`results` recomputes each comparison below from the stored observations, then lists the files it read.
+`results` recomputes the comparisons below from the stored measurements and lists the files it read.
 Requires Python 3.10 or newer.
 
 ## Results
@@ -96,8 +96,7 @@ image. Each row is its own matched experiment; rows are never added together.
 Range writes beat index lists in 7 of 7 blocks, with a 95% block-resampled interval of 10.7% to
 21.4%; across five fresh processes the median saving was 8.6%. The fused-kernel interval at
 batch 1 includes zero. The last row is a controlled pair that moves only the query projection
-into the kernel. The [experiment protocols](docs/protocols.md) give the settings and source of
-every number.
+into the kernel. Settings and sources for each number are in the [experiment protocols](docs/protocols.md).
 
 ## Run it on a GPU
 
@@ -116,8 +115,8 @@ mind-the-cache prepare
 | Record and view a demo trace | `mind-the-cache demo-record --class tiger --out traces/tiger.json`, then `mind-the-cache demo traces/` |
 
 Every candidate must match released LPD on the same request, logits and cache rows at every step,
-before it is timed. Commands need an NVIDIA GPU with BF16 support; the kernels need Triton. Other
-GPUs can rank the readers differently. `mind-the-cache --help` lists every command.
+before it is timed. You need an NVIDIA GPU with BF16 support, and Triton for the kernels. Other
+GPUs can rank the readers differently. `mind-the-cache --help` lists all commands.
 
 ## Documentation
 
