@@ -13,7 +13,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-speed.svg" width="100%" alt="Speed. A third less time per image. Released LPD takes 242.49 ms; range writes take 162.27 ms. Of the 80.22 ms removed, 32.04 ms comes from replacing index lists with ranges and 48.18 ms from reusable buffers, mask preparation and the reader.">
+  <img src="docs/figures/tile-speed.svg" width="100%" alt="Results. 33 percent less time to make an image with LPD-L, and the same FID. Released LPD 242.49 ms, index-list writes 194.31 ms, range writes 162.27 ms.">
 </p>
 
 <p align="center"><a href="#results">The numbers&nbsp;›</a>&emsp;&emsp;<a href="docs/reproduce.md">Reproduce on a laptop&nbsp;›</a></p>
@@ -21,7 +21,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. The schedule knows where each key goes. Rows 0 to 7 are committed; a step writes context rows 8 and 9 and position queries 10 and 11. Before: one index list, 8, 9, 10, 11. After: two ranges, 8 to 10 and 10 to 12.">
+  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts. Rows 0 to 7 are committed; a step writes context rows 8 and 9 and position queries 10 and 11. Before: one index list, 8, 9, 10, 11. After: two ranges, 8 to 10 and 10 to 12.">
 </p>
 
 <p align="center"><a href="docs/cache-example.md">One step, in detail&nbsp;›</a>&emsp;&emsp;<a href="docs/masks-and-fusion.md">Masks and kernels&nbsp;›</a></p>
@@ -29,7 +29,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-search.svg" width="100%" alt="Search. Programs that rewrite the sampler. The best of eight handwritten choices takes 158.98 ms; the searched program takes 143.83 ms, 9.5 percent less.">
+  <img src="docs/figures/tile-search.svg" width="100%" alt="Search. We also let a model rewrite the sampler. Our best hand-tuned version takes 158.98 ms; the model's best program takes 143.83 ms, 9.5 percent less.">
 </p>
 
 <p align="center"><a href="docs/search.md">The winning edits&nbsp;›</a></p>
@@ -37,25 +37,26 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-batch.svg" width="100%" alt="Trade-off. One image, or many. Relative to the PyTorch reader, the fused kernel takes 0.95 times as long at batch 1 and 1.03 to 1.17 times as long from batch 16 to 64.">
+  <img src="docs/figures/tile-batch.svg" width="100%" alt="Trade-off. Fusion loses once you batch. Relative to the PyTorch reader, the fused kernel takes 0.95 times as long at batch 1 and 1.03 to 1.17 times as long from batch 16 to 64.">
 </p>
 
 <p align="center"><a href="docs/protocols.md">How we measured&nbsp;›</a></p>
 
 <br>
 
-[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) predicts several
-distant parts of an image in the same step, and its schedule fixes in advance which cache rows
-each step writes. This package uses that to change how the GPU writes and reads the attention
-cache, checks every candidate against released LPD step by step, and times the complete image.
-LPD is by Zhuoyang Zhang, Luke J. Huang, Chengyue Wu, Shang Yang, Kelly Peng, Yao Lu and
-Song Han at MIT HAN Lab ([code](https://github.com/mit-han-lab/lpd)).
+[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD), from Song Han's
+lab at MIT, generates an image a group of tokens at a time and decides the groups before it
+starts. We use that to rewrite how the attention cache is written and read on the GPU. Every
+variant here is checked against the released model, step by step, before we time it.
+LPD's authors are Zhuoyang Zhang, Luke J. Huang, Chengyue Wu, Shang Yang, Kelly Peng, Yao Lu
+and Song Han ([code](https://github.com/mit-han-lab/lpd)).
 
 <br>
 
 ## Quickstart
 
-Reproduce the published comparisons on a laptop. You don't need a GPU, model weights or a network connection.
+You can check our numbers on a laptop. Nothing here needs a GPU, the model weights or a network
+connection.
 
 ```sh
 git clone https://github.com/joseph-mit/mind-the-cache
@@ -65,42 +66,43 @@ mind-the-cache verify-results
 mind-the-cache results
 ```
 
-`verify-results` checks the packaged measurements and prints:
+The first command checks that the measurement files are intact:
 
 ```text
 Packaged measurements are complete and unmodified: 11 files, 112 cache rows, 214 reader rows, 54 search rows, 4 frozen programs
 ```
 
-`results` recomputes the comparisons below from the stored measurements and lists the files it read.
-Requires Python 3.10 or newer.
+The second recomputes the table below from the raw timings. It needs Python 3.10 or later.
 
 ## Results
 
-One NVIDIA H20, BF16, 20 steps, batch 1 unless noted. Times are medians of the time to a decoded
-image. Each row is its own matched experiment; rows are never added together.
+All timings are from one NVIDIA H20 with BF16, 20 steps and one image at a time, unless the row
+says otherwise. Each number is the median time to a finished image. Each row comes from its own
+experiment, so don't add the percentages together.
 
 | Comparison | Baseline (ms) | Candidate (ms) | Reduction |
 | :--- | ---: | ---: | ---: |
 | Released LPD → range writes | 242.49 | 162.27 | 33.1% |
 | Index lists → ranges, nothing else changed | 194.31 | 162.27 | 16.5% |
 | Released LPD → range writes, 32 steps | 372.13 | 247.97 | 33.4% |
-| Best handwritten choice → searched program | 158.98 | 143.83 | 9.5% |
-| PyTorch reader → fused kernel | 199.10 | 189.56 | 4.8% |
-| Separate → fused query projection, batch 24, per image | 16.37 | 17.90 | −9.3% |
+| Our best hand-tuned version → the model's best program | 158.98 | 143.83 | 9.5% |
+| PyTorch attention → fused kernel | 199.10 | 189.56 | 4.8% |
+| Query projection outside → inside the kernel, 24 images | 16.37 | 17.90 | −9.3% |
 
 | Image quality | Released LPD | Range writes |
 | :--- | ---: | ---: |
 | FID-50K | 2.3664 | 2.3664 |
 | Identical Inception features | | 50,000 of 50,000 |
 
-Range writes beat index lists in 7 of 7 blocks, with a 95% block-resampled interval of 10.7% to
-21.4%; across five fresh processes the median saving was 8.6%. The fused-kernel interval at
-batch 1 includes zero. The last row is a controlled pair that moves only the query projection
-into the kernel. Settings and sources for each number are in the [experiment protocols](docs/protocols.md).
+Ranges beat index lists in all seven timing blocks. Resampling those blocks puts the saving
+between 10.7% and 21.4%, and five separate fresh processes gave a median of 8.6%. The fused
+kernel's lead at one image is within noise. The last row times a pair that differs only in where
+the query projection runs. [How we measured](docs/protocols.md) has the settings behind each row.
 
 ## Run it on a GPU
 
-Download and verify the checkpoint, tokenizer and released orders, about 1.6 GB from Hugging Face:
+First download the checkpoint, tokenizer and generation orders (about 1.6 GB from Hugging Face).
+The files are checked against the ones we used.
 
 ```sh
 pip install ".[assets]"
@@ -111,12 +113,13 @@ mind-the-cache prepare
 | :--- | :--- |
 | Generate images | `mind-the-cache generate --class Samoyed tiger --implementation HH-masked --out samples.png` |
 | Time released, index-list and range writes | `mind-the-cache request --out runs/three-way.json` |
-| Time the searched programs | `mind-the-cache request --preset search --out runs/search.json` |
-| Record and view a demo trace | `mind-the-cache demo-record --class tiger --out traces/tiger.json`, then `mind-the-cache demo traces/` |
+| Time the model's programs | `mind-the-cache request --preset search --out runs/search.json` |
+| Record a demo and play it back | `mind-the-cache demo-record --class tiger --out traces/tiger.json`, then `mind-the-cache demo traces/` |
 
-Every candidate must match released LPD on the same request, logits and cache rows at every step,
-before it is timed. You need an NVIDIA GPU with BF16 support, and Triton for the kernels. Other
-GPUs can rank the readers differently. `mind-the-cache --help` lists all commands.
+Before anything is timed, it has to produce the same logits and cache contents as released LPD at
+each step. You'll need an NVIDIA GPU with BF16 support, plus Triton for the custom kernels. We
+measured on an H20; other GPUs may rank the kernels differently. Run `mind-the-cache --help` for
+the full list of commands.
 
 ## Documentation
 
@@ -129,7 +132,7 @@ GPUs can rank the readers differently. `mind-the-cache --help` lists all command
 
 ## Citation
 
-If you use this work, please cite this project and LPD, which it builds on ([CITATION.cff](CITATION.cff)).
+If this is useful to you, please cite it along with LPD ([CITATION.cff](CITATION.cff)).
 
 ```bibtex
 @software{firmansyah2026mindthecache,
@@ -150,10 +153,10 @@ If you use this work, please cite this project and LPD, which it builds on ([CIT
 
 <br>
 
-<p><sub>¹ One NVIDIA H20, batch 1, 20 steps, BF16 autocast, classifier-free guidance 4.8. Medians of seven shuffled, matched timing blocks after two warmups per cell, with the sampler and VQ decoder synchronized and loading excluded. The 48.18 ms covers reusable head-major buffers, mask preparation and the attention path, measured together.</sub></p>
+<p><sub>¹ One NVIDIA H20, one image, 20 steps, BF16, guidance scale 4.8. Medians of seven timing blocks run in shuffled order, each after two warmups. The clock covers sampling and decoding, not loading.</sub></p>
 
-<p><sub>² Median of three search replicates (seeds 41 to 43), 180 GPU seconds per policy, proposals by GPT-6.1 Sol. Held-out checks at batch 4. A separate session from note 1.</sub></p>
+<p><sub>² Median of three search runs (seeds 41 to 43), each capped at 180 GPU seconds, with edits proposed by GPT-6.1 Sol. The unseen inputs were batches of four. Measured separately from note 1.</sub></p>
 
-<p><sub>³ The same H20 and range-written cache, seven blocks per batch size.</sub></p>
+<p><sub>³ Same H20 and the same range-written cache, seven timing blocks per batch size.</sub></p>
 
-<p><sub>The banner photo is an illustration revealed in one 20-step decoding order; it was not generated by LPD. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
+<p><sub>The tiger at the top is a photograph, shown in one of LPD's 20-step decoding orders. LPD did not generate it. Code under the MIT License (<a href="LICENSE">LICENSE</a>, <a href="THIRD_PARTY_NOTICES.md">notices</a>). Checkpoints and datasets keep their own terms.</sub></p>
