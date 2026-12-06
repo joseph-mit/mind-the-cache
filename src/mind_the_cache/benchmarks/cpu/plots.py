@@ -6,18 +6,21 @@ import json
 from pathlib import Path
 from statistics import median
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap
-from matplotlib.patches import Patch, Rectangle
-from matplotlib.ticker import MaxNLocator, PercentFormatter
 import numpy as np
+
+try:  # the plots extra; --help works without it
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch, Rectangle
+    from matplotlib.ticker import MaxNLocator, PercentFormatter
+except ImportError:
+    matplotlib = None
 
 from mind_the_cache.benchmarks.probe import fit_line
 from mind_the_cache.cache.schedule import Step, steps
 
-HERE = Path(__file__).resolve().parent
 HOSTS = (("apple-m1", "Apple M1"), ("xeon", "Intel Xeon"))
 BLUE, INK, GRAY = "#355CC9", "#1B2838", "#526174"
 LIGHT, GRID = "#E2EAFB", "#DCE2EA"
@@ -232,9 +235,11 @@ def read_figure(data, output):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=HERE / "results")
-    parser.add_argument("--out", type=Path, default=HERE / "figures")
+    parser.add_argument("--data", type=Path, required=True, help="folder of CPU study records")
+    parser.add_argument("--out", type=Path, default=Path("figures"))
     args = parser.parse_args(argv)
+    if matplotlib is None:
+        raise SystemExit("Install the plots extra: pip install 'mind-the-cache[plots]'")
     args.out.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({
         "font.family": "DejaVu Sans", "font.size": 10, "text.color": INK,
