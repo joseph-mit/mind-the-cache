@@ -130,9 +130,9 @@ mind-the-cache results
 ## Results
 
 All timings are from one NVIDIA H20 with BF16, 20 steps and one image at a time, unless the row
-says otherwise. Each number is the median time to a finished image. The first two rows use the same seven timing
-blocks. The first measures the full change from released LPD. The second isolates the write
-by keeping the buffers, attention masks and reader fixed.
+says otherwise. Each number is the median time to a finished image. The first two rows use the
+same seven timing blocks. The first measures the full change from released LPD. The second
+isolates the write by keeping the buffers, attention masks and reader fixed.
 
 | Comparison | Baseline (ms) | Candidate (ms) | Reduction |
 | :--- | ---: | ---: | ---: |
