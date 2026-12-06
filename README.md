@@ -3,11 +3,23 @@
 </p>
 
 <p align="center">
-  <a href="#quickstart">Quickstart&nbsp;›</a>&emsp;&emsp;
+  <a href="#reproduce">Reproduce&nbsp;›</a>&emsp;&emsp;
+  <a href="docs/tutorial.md">Tutorial&nbsp;›</a>&emsp;&emsp;
   <a href="#results">Results&nbsp;›</a>&emsp;&emsp;
   <a href="#run-it-on-a-gpu">Run on a GPU&nbsp;›</a>&emsp;&emsp;
-  <a href="docs/reproduce.md">Reproduce&nbsp;›</a>&emsp;&emsp;
   <a href="#citation">Cite&nbsp;›</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml/badge.svg" alt="Reproduce results"></a>
+  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://colab.research.google.com/github/joseph-mit/mind-the-cache/blob/main/notebooks/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-1d1d1f" alt="Python 3.10 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1d1d1f" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <b>Every number on this page reproduces in one step:</b> <code>./reproduce.sh</code>
 </p>
 
 <br>
@@ -16,7 +28,7 @@
   <img src="docs/figures/tile-speed.svg" width="100%" alt="Results. 33 percent less time to make an image with LPD-L, and the same FID. Released LPD 242.49 ms, index-list writes 194.31 ms, range writes 162.27 ms.">
 </p>
 
-<p align="center"><a href="#results">The numbers&nbsp;›</a>&emsp;&emsp;<a href="docs/reproduce.md">Reproduce on a laptop&nbsp;›</a></p>
+<p align="center"><a href="#results">The numbers&nbsp;›</a>&emsp;&emsp;<a href="#reproduce">Reproduce in one step&nbsp;›</a></p>
 
 <br>
 
@@ -67,10 +79,23 @@ and Song Han ([code](https://github.com/mit-han-lab/lpd)).
 
 <br>
 
-## Quickstart
+## Reproduce
 
-One command reproduces everything on a laptop. It needs Python 3.10 or later, but no GPU and no
-model weights.
+Pick whichever is easiest. The first three need no GPU and no model weights, and each one checks
+the measurement files and recomputes every number on this page from the raw timings.
+
+| Where | What to do | What you get |
+| :--- | :--- | :--- |
+| In your browser | [Open in Colab](https://colab.research.google.com/github/joseph-mit/mind-the-cache/blob/main/notebooks/reproduce.ipynb), then **Runtime → Run all** | The results table and charts, in the notebook |
+| On GitHub | Open [Reproduce results](https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml) and choose the latest run | The recomputed table on the run's page, and the files to download |
+| On your computer | `./reproduce.sh` (or `make reproduce`) | The same files in a new folder under `reproduction/` |
+| On a GPU | `./reproduce.sh --gpu` | New timings of every comparison, next to the published ones |
+
+GitHub reruns `./reproduce.sh` on every push to `main`. Collaborators can start a fresh run
+with the **Run workflow** button on that page, and anyone else can fork the repository and press
+the same button.
+
+On your computer it takes three lines and Python 3.10 or later:
 
 ```sh
 git clone https://github.com/joseph-mit/mind-the-cache
@@ -78,27 +103,29 @@ cd mind-the-cache
 ./reproduce.sh
 ```
 
-It installs the package into `.venv`, checks the measurement files, recomputes every number on
-this page and draws the charts. Everything goes into a new folder under `reproduction/`. On a
-machine with an NVIDIA GPU, `./reproduce.sh --gpu` also downloads LPD-L and times every
-comparison again (see [Run it on a GPU](#run-it-on-a-gpu)).
-
-To run the steps yourself instead:
-
-```sh
-pip install .
-mind-the-cache verify-results
-mind-the-cache results
-```
-
-The first command checks that the measurement files are intact:
+The script installs the package into `.venv` and writes `verify.txt`, `results.txt`,
+`results.md`, `results.json` and the charts. Two lines tell you it worked. The data check ends
+with
 
 ```text
 Packaged measurements are complete and unmodified:
   11 files, 112 cache rows, 214 reader rows, 54 search rows, 4 frozen programs
 ```
 
-The second recomputes the table below from the raw timings. It needs Python 3.10 or later.
+and the first result is the headline of this page:
+
+```text
+Complete image: released LPD vs reusable range writes  [H20, batch 1, 20 steps, 7 blocks]
+   242.49 ->    162.27 ms         33.1% less  released -> HH-masked
+```
+
+[The tutorial](docs/tutorial.md) explains every line of the output. To run the steps yourself:
+
+```sh
+pip install .
+mind-the-cache verify-results
+mind-the-cache results
+```
 
 ## Results
 
@@ -174,14 +201,47 @@ You'll need an NVIDIA GPU with BF16 support, plus Triton for the custom kernels.
 on an H20. Other GPUs may rank the kernels differently. Run `mind-the-cache --help` for the
 full list of commands.
 
+## Requirements
+
+| | Without a GPU | On a GPU |
+| :--- | :--- | :--- |
+| Python | 3.10 or later | 3.10 or later |
+| Hardware | Any computer | An NVIDIA GPU with BF16; we measured on an H20 |
+| Software | Installed by `./reproduce.sh` | PyTorch with CUDA, and Triton for the custom kernels |
+| Downloads | None | About 1.6 GB of model files, checked against recorded digests |
+
+On Windows, run the script from WSL or Git Bash, or use the Colab notebook.
+
+## Repository layout
+
+```text
+reproduce.sh              one command for everything on this page
+notebooks/reproduce.ipynb the same, in Colab or Jupyter
+src/mind_the_cache/
+  model/                  LPD-L: transformer blocks, masks, decoding orders, sampling, VQGAN
+  cache/                  the KV cache: step plan, layouts, writers and the parity check
+  attention/              attention readers, including the Triton kernels
+  benchmarks/             timed requests, the cache study, reader sweeps, profiles
+  search/                 the program search and its three winners, frozen and checksummed
+  quality/                matched FID and Inception features
+  results/                the packaged measurements and the code that recomputes the tables
+  demo/                   the browser view of a recorded decoding run
+  cli.py                  the mind-the-cache command
+tests/                    unit tests; those marked cuda run only with an NVIDIA GPU
+docs/                     the tutorial, protocols and the pages below
+```
+
 ## Documentation
 
-[The cache example](docs/cache-example.md) &nbsp;·&nbsp;
-[Masks and fusion](docs/masks-and-fusion.md) &nbsp;·&nbsp;
-[Experiment protocols](docs/protocols.md) &nbsp;·&nbsp;
-[The search winners](docs/search.md) &nbsp;·&nbsp;
-[The demo](docs/demo.md) &nbsp;·&nbsp;
-[Reproduction map](docs/reproduce.md)
+| Page | What it covers |
+| :--- | :--- |
+| [Tutorial](docs/tutorial.md) | From a fresh clone to the 33% result: the idea, the output, the code, a GPU run |
+| [The cache example](docs/cache-example.md) | One decoding step, row by row, and the cache layouts |
+| [Masks and fusion](docs/masks-and-fusion.md) | The attention mask, the two readers and the fused kernels |
+| [Experiment protocols](docs/protocols.md) | Every setting behind every published number |
+| [The search winners](docs/search.md) | What the model changed in the sampler, and how each edit was checked |
+| [The demo](docs/demo.md) | A browser view of a recorded decoding run |
+| [Reproduction map](docs/reproduce.md) | Which file holds each result, and which command reproduces it |
 
 ## Citation
 

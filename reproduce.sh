@@ -68,6 +68,29 @@ mtc verify-results | tee "$out/verify.txt"
 step "Recomputing every published comparison"
 mtc results | tee "$out/results.txt"
 mtc results --json > "$out/results.json"
+"$python" - "$out" <<'EOF'
+import json
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+groups = json.loads((out / "results.json").read_text())
+titles = {"cache": "Cache writes", "readers": "Attention readers", "search": "Whole-program search",
+          "transfer": "Other GPUs, batch 24"}
+lines = ["| Comparison | Workload | Baseline | Candidate | Change |", "| :--- | :--- | ---: | ---: | ---: |"]
+for key, title in titles.items():
+    for row in groups.get(key, []):
+        change = 100 * row["reduction"]
+        change = f"{change:.1f}% less" if change >= 0 else f"{-change:.1f}% more"
+        unit = row["unit"]
+        lines.append(f"| **{title}:** {row['question']} | {row['workload']} | {row['baseline_value']:.2f} {unit} "
+                     f"| {row['candidate_value']:.2f} {unit} | {change} |")
+q = groups["quality"]
+lines += ["", f"FID-50K: {q['fid']['baseline']:.4f} for released LPD and {q['fid']['contiguous']:.4f} for range "
+              f"writes. All {q['feature_dimensions']:,} Inception features identical for all {q['images']:,} image "
+              f"pairs: {'yes' if q['all_feature_rows_identical'] else 'no'}."]
+(out / "results.md").write_text("\n".join(lines) + "\n")
+EOF
 
 step "Drawing the charts"
 mtc plots --out "$out/figures"

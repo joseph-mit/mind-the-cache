@@ -1,0 +1,51 @@
+# The push-the-button reproduction. Open the Actions tab, choose "Reproduce results" and press
+# "Run workflow". It also runs on every push to main, so the badge in the README stays current.
+name: Reproduce results
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    name: Recompute every published number (no GPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The CPU build of PyTorch is all this needs, and it installs much faster.
+      PIP_INDEX_URL: https://download.pytorch.org/whl/cpu
+      PIP_EXTRA_INDEX_URL: https://pypi.org/simple
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ./reproduce.sh
+        run: ./reproduce.sh --out reproduction/github
+      - name: Put the results on this page
+        if: always()
+        run: |
+          out=reproduction/github
+          {
+            echo "## Reproduced results"
+            echo
+            echo "Every number below was recomputed from the packaged measurements by \`./reproduce.sh\`."
+            echo
+            echo '```text'
+            cat "$out/verify.txt"
+            echo '```'
+            echo
+            cat "$out/results.md"
+            echo
+            echo "The full output, the JSON and the charts are in the **reproduced-results** artifact below."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproduced-results
+          path: reproduction/github
