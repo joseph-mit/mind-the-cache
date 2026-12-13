@@ -29,6 +29,31 @@ repeats the calculation within each campaign, so each process pays its own setup
 Each process timed 30 requests after five warmups, alternating two inputs. Run
 `mind-the-cache plots --out runs/charts` to rebuild the chart from the records.
 
+## Choosing between three samplers
+
+![One to eight requests with setup. Preparation alone has the lowest estimate in all six runs at four images, replay in all six at eight.](../../../docs/figures/request_costs.svg)
+
+At four requests, replay saves 32 ms against eager execution. Preparing the same sampler
+without recording the operations saves a further 110 ms. Preparation costs about 145 ms
+up front, compared with 627 ms for replay. Each additional request then costs about
+93 ms less with replay. The darker cells use the median setup and median latency.
+The dots repeat the comparison within each of the six campaigns, in the same order
+in every cell. At two requests the choice splits evenly.
+
+```python
+from mind_the_cache.results.studies import execution, request_costs
+
+modes = execution()["modes"]
+for name, row in request_costs(modes, 4).items():
+    print(name, round(row["estimate_ms"]), "ms", sum(row["lowest_in_campaign"]), "of six runs")
+```
+
+**How much does replay contribute?** In the first campaign, eager execution took 222.16 ms,
+preparation brought it to 150.81 ms and replay to 58.64 ms. Replay accounts for
+`(150.81 − 58.64) / (222.16 − 58.64) = 56.4%` of the total saving in that run. Across
+the six campaigns the share ranged from 53.6% to 58.2%. Compute each fraction before
+pooling the runs. The six calculations are in `studies.json` under `execution.stages`.
+
 ## From timing rounds to Figure 8
 
 Each row of [reader_sweep.csv](data/reader_sweep.csv) records one reader in one timing round.
@@ -90,8 +115,9 @@ print(tuning_cost()["approximate_requests"])
 | [integrity.py](integrity.py) | Check file hashes, coverage and consistency with the frozen programs |
 | [analysis.py](analysis.py) | Form matched timing comparisons and exact small-sample bootstrap intervals |
 | [studies.py](studies.py) | Verify study records, merge overlapping GPU events and compute schedule, transfer and search results |
+| [report.py](report.py) | Pair each change with its reference and export the five comparisons to `controls.csv` |
 | [figures.py](figures.py) | Draw the twelve main figures from their records |
-| [plots.py](plots.py) · [payback.py](payback.py) | Draw the three summary charts, including the animated setup comparison |
+| [plots.py](plots.py) · [payback.py](payback.py) | Draw the four summary charts, including the animated setup comparison |
 
 The quality comparisons use saved summaries or paired resampling draws, as documented in
 the [record index](../../../docs/reproduce.md). The follow-up search medians come from

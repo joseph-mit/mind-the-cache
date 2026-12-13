@@ -107,4 +107,5 @@ def main(argv=None):
     request_times(opt.out / "request_times.svg", "light")
     readers_by_batch(opt.out / "readers_by_batch.svg", "light")
     payback.draw(opt.out / "payback.svg")
-    print(f"Wrote request_times.svg, readers_by_batch.svg and payback.svg to {opt.out}")
+    payback.draw_costs(opt.out / "request_costs.svg")
+    print(f"Wrote request_times.svg, readers_by_batch.svg, payback.svg and request_costs.svg to {opt.out}")

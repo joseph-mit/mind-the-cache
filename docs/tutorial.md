@@ -22,7 +22,9 @@ the decoder and time between operations.
 
 At step 15, LPD has already drawn 140 tokens. One extra row holds the class label.
 The 18 new positions therefore occupy slots 141 through 158. The next step writes
-the sampled tokens into those same slots.
+the sampled tokens into those same slots. Follow the outlined patch in the diagram.
+It is the ninth of the 18. Counting from slot 141 puts it at **141 + 8 = 149**.
+The next step changes the contents of that slot while its address stays fixed.
 
 ![Step 15 asks about 18 positions. Step 16 stores the answers and asks about the next group.](figures/overview.svg)
 
@@ -41,10 +43,11 @@ on each run, or omit `--out` for a timestamped directory.
 | Open under `reproduction/first/` | What to look for |
 | :--- | :--- |
 | `verify.txt` | Checksums, coverage and archived search programs |
+| `controls.csv` | The first two rows share the same final time and have different starting times |
 | `results.md` | All tables from this run, including replay, regrouping and transfer |
 | `results.txt` and `results.json` | Cache, reader and search comparisons |
 | `studies.md` and `studies.json` | Additional studies, uncertainty estimates and numerical checks |
-| `figures/` | All twelve main figures in PDF and SVG, plus three summary charts |
+| `figures/` | All twelve main figures in PDF and SVG, plus four summary charts |
 
 ![The 18 highlighted tiger patches occupy a single range. The dark blue bar is shortest in every matched round.](figures/cache_write.svg)
 

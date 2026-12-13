@@ -8,8 +8,28 @@ The second verifies the [study files](../src/mind_the_cache/results/studies/) ag
 their SHA-256 digests. The script combines the tables in `results.md`. Keep
 `results.json` and `studies.json` for further analysis.
 
+## Why do the starting times differ?
+
+The first two rows of `controls.csv` use the same seven timing rounds. In the first row we
+change the whole cache. In the second we hold the buffers, masks and attention routine fixed
+and change only the addresses sent to the writer. Both end at 162.27 ms.
+
+| Experiment | Reference | Before (ms) | Change | After (ms) |
+| :--- | :--- | ---: | :--- | ---: |
+| Cache | Released LPD | 242.49 | Full redesign | 162.27 |
+| Addressing | Reusable cache, list | 194.31 | Range only | 162.27 |
+| Execution | Eager PyTorch | 223.37 | Prepare and replay | 58.66 |
+| Step count | Released LPD | 216.98 | Revised cache | 154.45 |
+| Attention | PyTorch, range writes | 199.10 | Fused kernel | 189.56 |
+
+All entries measure one decoded image on H20 with 20 steps. The sweep over step counts used
+30 rounds per schedule. The execution study paired separate processes. The attention study
+kept the range writer and varied the reader. Use the reference from the same row when
+computing a speedup. [Table source](../src/mind_the_cache/results/report.py)
+
 ## Which records support each comparison?
 
+Table 1 combines the 20-step observations from Figures 1, 5, 7 and 8.
 File names below are relative to the two linked directories. Every timing comparison
 uses records from the same experiment on both sides.
 
@@ -41,6 +61,10 @@ resample the whole round. Independent resampling of the columns would discard th
 **Processes.** Thirty requests in a process share setup and runtime state. The replay
 analysis reduces each process to one median and pairs the six modes within a campaign.
 There are six campaigns. Resampling all six together gives 6⁶ possible ordered draws.
+The analysis checks that each mode occupies each launch position once and that the same
+input and random seed reach every mode in a given block. The six rows in
+`studies.json` under `execution.stages` separate the time saved by preparation from
+the time saved by replay.
 
 **Images.** Fréchet Inception Distance (FID) uses the mean and covariance of features
 from an image classifier. The archive includes paired resampling differences for the
@@ -82,7 +106,8 @@ illustrate the prediction order. The dog images are actual generations. The maps
 Figure 9 preserve the recorded spatial disagreements. Rebuilding that figure uses the
 saved maps and images. The [source records](../src/mind_the_cache/results/studies/) include the step of first divergence and final token agreement for three inputs.
 
-The wrapper also draws `request_times.svg`, `readers_by_batch.svg` and [`payback.svg`](figures/payback.svg).
+The wrapper also draws `request_times.svg`, `readers_by_batch.svg`, [`payback.svg`](figures/payback.svg)
+and [`request_costs.svg`](figures/request_costs.svg).
 The [setup calculation](../src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
 uses the six campaign medians and shows how many runs favor replay after setup.
 

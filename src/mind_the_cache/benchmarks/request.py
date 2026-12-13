@@ -267,6 +267,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--logit-atol", type=float, default=0.15)
     parser.add_argument("--cache-atol", type=float, default=0.08)
     parser.add_argument("--rtol", type=float, default=0.02)
+    parser.add_argument("--require-all", action="store_true", help="Fail if any requested measurement is missing")
     parser.add_argument("--dry-run", action="store_true", help="write the manifest and stop")
 
 
@@ -296,7 +297,8 @@ def run(opt) -> int:
     start = time.perf_counter()
     try:
         result = evaluate(opt, files)
-        record.update(status="completed; inspect per-candidate gates and failures",
+        missing = sorted({"released", *opt.cells}.difference(result["median_full_ms"]))
+        record.update(status="incomplete" if missing else "complete", missing=missing,
                       runner_wall_s=time.perf_counter() - start)
     except Exception as exc:
         record.update(status="failed", error=str(exc), traceback=traceback.format_exc(),
@@ -308,4 +310,8 @@ def run(opt) -> int:
         print(f"{cell:<22} {value:9.2f} ms median over {opt.blocks} blocks")
     for cell, reason in result["failures"].items():
         print(f"{cell:<22} failed: {reason}")
+    if missing:
+        print(f"Missing measurements for {', '.join(missing)}. Inspect parity and failures in {opt.out}.")
+        if opt.require_all:
+            return 1
     return 0

@@ -1,0 +1,291 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 502" width="1280" height="502" role="img">
+  <title>Estimated time for one to eight successive requests on H20</title>
+  <desc>Each column compares eager execution, preparation and replay for the same number of single-image requests. Dark cells mark the lowest estimated time. Each dot represents one campaign.</desc>
+  <rect width="1280" height="502" fill="#ffffff" />
+  <g font-family="Arial, Liberation Sans, sans-serif">
+    <text x="26" y="52" fill="#132e4c" font-size="38" font-weight="bold" text-anchor="start">Which sampler finishes first?</text>
+    <text x="26" y="89" fill="#475f78" font-size="24" font-weight="normal" text-anchor="start">Estimated total time in milliseconds, including setup</text>
+    <text x="1043" y="50" fill="#215b92" font-size="24" font-weight="bold" text-anchor="start">NVIDIA H20</text>
+    <text x="1043" y="83" fill="#475f78" font-size="21" font-weight="normal" text-anchor="start">1 image per request</text>
+    <text x="26" y="140" fill="#475f78" font-size="22" font-weight="bold" text-anchor="start">Requests</text>
+    <text x="26" y="208" fill="#132e4c" font-size="25" font-weight="bold" text-anchor="start">Eager PyTorch</text>
+    <text x="26" y="300" fill="#132e4c" font-size="25" font-weight="bold" text-anchor="start">Prepared</text>
+    <text x="26" y="392" fill="#132e4c" font-size="25" font-weight="bold" text-anchor="start">Step replay</text>
+    <text x="286" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">1</text>
+    <g>
+      <title>Eager PyTorch, 1 requests, 223.37 ms. Lowest in 6 of six runs.</title>
+      <rect x="225" y="159" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="248.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="263.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="278.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="293.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="308.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="323.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+    </g>
+    <text x="286" y="198" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">223</text>
+    <g>
+      <title>Prepared, 1 requests, 296.63 ms. Lowest in 0 of six runs.</title>
+      <rect x="225" y="251" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="248.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="263.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="278.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="293.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="308.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="323.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="286" y="290" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">297</text>
+    <g>
+      <title>Step replay, 1 requests, 685.24 ms. Lowest in 0 of six runs.</title>
+      <rect x="225" y="343" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="248.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="263.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="278.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="293.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="308.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="323.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="286" y="382" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">685</text>
+    <text x="415" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">2</text>
+    <g>
+      <title>Eager PyTorch, 2 requests, 446.74 ms. Lowest in 3 of six runs.</title>
+      <rect x="354" y="159" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="377.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="392.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="407.5" cy="221" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+      <circle cx="422.5" cy="221" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+      <circle cx="437.5" cy="221" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="452.5" cy="221" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+    </g>
+    <text x="415" y="198" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">447</text>
+    <g>
+      <title>Prepared, 2 requests, 447.93 ms. Lowest in 3 of six runs.</title>
+      <rect x="354" y="251" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="377.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="392.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="407.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+      <circle cx="422.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+      <circle cx="437.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="452.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+    </g>
+    <text x="415" y="290" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">448</text>
+    <g>
+      <title>Step replay, 2 requests, 743.90 ms. Lowest in 0 of six runs.</title>
+      <rect x="354" y="343" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="377.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="392.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="407.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="422.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="437.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="452.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="415" y="382" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">744</text>
+    <text x="544" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">3</text>
+    <g>
+      <title>Eager PyTorch, 3 requests, 670.11 ms. Lowest in 0 of six runs.</title>
+      <rect x="483" y="159" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="506.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="521.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="536.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="551.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="566.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="581.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="544" y="198" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">670</text>
+    <g>
+      <title>Prepared, 3 requests, 599.24 ms. Lowest in 6 of six runs.</title>
+      <rect x="483" y="251" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="506.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="521.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="536.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="551.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="566.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="581.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+    </g>
+    <text x="544" y="290" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">599</text>
+    <g>
+      <title>Step replay, 3 requests, 802.56 ms. Lowest in 0 of six runs.</title>
+      <rect x="483" y="343" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="506.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="521.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="536.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="551.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="566.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="581.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="544" y="382" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">803</text>
+    <text x="673" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">4</text>
+    <g>
+      <title>Eager PyTorch, 4 requests, 893.48 ms. Lowest in 0 of six runs.</title>
+      <rect x="612" y="159" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="635.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="650.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="665.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="680.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="695.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="710.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="673" y="198" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">893</text>
+    <g>
+      <title>Prepared, 4 requests, 750.54 ms. Lowest in 6 of six runs.</title>
+      <rect x="612" y="251" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="635.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="650.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="665.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="680.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="695.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="710.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+    </g>
+    <text x="673" y="290" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">751</text>
+    <g>
+      <title>Step replay, 4 requests, 861.23 ms. Lowest in 0 of six runs.</title>
+      <rect x="612" y="343" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="635.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="650.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="665.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="680.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="695.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="710.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="673" y="382" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">861</text>
+    <text x="802" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">5</text>
+    <g>
+      <title>Eager PyTorch, 5 requests, 1116.85 ms. Lowest in 0 of six runs.</title>
+      <rect x="741" y="159" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="764.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="779.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="794.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="809.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="824.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="839.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="802" y="198" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,117</text>
+    <g>
+      <title>Prepared, 5 requests, 901.85 ms. Lowest in 5 of six runs.</title>
+      <rect x="741" y="251" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="764.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="779.5" cy="313" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+      <circle cx="794.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="809.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="824.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="839.5" cy="313" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+    </g>
+    <text x="802" y="290" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">902</text>
+    <g>
+      <title>Step replay, 5 requests, 919.89 ms. Lowest in 1 of six runs.</title>
+      <rect x="741" y="343" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="764.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="779.5" cy="405" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+      <circle cx="794.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="809.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="824.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="839.5" cy="405" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="802" y="382" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">920</text>
+    <text x="931" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">6</text>
+    <g>
+      <title>Eager PyTorch, 6 requests, 1340.22 ms. Lowest in 0 of six runs.</title>
+      <rect x="870" y="159" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="893.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="908.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="923.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="938.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="953.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="968.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="931" y="198" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,340</text>
+    <g>
+      <title>Prepared, 6 requests, 1053.15 ms. Lowest in 2 of six runs.</title>
+      <rect x="870" y="251" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="893.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="908.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="923.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="938.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+      <circle cx="953.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="968.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+    </g>
+    <text x="931" y="290" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,053</text>
+    <g>
+      <title>Step replay, 6 requests, 978.56 ms. Lowest in 4 of six runs.</title>
+      <rect x="870" y="343" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="893.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="908.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="923.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="938.5" cy="405" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+      <circle cx="953.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="968.5" cy="405" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+    </g>
+    <text x="931" y="382" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">979</text>
+    <text x="1060" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">7</text>
+    <g>
+      <title>Eager PyTorch, 7 requests, 1563.59 ms. Lowest in 0 of six runs.</title>
+      <rect x="999" y="159" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="1022.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1037.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1052.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1067.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1082.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1097.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="1060" y="198" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,564</text>
+    <g>
+      <title>Prepared, 7 requests, 1204.46 ms. Lowest in 2 of six runs.</title>
+      <rect x="999" y="251" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="1022.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1037.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1052.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1067.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+      <circle cx="1082.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1097.5" cy="313" r="5" fill="#144f9f" stroke="#144f9f" stroke-width="2" />
+    </g>
+    <text x="1060" y="290" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,204</text>
+    <g>
+      <title>Step replay, 7 requests, 1037.22 ms. Lowest in 4 of six runs.</title>
+      <rect x="999" y="343" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="1022.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1037.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1052.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1067.5" cy="405" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+      <circle cx="1082.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1097.5" cy="405" r="5" fill="none" stroke="#5483bb" stroke-width="2" />
+    </g>
+    <text x="1060" y="382" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">1,037</text>
+    <text x="1189" y="140" fill="#475f78" font-size="25" font-weight="bold" text-anchor="middle">8</text>
+    <g>
+      <title>Eager PyTorch, 8 requests, 1786.96 ms. Lowest in 0 of six runs.</title>
+      <rect x="1128" y="159" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="1151.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1166.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1181.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1196.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1211.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1226.5" cy="221" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="1189" y="198" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,787</text>
+    <g>
+      <title>Prepared, 8 requests, 1355.76 ms. Lowest in 0 of six runs.</title>
+      <rect x="1128" y="251" width="122" height="85" rx="6" fill="#edf3fa" />
+      <circle cx="1151.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1166.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1181.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1196.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1211.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+      <circle cx="1226.5" cy="313" r="5" fill="none" stroke="#bdcde1" stroke-width="2" />
+    </g>
+    <text x="1189" y="290" fill="#132e4c" font-size="29" font-weight="normal" text-anchor="middle">1,356</text>
+    <g>
+      <title>Step replay, 8 requests, 1095.88 ms. Lowest in 6 of six runs.</title>
+      <rect x="1128" y="343" width="122" height="85" rx="6" fill="#144f9f" />
+      <circle cx="1151.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1166.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1181.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1196.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1211.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+      <circle cx="1226.5" cy="405" r="5" fill="#ffffff" stroke="#ffffff" stroke-width="2" />
+    </g>
+    <text x="1189" y="382" fill="#ffffff" font-size="29" font-weight="bold" text-anchor="middle">1,096</text>
+    <rect x="27" y="456" width="26" height="20" rx="3" fill="#144f9f" />
+    <text x="67" y="474" fill="#475f78" font-size="22" font-weight="normal" text-anchor="start">Lowest estimate in each column</text>
+    <circle cx="488" cy="466" r="7" fill="#144f9f" />
+    <text x="508" y="474" fill="#475f78" font-size="22" font-weight="normal" text-anchor="start">A filled dot marks the lowest estimate in one of the six runs.</text>
+  </g>
+</svg>

@@ -31,3 +31,11 @@ def test_existing_output_folder_is_never_reused(tmp_path):
     result = run("--no-install", "--out", str(tmp_path))
     assert result.returncode == 2
     assert "already exists" in result.stderr
+
+
+@pytest.mark.parametrize("argument", ["", "0", "-3", "1.5", "50001", "7x", "100000000000000000001"])
+def test_check_replay_validates_the_count_before_installing(argument):
+    result = run("--check-replay", argument)
+    assert result.returncode == 2
+    assert "1 to 50000" in result.stderr
+    assert "Installing" not in result.stdout

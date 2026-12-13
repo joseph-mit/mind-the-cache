@@ -133,3 +133,79 @@ def draw(path: Path) -> None:
     label(left + 3, y(replay["setup_s"]) - 33, f"{replay['setup_s']:.2f} s setup", 22, blue, "start")
     ET.indent(svg)
     ET.ElementTree(svg).write(path, encoding="utf-8")
+
+
+def draw_costs(path: Path):
+    """Compare three deployment choices and show whether the six runs agree."""
+    scenarios = execution()["request_costs"]
+    svg = ET.Element(
+        "svg", xmlns="http://www.w3.org/2000/svg", viewBox="0 0 1280 502", width="1280", height="502", role="img"
+    )
+    ET.SubElement(svg, "title").text = "Estimated time for one to eight successive requests on H20"
+    ET.SubElement(svg, "desc").text = (
+        "Each column compares eager execution, preparation and replay for the same number of single-image requests. "
+        "Dark cells mark the lowest estimated time. Each dot represents one campaign."
+    )
+    ink, blue, mid, muted, white = "#132e4c", "#144f9f", "#215b92", "#475f78", "#ffffff"
+    ET.SubElement(svg, "rect", width="1280", height="502", fill=white)
+    g = ET.SubElement(svg, "g", **{"font-family": "Arial, Liberation Sans, sans-serif"})
+
+    def text(x, y, label, size=23, color=ink, bold=False, center=False):
+        attrs = {
+            "font-size": str(size),
+            "font-weight": "bold" if bold else "normal",
+            "text-anchor": "middle" if center else "start",
+        }
+        ET.SubElement(g, "text", x=str(x), y=str(y), fill=color, **attrs).text = str(label)
+
+    text(26, 52, "Which sampler finishes first?", 38, bold=True)
+    text(26, 89, "Estimated total time in milliseconds, including setup", 24, muted)
+    text(1043, 50, "NVIDIA H20", 24, mid, True)
+    text(1043, 83, "1 image per request", 21, muted)
+    text(26, 140, "Requests", 22, muted, True)
+    labels = {"ordinary_normal": "Eager PyTorch", "prepared": "Prepared", "step_graph": "Step replay"}
+    for j, label in enumerate(labels.values()):
+        text(26, 208 + 92 * j, label, 25, bold=True)
+    for column, (count, choices) in enumerate(scenarios.items()):
+        x = 286 + 129 * column
+        text(x, 140, count, 25, muted, True, True)
+        for j, key in enumerate(labels):
+            y = 159 + 92 * j
+            choice = choices[key]
+            best = choice["lowest_estimate"]
+            flags = choice["lowest_in_campaign"]
+            total = choice["estimate_ms"]
+            cell = ET.SubElement(g, "g")
+            ET.SubElement(
+                cell, "title"
+            ).text = f"{labels[key]}, {count} requests, {total:.2f} ms. Lowest in {sum(flags)} of six runs."
+            ET.SubElement(
+                cell,
+                "rect",
+                x=str(x - 61),
+                y=str(y),
+                width="122",
+                height="85",
+                rx="6",
+                fill=blue if best else "#edf3fa",
+            )
+            text(x, y + 39, f"{total:,.0f}", 29, white if best else ink, best, True)
+            for i, flag in enumerate(flags):
+                dot = white if best else blue
+                empty = "#5483bb" if best else "#bdcde1"
+                ET.SubElement(
+                    cell,
+                    "circle",
+                    cx=str(x + 15 * i - 37.5),
+                    cy=str(y + 62),
+                    r="5",
+                    fill=dot if flag else "none",
+                    stroke=dot if flag else empty,
+                    **{"stroke-width": "2"},
+                )
+    ET.SubElement(g, "rect", x="27", y="456", width="26", height="20", rx="3", fill=blue)
+    text(67, 474, "Lowest estimate in each column", 22, muted)
+    ET.SubElement(g, "circle", cx="488", cy="466", r="7", fill=blue)
+    text(508, 474, "A filled dot marks the lowest estimate in one of the six runs.", 22, muted)
+    ET.indent(svg)
+    ET.ElementTree(svg).write(path, encoding="utf-8")

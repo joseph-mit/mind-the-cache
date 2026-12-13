@@ -47,3 +47,22 @@ def test_patch_reveals_follow_the_cache_writes():
         assert len(writes) == len(schedule["group_sizes"])
         starts = [t for t, size in zip(writes, schedule["group_sizes"]) for _ in range(size)]
         assert sorted(covers) == sorted(zip(schedule["spatial_order"], starts))
+
+
+def test_three_sampler_estimates(tmp_path):
+    output = tmp_path / "request_costs.svg"
+    payback.draw_costs(output)
+    assert output.read_bytes() == (FIGURES / output.name).read_bytes()
+
+
+def test_front_page_embeds_all_animations_and_diagrams():
+    import re
+
+    readme = (FIGURES.parents[1] / "README.md").read_text(encoding="utf8")
+    linked = set(re.findall(r'(?:src="|\]\()docs/figures/([\w-]+)\.svg', readme))
+    animated = {"hero", "payback", "tile-speed", "tile-step", "tile-layer", "tile-cache", "tile-search", "tile-quality"}
+    assert animated | {"overview", "replay", "regroup", "reader_batch", "reader_transfer", "request_costs"} <= linked
+    for name in linked:
+        graphic = ET.parse(FIGURES / f"{name}.svg")
+        if name in animated:
+            assert graphic.find(f".//{SVG}animate") is not None, f"No animation in {name}"

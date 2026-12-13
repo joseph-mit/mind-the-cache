@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 from mind_the_cache.assets import REQUIRED, resolve
+from mind_the_cache.benchmarks.extended import replay_check
 from mind_the_cache.benchmarks.extended.graph_summary import MODES
 
 MODULE = "mind_the_cache.benchmarks.extended"
@@ -53,6 +54,19 @@ def invoke(command, log=None, **env):
 
 def module(name):
     return [sys.executable, "-m", f"{MODULE}.{name}"]
+
+
+def check_replay(out, files, gpu, count):
+    """Generate the same requests in two fresh processes with independent model loads."""
+    plan = execution_plan(pilot=True)
+    common = module("graph_request") + ["--require-gpu", gpu, "--check-pairs", count]
+    for key in ("checkpoint", "tokenizer", "orders"):
+        common += [f"--{key}", files[key]]
+    for key in ("batch", "steps", "cfg", "warmups", "blocks", "seed"):
+        common += [f"--{key}", plan[key]]
+    for mode in replay_check.MODES:
+        invoke(common + ["--mode", mode, "--out", out / f"{mode}.json"], out / f"{mode}.log")
+    replay_check.summarize(out, count)
 
 
 def graphs(out, files, gpu, pilot, profile):
@@ -237,7 +251,8 @@ def readers(out, files):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("study", choices=["graphs", "regroup", "steps", "readers"])
+    parser.add_argument("study", choices=["graphs", "regroup", "steps", "readers", "check-replay"])
+    parser.add_argument("--pairs", type=int, help="Number of image pairs for check-replay")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--gpu", help="Require this substring in the device name")
     parser.add_argument("--profile", action="store_true", help="Also capture Nsight Systems traces for graphs")
@@ -245,6 +260,11 @@ def main(argv=None):
     parser.add_argument("--fid", action="store_true", help="Run paired quality evaluations for steps or regroup")
     parser.add_argument("--assets", type=Path, help="Manifest from mind-the-cache prepare")
     a = parser.parse_args(argv)
+    if a.study == "check-replay":
+        if a.pairs is None or not 1 <= a.pairs <= replay_check.MAX_PAIRS:
+            parser.error("check-replay requires --pairs between 1 and 50000")
+    elif a.pairs is not None:
+        parser.error("--pairs applies only to check-replay")
     if a.study != "graphs" and (a.profile or a.pilot):
         parser.error("--profile and --pilot apply only to graphs")
     if a.study not in ("regroup", "steps") and a.fid:
@@ -264,7 +284,9 @@ def main(argv=None):
     files = resolve(a.assets, names=names, check=True)
     out = a.out.resolve()
     out.mkdir(parents=True)
-    if a.study == "graphs":
+    if a.study == "check-replay":
+        check_replay(out, files, gpu, a.pairs)
+    elif a.study == "graphs":
         graphs(out, files, gpu, a.pilot, a.profile)
     elif a.study == "regroup":
         regroup(out, files, gpu)

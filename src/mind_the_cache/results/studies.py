@@ -57,10 +57,35 @@ def interval(samples):
     return np.quantile(samples, [0.025, 0.975]).tolist()
 
 
+def request_costs(modes, count):
+    """Compare setup plus warm latency for a sequence of single-image requests."""
+    if not isinstance(count, int) or count < 1:
+        raise ValueError("Expected a positive number of requests")
+    totals = {}
+    for name in ("ordinary_normal", "prepared", "step_graph"):
+        mode = modes[name]
+        totals[name] = dict(
+            estimate_ms=mode["setup_s"] * 1000 + count * mode["ms"],
+            campaign_ms=[s + count * t for s, t in zip(mode["campaign_setup_ms"], mode["campaign_ms"], strict=True)],
+        )
+    best = min(row["estimate_ms"] for row in totals.values())
+    minima = [min(costs) for costs in zip(*(row["campaign_ms"] for row in totals.values()), strict=True)]
+    for row in totals.values():
+        row["lowest_estimate"] = row["estimate_ms"] == best
+        row["lowest_in_campaign"] = [value == low for value, low in zip(row["campaign_ms"], minima)]
+    return totals
+
+
 def execution():
     times, meta = table("requests"), table("execution")
     medians, setup, diagnostics, setup_ms = {}, {}, {}, {}
     require(len(times) == 1080 and len(meta) == 36, "Expected 36 processes of 30 requests")
+    slots = {(int(r["campaign"]), int(r["position"])) for r in meta}
+    require(slots == set(itertools.product(range(6), repeat=2)), "Missing or duplicate process position")
+    # The same draw must reach all six implementations in each block.
+    for t in times:
+        expected = 41 + 1000 * int(t["campaign"]) + 100 + int(t["block"])
+        require(int(t["seed"]) == expected, "Mismatched request seed")
     for mode in MODES:
         runs = sorted([r for r in meta if r["mode"] == mode], key=lambda r: int(r["campaign"]))
         require(sorted(int(r["position"]) for r in runs) == list(range(6)), "Incomplete rotation")
@@ -112,7 +137,23 @@ def execution():
             ci=interval(np.median(diff[ix], axis=1)),
             break_even=math.ceil(1000 * cost / saving) if saving > 0 else None,
         )
-    return dict(modes=modes, contrasts=contrasts)
+    # Take differences before pooling. The medians of two differences need
+    # not sum to the median of their total.
+    stages = []
+    for i, (e, p, r) in enumerate(zip(medians["ordinary_normal"], medians["prepared"], medians["step_graph"])):
+        stages.append(
+            dict(
+                campaign=i,
+                eager_ms=float(e),
+                prepared_ms=float(p),
+                replay_ms=float(r),
+                preparation_saved_ms=float(e - p),
+                replay_saved_ms=float(p - r),
+                replay_share=float((p - r) / (e - r)) if e > r else None,
+            )
+        )
+    costs = {str(n): request_costs(modes, n) for n in range(1, 9)}
+    return dict(modes=modes, contrasts=contrasts, stages=stages, request_costs=costs)
 
 
 def activity():
@@ -389,6 +430,24 @@ def report(data):
         a, b = row["ci"]
         lines.append(
             f"| {label} | {row['speedup']:.2f}× [{lo:.2f}, {hi:.2f}] | {row['saving_ms']:.2f} [{a:.2f}, {b:.2f}] |"
+        )
+    lines += [
+        "",
+        "### Where does the time go?",
+        "",
+        "Each row pairs three processes from one campaign. Preparation replaces eager execution. "
+        "Replay then runs the prepared steps as CUDA Graphs with standard PyTorch attention.",
+        "Divide the second saving by the total saving in the same row to get the replay share.",
+        "",
+        "| Campaign | Eager (ms) | Prepared (ms) | Replayed (ms) | Saved by preparation (ms) | Saved by replay (ms) | Replay share |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for stage in data["execution"]["stages"]:
+        share = stage["replay_share"]
+        fraction = f"{share:.1%}" if share is not None else "—"
+        lines.append(
+            f"| {stage['campaign'] + 1} | {stage['eager_ms']:.2f} | {stage['prepared_ms']:.2f} | "
+            f"{stage['replay_ms']:.2f} | {stage['preparation_saved_ms']:.2f} | {stage['replay_saved_ms']:.2f} | {fraction} |"
         )
     leave = contrasts["ordinary_normal/step_graph"]["leave_one_out"]
     step = data["execution"]["modes"]["step_graph"]

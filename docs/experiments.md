@@ -10,6 +10,7 @@ into pixels unless a table explicitly measures one layer or one operation.
 | :--- | :--- | :--- |
 | How much does addressing cost? | Section 4, Appendix B | `./reproduce.sh --gpu` |
 | What does replay save after preparation? | Section 5, Appendix C | `./reproduce.sh --graphs` |
+| Does replay return the same tokens and pixels? | Additional check | [`./reproduce.sh --check-replay 8`](#compare-eager-and-replayed-images) |
 | What fills the gaps between kernels? | Figure 5 | `./reproduce.sh --profile` |
 | Can equal attention counts give different images? | Section 6, Appendix A | `./reproduce.sh --regroup --fid` |
 | Do extra steps buy better images? | Figure 7, Appendix C | `./reproduce.sh --steps --fid` |
@@ -29,7 +30,7 @@ run the studies separately. Profiling and full image-quality tests have their ow
 
 ## Before starting
 
-To analyze the recorded measurements, run `./reproduce.sh`. It writes `results.md`, `results.json`,
+To analyze the recorded measurements, run `./reproduce.sh`. It writes `controls.csv`, `results.md`, `results.json`,
 `studies.md`, `studies.json`, the verification log and figures under `reproduction/`.
 The [data guide](reproduce.md) lists the records used for each result.
 
@@ -119,6 +120,38 @@ the `nsys` command from NVIDIA Nsight Systems.
 Look under `runs/graphs/` for `launch_protocol.json`, `timing_summary.csv`, `amortization.csv`,
 `summary.json` and per-process logs. Profiling traces are collected separately because tracing
 affects dispatch. The active fraction counts the union of kernel, copy and memory-set intervals.
+
+### Compare eager and replayed images
+
+The timing experiment checks one free draw per process and replays fixed token histories.
+To compare more draws on your GPU, run a separate test.
+
+```bash
+./reproduce.sh --check-replay 8 --out reproduction/replay-check
+```
+
+The command starts two fresh processes. One uses eager PyTorch with weight caching, the
+other replays the 20 prepared steps. Both run their usual checks, two warmups and two short
+timing requests. They then generate one image at a time, using identical classes, spatial
+orders and random seeds. The extra draws are outside the timers.
+
+Choose 1 to 50,000 pairs. Each pair uses its own order from the released file. A full cycle
+of 1,000 pairs visits every ImageNet class once. Eight pairs generate 16 images in addition
+to the startup checks. Larger runs scale with the number of pairs.
+
+Look in `reproduction/replay-check/runs/check-replay/`.
+
+| File | Contents |
+| :--- | :--- |
+| `ordinary_normal.json`, `step_graph.json` | Software, device, input and code digests, checks, and a record for each sample |
+| `comparison.json` | Counts of matching token sequences and matching 8-bit images, with order IDs for every difference |
+| `ordinary_normal.log`, `step_graph.log` | Per-process diagnostics |
+
+The [comparison](../src/mind_the_cache/benchmarks/extended/replay_check.py) verifies the inputs
+and compares SHA-256 digests of the 256 tokens in spatial order and the decoded RGB bytes.
+If either differs, the command saves the comparison and exits with an error. A token difference
+can arise from a small change in a sampling probability. The separate pixel check shows whether
+the decoded image changed. For distributional quality, see the [paired FID experiments](#cache-writes).
 
 ## Group boundaries
 

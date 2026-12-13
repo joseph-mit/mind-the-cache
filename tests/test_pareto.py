@@ -52,7 +52,9 @@ class PixelTests(unittest.TestCase):
         per_image = 3 * 8 * 8
         pad = (-len(values)) % per_image
         x = torch.cat((values, values[:pad])).reshape(-1, 3, 8, 8)
-        expected = self.compare(x)
+        # The largest finite BF16 inputs saturate when scaled by 255 before clipping.
+        with np.errstate(over="ignore"):
+            expected = self.compare(x)
         self.assertEqual((expected.min(), expected.max()), (0, 255))
 
     def test_float32_values_match_engine(self):

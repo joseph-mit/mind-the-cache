@@ -12,7 +12,15 @@ import numpy as np
 from PIL import Image
 from mind_the_cache.cache.schedule import steps
 from mind_the_cache.results.data import rows
-from mind_the_cache.results.studies import DATA, activity, analyze, context, counts, document, table
+from mind_the_cache.results.studies import (
+    DATA,
+    activity,
+    analyze,
+    context,
+    counts,
+    document,
+    table,
+)
 
 INK, BLUE, MID, LIGHT = "#132E4C", "#215B92", "#648CB6", "#CBDEF2"
 RED, ROSE, GRAY = "#AB3449", "#F8DDE3", "#465D74"
@@ -28,27 +36,66 @@ class Plate:
         self.ax = self.fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(height, 0))
         self.ax.set_axis_off()
 
-    def text(self, x, y, s, size=9, color=INK, bold=False, ha="left", *, fallback_size=None, **options):
+    def text(
+        self,
+        x,
+        y,
+        s,
+        size=9,
+        color=INK,
+        bold=False,
+        ha="left",
+        *,
+        fallback_size=None,
+        **options,
+    ):
         # Keep labels within their allotted width when DejaVu Sans is the fallback.
-        font = mpl.font_manager.findfont(mpl.font_manager.FontProperties(family=["sans-serif"]))
+        font = mpl.font_manager.findfont(
+            mpl.font_manager.FontProperties(family=["sans-serif"])
+        )
         if "DejaVuSans" in font:
             size = fallback_size if fallback_size is not None else 0.90 * size
         self.ax.text(
-            x, y, s, fontsize=size, color=color, fontweight="bold" if bold else "normal", ha=ha, va="center", **options
+            x,
+            y,
+            s,
+            fontsize=size,
+            color=color,
+            fontweight="bold" if bold else "normal",
+            ha=ha,
+            va="center",
+            **options,
         )
 
     def line(self, x, y, x2, y2, color=GRID, lw=0.7, ls="-"):
-        self.ax.plot([x, x2], [y, y2], linewidth=lw, color=color, ls=ls, solid_capstyle="butt", zorder=1.5)
+        self.ax.plot(
+            [x, x2],
+            [y, y2],
+            linewidth=lw,
+            color=color,
+            ls=ls,
+            solid_capstyle="butt",
+            zorder=1.5,
+        )
 
     def arrow(self, x, y, x2, y2, color=GRAY):
         self.ax.add_patch(
             FancyArrowPatch(
-                (x, y), (x2, y2), arrowstyle="-|>", linewidth=0.95, mutation_scale=8, shrinkA=0, shrinkB=0, color=color
+                (x, y),
+                (x2, y2),
+                arrowstyle="-|>",
+                linewidth=0.95,
+                mutation_scale=8,
+                shrinkA=0,
+                shrinkB=0,
+                color=color,
             )
         )
 
     def box(self, x, y, w, h, color=FOG, edge="none", lw=0.5):
-        self.ax.add_patch(Rectangle((x, y), w, h, facecolor=color, edgecolor=edge, lw=lw))
+        self.ax.add_patch(
+            Rectangle((x, y), w, h, facecolor=color, edgecolor=edge, lw=lw)
+        )
 
     def title(self, x, y, n, title):
         self.ax.add_patch(Circle((x + 5.7, y), 5.7, facecolor=INK))
@@ -56,7 +103,9 @@ class Plate:
         self.text(x + 15, y, title, 10.1, INK, True)
 
     def dot(self, x, y, r, color=INK, edge=WHITE):
-        self.ax.add_patch(Circle((x, y), r, facecolor=color, edgecolor=edge, lw=0.5, zorder=2))
+        self.ax.add_patch(
+            Circle((x, y), r, facecolor=color, edgecolor=edge, lw=0.5, zorder=2)
+        )
 
     def tile(self, x, y, w, h, label, bg=FOG, fg=INK, bold=False, size=9):
         self.box(x, y, w, h, bg)
@@ -64,22 +113,38 @@ class Plate:
 
     def photo(self, array, x, y, w, h):
         self.ax.imshow(
-            array, extent=(x, x + w, y + h, y), origin="upper", interpolation="none", aspect="auto", zorder=0
+            array,
+            extent=(x, x + w, y + h, y),
+            origin="upper",
+            interpolation="none",
+            aspect="auto",
+            zorder=0,
         )
 
     def save(self, out, name, formats):
         for fmt in formats:
-            meta = {"Date": None} if fmt == "svg" else {"CreationDate": None} if fmt == "pdf" else {}
+            meta = (
+                {"Date": None}
+                if fmt == "svg"
+                else {"CreationDate": None}
+                if fmt == "pdf"
+                else {}
+            )
             self.fig.savefig(out / f"{name}.{fmt}", dpi=240, metadata=meta)
         plt.close(self.fig)
 
 
 def overview(data):
     """Follow a position in the released order as its cache row changes roles."""
-    p = Plate(304)
+    p = Plate(315)
     order = document("illustration")
     rank = np.argsort(order["spatial_order"]).reshape(16, 16)
     sizes = order["group_sizes"]
+    # Spatial ranks start at zero. Cache slot zero holds the class label.
+    first, second = steps(sizes)[14:16]
+    if (first.past, first.live, first.end, second.end) != (123, 141, 159, 178):
+        raise ValueError("Overview requires the 18-position group at step 15")
+    target = first.live + 8
     p.title(1, 7, 1, "Write scattered patches to consecutive slots")
     p.text(395, 7, "One image  /  256 positions", 8.9, GRAY, False, "right")
     for x, i in ((1, 14), (325, 15)):
@@ -90,9 +155,9 @@ def overview(data):
             t = rank[r, c]
             color = LIGHT if t < lo else BLUE if t < mid else RED if t < hi else FOG
             p.box(x + c * 4.38, 31 + r * 4.38, 4.08, 4.08, color)
-        r, c = np.argwhere(rank == 148)[0]
+        r, c = np.argwhere(rank == target - 1)[0]
         p.box(x + c * 4.38 - 1.45, 31 + r * 4.38 - 1.45, 7, 7, "none", INK, 1.05)
-    p.text(198, 22, "18 positions, one range of addresses", 9.6, INK, True, "center")
+    p.text(198, 22, "18 positions in slots 141–158", 9.6, INK, True, "center")
     for j in range(18):
         x = 111 + 9.7 * j
         for y, c in ((32, RED), (80, BLUE)):
@@ -108,14 +173,19 @@ def overview(data):
     p.arrow(290, 84, 319, 84, BLUE)
     p.line(1, 109, 395, 109)
     p.title(1, 121, 2, "Reuse the cache in each of 24 layers")
-    p.text(395, 121, "Same slots, new content", 8.8, GRAY, False, "right")
+    p.text(395, 121, "Follow slot 149", 8.8, GRAY, False, "right")
     for j, (x, w, slots) in enumerate(
-        ((49, 94, "0–122"), (145, 84, "123–140"), (231, 80, "141–158"), (313, 82, "159–177"))
+        (
+            (49, 94, "0–122"),
+            (145, 84, "123–140"),
+            (231, 80, "141–158"),
+            (313, 82, "159–177"),
+        )
     ):
         p.text(x + w / 2, 135, "Slots " + slots, 8.4, GRAY, j == 2, "center")
         for k in range(2):
             label, bg, fg = (
-                ("Earlier tokens", LIGHT, INK)
+                ("Stored context", LIGHT, INK)
                 if j <= k
                 else ("New tokens", BLUE, WHITE)
                 if j == k + 1
@@ -129,52 +199,76 @@ def overview(data):
     for i in (0, 1):
         p.text(1, 149.5 + 17 * i, f"Step {15 + i}", 8.9, INK, True)
     p.box(230, 141, 82, 34, "none", INK, 0.9)
-    p.line(1, 182, 395, 182)
-    p.line(200, 188, 200, 240)
-    p.title(1, 194, 3, "Avoid a temporary copy")
+    p.line(1, 181, 395, 181)
+    p.tile(
+        1,
+        186,
+        394,
+        14,
+        "Two alternative attention kernels, tested separately",
+        FOG,
+        INK,
+        True,
+        9.5,
+    )
+    p.line(200, 205, 200, 254)
+    p.title(1, 211, 3, "Fuse projection and attention")
     for x, w, lab, bg, fg in [
         (2, 46, "Project", LIGHT, INK),
         (65, 56, "Copy", ROSE, RED),
         (138, 53, "Attend", LIGHT, INK),
     ]:
-        p.box(x, 206, w, 13, bg)
-        p.text(x + w / 2, 212.5, lab, 8.7, fg, True, "center")
-    p.arrow(50, 212, 63, 212)
-    p.arrow(123, 212, 136, 212)
-    p.box(2, 223, 189, 14, BLUE)
-    p.text(96.5, 230, "One kernel projects and attends", 8.7, WHITE, True, "center")
-    p.title(210, 194, 4, "Skip invisible pairs")
+        p.box(x, 222, w, 13, bg)
+        p.text(x + w / 2, 228.5, lab, 8.7, fg, True, "center")
+    p.arrow(50, 228, 63, 228)
+    p.arrow(123, 228, 136, 228)
+    p.box(2, 239, 189, 14, BLUE)
+    p.text(96.5, 246, "Project and attend in one kernel", 8.7, WHITE, True, "center")
+    p.title(210, 211, 4, "Skip masked pairs")
     for r in range(4):
         for c in range(7):
-            x, y = 210 + 7.1 * c, 206 + 8 * r
+            x, y = 210 + 7.1 * c, 222 + 8 * r
             skip = r < 2 and c >= 5
             p.box(
-                x, y, 6.5, 7.2, WHITE if skip else RED if c >= 5 else MID if c >= 3 else LIGHT, GRID if skip else "none"
+                x,
+                y,
+                6.5,
+                7.2,
+                WHITE if skip else RED if c >= 5 else MID if c >= 3 else LIGHT,
+                GRID if skip else "none",
             )
             if skip:
                 p.line(x + 1, y + 6, x + 6, y + 1, GRAY, 0.7)
-    p.text(267, 210, "Tokens see known content.", 8.6, INK, True)
-    p.text(267, 222, "Markers can also see other", 8.6)
-    p.text(267, 233, "markers in their group.", 8.6)
-    p.line(1, 245, 395, 245)
-    p.title(1, 256, 5, "Record the steps and replay them with new inputs")
-    p.text(395, 256, "H20  /  20 steps", 8.8, GRAY, False, "right")
+    p.text(267, 226, "Tokens see known content.", 8.6, INK, True)
+    p.text(267, 238, "Markers can also see other", 8.6)
+    p.text(267, 249, "markers in their group.", 8.6)
+    p.line(1, 260, 395, 260)
+    p.title(1, 271, 5, "Replay 20 steps with standard PyTorch attention")
+    p.text(395, 271, "One image on H20", 8.9, GRAY, False, "right")
     times = data["execution"]["modes"]
+    reference = times["ordinary_normal"]["ms"]
     for i, (mode, label, color) in enumerate(
         (
-            ("ordinary_normal", "Eager PyTorch", GRAY),
-            ("prepared", "Prepared steps", MID),
-            ("step_graph", "Step replay", BLUE),
+            ("ordinary_normal", "Eager", GRAY),
+            ("prepared", "Prepared", MID),
+            ("step_graph", "Prepared + replay", BLUE),
         )
     ):
-        y = 272 + 13 * i
-        p.text(1, y, label, 9, INK, True)
+        y = 285 + 12 * i
+        p.text(1, y, label, 9.0, INK, True)
         latency = times[mode]["ms"]
-        w = 216 * latency / times["ordinary_normal"]["ms"]
-        p.box(89, y - 3.7, w, 7.4, color)
-        p.text(96 + w, y, f"{latency:.2f} ms", 9.6, INK, True)
-    p.text(395, 288, f"{times['ordinary_normal']['ms'] / times['step_graph']['ms']:.2f}×", 14, BLUE, True, "right")
-    p.text(395, 299, "vs. eager", 8.4, BLUE, False, "right")
+        w = 200 * latency / reference
+        p.box(93, y - 3.7, w, 7.4, color)
+        p.text(301, y, f"{latency:.2f} ms", 9.4, INK, i == 2)
+        p.text(
+            395,
+            y,
+            "Baseline" if i == 0 else f"{reference / latency:.2f}×",
+            8.7 if i == 0 else 10.1 if i == 1 else 12.4,
+            GRAY if i == 0 else BLUE,
+            i > 0,
+            "right",
+        )
     return p
 
 
@@ -182,7 +276,9 @@ def photographs():
     """The four panels in the submitted illustration, in spatial order."""
     with Image.open(BytesIO(DATA.joinpath("poster_tiger.jpeg").read_bytes())) as strip:
         if strip.size != (1584, 427):
-            raise ValueError("The four poster panels and their labels must measure 1584 by 427 pixels.")
+            raise ValueError(
+                "The four poster panels and their labels must measure 1584 by 427 pixels."
+            )
         # Use the native top-to-bottom scan order. The label band starts at row 384.
         return np.asarray(strip.convert("RGB"))[:384]
 
@@ -201,14 +297,24 @@ def addresses(data):
         x = 1 + i * (394 - side) / 3
         length = side * ends[step - 1] / len(order)
         p.text(x, 104, f"Step {step}", 9.3, RED if step == 15 else INK, True)
-        p.text(x + side, 104, f"{ends[step - 1]}/{len(order)}", 8.8, GRAY, False, "right")
+        p.text(
+            x + side, 104, f"{ends[step - 1]}/{len(order)}", 8.8, GRAY, False, "right"
+        )
         p.box(x, 111, side, 4, GRID)
         p.box(x, 111, length, 4, BLUE)
         if step == 15:
             for pos in order[first:last]:
                 r, c = divmod(pos, 16)
                 for col, thick in [(WHITE, 2), (RED, 1)]:
-                    p.box(x + c * side / 16, 1 + r * side / 16, side / 16, side / 16, "none", col, thick)
+                    p.box(
+                        x + c * side / 16,
+                        1 + r * side / 16,
+                        side / 16,
+                        side / 16,
+                        "none",
+                        col,
+                        thick,
+                    )
             a, b = x + side * first / len(order), x + length
             p.box(a, 111, b - a, 4, RED)
             p.ax.fill([a, b, 218, 99], [115, 115, 124, 124], facecolor=ROSE)
@@ -254,7 +360,15 @@ def addresses(data):
         y = 167 + j * 13
         p.box(150, y - 3.7, 7.4, 7.4, color)
         p.text(163, y, label, 9, INK, j == 2)
-        p.text(394, y, f"{np.median(sample):.2f} ms", 9.5, BLUE if j == 2 else INK, j == 2, "right")
+        p.text(
+            394,
+            y,
+            f"{np.median(sample):.2f} ms",
+            9.5,
+            BLUE if j == 2 else INK,
+            j == 2,
+            "right",
+        )
         for i, v in enumerate(sample):
             p.box(154 + 35 * i + 8.7 * j, 240, 7.8, -v * 0.145, color)
             if j == 1:
@@ -268,12 +382,24 @@ def readers(data):
     p.title(1, 7, "a", "Which keys can a row use?")
     p.title(191, 7, "b", "Where do temporary keys go?")
     p.line(181, 1, 181, 134)
-    for x, name, c in [(68, "Past", GRAY), (101, "New", BLUE), (133, "Markers", RED), (168, "Keys", GRAY)]:
+    for x, name, c in [
+        (68, "Past", GRAY),
+        (101, "New", BLUE),
+        (133, "Markers", RED),
+        (168, "Keys", GRAY),
+    ]:
         p.text(x, 25, name, 8.2, c, True, "center")
     for i in range(4):
         y = 34 + i * 15 + (2 if i >= 2 else 0)
         col = BLUE if i < 2 else RED
-        p.text(1, y + 6.7, ("Token " if i < 2 else "Marker ") + str(1 + i % 2), 8.6, col, True)
+        p.text(
+            1,
+            y + 6.7,
+            ("Token " if i < 2 else "Marker ") + str(1 + i % 2),
+            8.6,
+            col,
+            True,
+        )
         for j in range(7):
             x = 48 + j * 13.5 + (2 if j >= 3 else 0) + (2 if j >= 5 else 0)
             hidden = i < 2 and j >= 5
@@ -313,7 +439,17 @@ def readers(data):
             p.arrow(center, 58, center, 70, WHITE)
             p.text(center, 79, "Attend", 9, WHITE, True, "center")
             p.text(center, 99, "One kernel", 8.45, FOG, False, "center")
-        p.tile(x, 115, 64, 18, f"{count} transfers", FOG if i == 0 else LIGHT, INK, True, 8.9)
+        p.tile(
+            x,
+            115,
+            64,
+            18,
+            f"{count} transfers",
+            FOG if i == 0 else LIGHT,
+            INK,
+            True,
+            8.9,
+        )
     return p
 
 
@@ -322,7 +458,9 @@ def layouts(data):
     p = Plate(199)
     p.title(1, 7, "a", "How far apart are two keys for one head?")
     p.text(395, 7, "Time per image on H20", 9, INK, True, "right")
-    times = {(r["writer"], r["reader"]): float(r["median_ms"]) for r in table("h20_layout")}
+    times = {
+        (r["writer"], r["reader"]): float(r["median_ms"]) for r in table("h20_layout")
+    }
     p.text(1, 23, "Write by", 8.6, GRAY, True)
     p.text(65, 23, "Each block holds 64 elements", 8.4, GRAY)
     for x, lab in [(261, "Stride"), (311, "Read by head"), (368, "By token")]:
@@ -361,7 +499,9 @@ def layouts(data):
     p.text(303, 101, "Earlier row available", 8.4, GRAY)
     for i, groups in enumerate(((1, 1, 2, 1), (1, 2, 1, 1))):
         x = i * 124 + 1
-        p.text(x, 119, ["Pair drawn at step 3", "Pair drawn at step 2"][i], 9.2, INK, True)
+        p.text(
+            x, 119, ["Pair drawn at step 3", "Pair drawn at step 2"][i], 9.2, INK, True
+        )
         p.text(x, 133, "Step", 8.5, GRAY)
         p.line(x + 26, 157, x + 110, 157)
         plan = steps(groups)
@@ -380,7 +520,14 @@ def layouts(data):
     a, b = data["schedules"]["reuse"]["arms"]
     p.text(255, 119, "Across 20 steps", 9.6, INK, True)
     p.text(255, 136, f"{a['visits']:,} to {b['visits']:,} visits", 11.2, BLUE, True)
-    p.text(255, 152, f"{(b['visits'] / a['visits'] - 1):.0%} more opportunities", 9.2, BLUE, True)
+    p.text(
+        255,
+        152,
+        f"{(b['visits'] / a['visits'] - 1):.0%} more opportunities",
+        9.2,
+        BLUE,
+        True,
+    )
     p.text(255, 164, "to reuse earlier rows", 9.2, BLUE, True)
     p.text(255, 179, f"{a['allowed']:,} attention pairs", 8.8, GRAY)
     p.text(255, 191, "in either schedule", 8.8, GRAY)
@@ -406,9 +553,13 @@ def timeline(data):
             continue
         y = 28 + keys.index(mode) * 18 + 5 * r["trace"]
         # Integrate the union of event intervals, including partial bins at both edges.
-        edges = np.minimum(np.arange(0, r["window_ms"] + 0.5, 0.5), r["window_ms"]) * 1e6
+        edges = (
+            np.minimum(np.arange(0, r["window_ms"] + 0.5, 0.5), r["window_ms"]) * 1e6
+        )
         k = np.searchsorted(right, edges)
-        total = np.r_[0, (right - left).cumsum()][k] + np.maximum(0, edges - np.r_[left, np.inf][k])
+        total = np.r_[0, (right - left).cumsum()][k] + np.maximum(
+            0, edges - np.r_[left, np.inf][k]
+        )
         fraction = np.diff(total) / np.diff(edges)
         color = 1 + fraction[:, None] * (np.array(mpl.colors.to_rgb(BLUE)) - 1)
         p.ax.imshow(
@@ -418,16 +569,34 @@ def timeline(data):
             interpolation="none",
             zorder=2,
         )
-    for i, (key, name) in enumerate(zip(keys, ("Prepared", "Step replay", "One graph"))):
+    for i, (key, name) in enumerate(
+        zip(keys, ("Prepared", "Step replay", "One graph"))
+    ):
         y = 35 + 18 * i
         values = data["profiles"][key]
         p.text(1, y, name, 9.2, INK, True)
         p.text(287, y, f"{values['kernels']:,.0f}", 9.1, GRAY, False, "right")
-        p.text(345, y, f"{values['gaps_10us']:,.0f}", 9.6, RED if i == 0 else BLUE, True, "right")
+        p.text(
+            345,
+            y,
+            f"{values['gaps_10us']:,.0f}",
+            9.6,
+            RED if i == 0 else BLUE,
+            True,
+            "right",
+        )
         p.text(395, y, f"{values['busy_pct']:.1f}%", 9.6, BLUE, True, "right")
     p.line(1, 83, 395, 83)
     p.title(1, 94, "b", "How long does one image take?")
-    p.text(395, 94, "Profiling off   /   six process medians per row", 8.6, GRAY, False, "right")
+    p.text(
+        395,
+        94,
+        "Profiling off   /   six process medians per row",
+        8.6,
+        GRAY,
+        False,
+        "right",
+    )
     x0, scale = 87, 0.806
     mark = x0 + 100 * scale
     p.box(x0, 114, mark - x0, 72, FOG)
@@ -471,7 +640,9 @@ def regroup(data):
     r, c = np.argwhere(rank == focus)[0]
     tiger = photographs()[:, -384:]
     p.title(1, 7, "a", "One patch, two contexts")
-    for i, (n, name) in enumerate(((before[focus], "Small first"), (after[focus], "Large first"))):
+    for i, (n, name) in enumerate(
+        ((before[focus], "Small first"), (after[focus], "Large first"))
+    ):
         x = 1 + 89 * i
         y = 30
         side = 81
@@ -486,10 +657,21 @@ def regroup(data):
                 p.box(x + v * cell, y + u * cell, cell, cell, "none", WHITE, 1.2)
                 p.box(x + v * cell, y + u * cell, cell, cell, "none", "#1168B4", 0.9)
         p.box(x + c * cell - 1, y + r * cell - 1, cell + 2, cell + 2, RED, WHITE, 1.1)
-        p.text(x + side / 2, 121, f"{n} visible patches", 9, BLUE, True, "center", fallback_size=7.05)
+        p.text(
+            x + side / 2,
+            121,
+            f"{n} visible patches",
+            9,
+            BLUE,
+            True,
+            "center",
+            fallback_size=7.05,
+        )
     p.line(178, 1, 178, 134)
     p.title(186, 7, "b", "All 256 predictions")
-    p.text(186, 22, "Earlier patches gained or lost with large groups first", 8.65, GRAY)
+    p.text(
+        186, 22, "Earlier patches gained or lost with large groups first", 8.65, GRAY
+    )
     x0, w = 205, 189 / 256
     for v in (-15, 0, 15):
         p.text(x0 - 4, 56 - 1.55 * v, f"{v:+}" if v else "0", 8, GRAY, False, "right")
@@ -498,12 +680,25 @@ def regroup(data):
         p.box(x0 + j * w, 56, w, -1.55 * v, BLUE if v > 0 else RED)
     x = x0 + (focus + 0.5) * w
     p.dot(x, 56 - 1.55 * change[focus], 2.5, BLUE)
-    p.text(x - 5, 31, f"+{change[focus]}", 8.2, BLUE, True, "right", bbox=dict(fc=WHITE, ec="none", pad=0.1))
+    p.text(
+        x - 5,
+        31,
+        f"+{change[focus]}",
+        8.2,
+        BLUE,
+        True,
+        "right",
+        bbox=dict(fc=WHITE, ec="none", pad=0.1),
+    )
     p.text(x0, 91, "1", 8.4, GRAY)
     p.text(300, 91, "Prediction order", 8.4, GRAY, False, "center")
     p.text(394, 91, "256", 8.4, GRAY, False, "right")
     start = 186
-    for sign, color, label in [(1, BLUE, "see more"), (-1, RED, "see fewer"), (0, GRAY, "same")]:
+    for sign, color, label in [
+        (1, BLUE, "see more"),
+        (-1, RED, "see fewer"),
+        (0, GRAY, "same"),
+    ]:
         total = int(np.sum(np.sign(change) == sign))
         width = 209 * total / len(change)
         p.tile(start, 101, width - 0.8, 14, str(total), color, WHITE, True, 9.2)
@@ -526,7 +721,10 @@ def sweep(data):
 
     p.text(1, 7, "FID-50K", 9.2, INK, True)
     p.text(48, 7, "Lower is better", 8.8, GRAY)
-    for col, marker, label, x0 in [(BLUE, "o", "Range", 141), (GRAY, "s", "Released", 191)]:
+    for col, marker, label, x0 in [
+        (BLUE, "o", "Range", 141),
+        (GRAY, "s", "Released", 191),
+    ]:
         p.ax.plot(x0, 7, ls="none", marker=marker, ms=5.4, mfc=col, mec=WHITE, mew=0.3)
         p.text(x0 + 6, 7, label, 8.7, col, True)
     p.box(x(110), 17, x(budget) - x(110), 73, FOG)
@@ -538,7 +736,10 @@ def sweep(data):
     for t in (125, 175, 225, 275, 325):
         p.text(x(t), 97, str(t), 8.5, GRAY, False, "center")
     p.text(132, 111, "Time per image (ms)", 9.15, INK, True, "center")
-    for key, col, marker, ls in [("released", GRAY, "s", "--"), ("range_ms", BLUE, "o", "-")]:
+    for key, col, marker, ls in [
+        ("released", GRAY, "s", "--"),
+        ("range_ms", BLUE, "o", "-"),
+    ]:
         points = [(x(r[key]), y(r["reported_fid"])) for r in trials]
         p.ax.plot(
             *zip(*points),
@@ -569,8 +770,14 @@ def sweep(data):
         focus = r["steps"] == 20
         fits = r["range_ms"] <= budget
         p.box(257, cy - 9, 138, 18, BLUE if focus else FOG if fits else ROSE)
-        for a, s in [(273, str(r["steps"])), (315, f"{r['range_ms']:.1f} ms"), (370, f"{r['reported_fid']:.4f}")]:
-            p.text(a, cy, s, 9.2, WHITE if focus else INK if fits else RED, focus, "center")
+        for a, s in [
+            (273, str(r["steps"])),
+            (315, f"{r['range_ms']:.1f} ms"),
+            (370, f"{r['reported_fid']:.4f}"),
+        ]:
+            p.text(
+                a, cy, s, 9.2, WHITE if focus else INK if fits else RED, focus, "center"
+            )
     return p
 
 
@@ -595,7 +802,9 @@ def batch(data):
         }
 
     def symbol(x, y, marker, c, r=4.8):
-        p.ax.plot(x, y, ls="none", marker=marker, ms=r, mfc=c, mec=WHITE, mew=0.4, zorder=3)
+        p.ax.plot(
+            x, y, ls="none", marker=marker, ms=r, mfc=c, mec=WHITE, mew=0.4, zorder=3
+        )
 
     control, fused = times("contiguous", 1), times("fused_query", 1)
     if control.keys() != fused.keys():
@@ -609,7 +818,15 @@ def batch(data):
         x = 11.5 + 19.6 * j
         c = BLUE if saving > 0 else RED
         p.box(x - 6.8, zero - max(h, 0), 13.6, abs(h), c)
-        p.text(x, zero - h - (6.6 if h > 0 else -6.6), f"{saving:.1f}".replace("-", "−"), 8.35, c, True, "center")
+        p.text(
+            x,
+            zero - h - (6.6 if h > 0 else -6.6),
+            f"{saving:.1f}".replace("-", "−"),
+            8.35,
+            c,
+            True,
+            "center",
+        )
         p.text(x, 139, str(block), 8.6, GRAY, False, "center")
     p.text(70, 153, "Paired round", 9, INK, True, "center")
     p.text(152, 23, "Images per second", 8.8, GRAY)
@@ -652,14 +869,24 @@ def batch(data):
             gain = 64000 / t2 - 32000 / t1
             p.box(276, 98, 117, 30, FOG)
             p.text(334.5, 106, "From 32 to 64 images", 8.95, INK, True, "center")
-            p.text(334.5, 119, f"+{gain:.1f} images/s, +{t2 - t1:.0f} ms", 8.85, BLUE, True, "center")
+            p.text(
+                334.5,
+                119,
+                f"+{gain:.1f} images/s, +{t2 - t1:.0f} ms",
+                8.85,
+                BLUE,
+                True,
+                "center",
+            )
     return p
 
 
 def examples(data):
     """Pair the complete disagreement maps with all nine free-sampling observations."""
     p = Plate(147)
-    with np.load(BytesIO(DATA.joinpath("paired_outputs.npz").read_bytes()), allow_pickle=False) as source:
+    with np.load(
+        BytesIO(DATA.joinpath("paired_outputs.npz").read_bytes()), allow_pickle=False
+    ) as source:
         rgb, mask = source["rgb"], source["changed"]
     obs = table("paired_sample_agreement")
     dog = {r["reader"]: r for r in obs if r["class"] == "207" and r["seed"] == "0"}
@@ -677,12 +904,20 @@ def examples(data):
         p.text(x, 21, name, 8.97, INK, True, "center")
         p.photo(rgb[i], x - 27, 29, 54, 54)
         count = int(mask[i].sum())
-        if key and round(100 * (1 - count / 256)) != int(dog[key]["matching_final_tokens_percent"]):
+        if key and round(100 * (1 - count / 256)) != int(
+            dog[key]["matching_final_tokens_percent"]
+        ):
             raise ValueError("Map and token agreement disagree")
         onset = f"Step {dog[key]['first_different_step']}" if key else "Reference"
         p.text(x, 91, onset, 8.85, RED if key else GRAY, True, "center")
         for r, c in np.ndindex(16, 16):
-            p.box(x - 17.6 + c * 2.2, 99 + r * 2.2, 2, 2, RED if mask[i, r, c] else "#DFE9F4")
+            p.box(
+                x - 17.6 + c * 2.2,
+                99 + r * 2.2,
+                2,
+                2,
+                RED if mask[i, r, c] else "#DFE9F4",
+            )
         p.text(x, 142, f"{count} of 256", 8.65, RED if count else GRAY, True, "center")
     p.text(245, 22, "Final tokens matching PyTorch", 8.7, GRAY)
 
@@ -697,7 +932,11 @@ def examples(data):
         x, y = point(n, 50)
         p.text(x, y + 9, str(n), 8.3, GRAY, False, "center")
     p.text(329, 142, "First differing step", 8.9, INK, True, "center")
-    eight = sorted(int(t["matching_final_tokens_percent"]) for t in obs if t["first_different_step"] == "8")
+    eight = sorted(
+        int(t["matching_final_tokens_percent"])
+        for t in obs
+        if t["first_different_step"] == "8"
+    )
     for t in obs:
         step = int(t["first_different_step"])
         pct = int(t["matching_final_tokens_percent"])
@@ -723,7 +962,14 @@ def retained(data):
         top = 35 + i * 22
         p.text(1, top + 9, name, 9.15, RED if not i else BLUE, True)
         p.tile(
-            48, top, 60, 18, "Fused" if not i else "Original", LIGHT if not i else BLUE, BLUE if not i else WHITE, True
+            48,
+            top,
+            60,
+            18,
+            "Fused" if not i else "Original",
+            LIGHT if not i else BLUE,
+            BLUE if not i else WHITE,
+            True,
         )
         p.tile(110, top, 60, 18, "Fused", LIGHT, BLUE, True)
     count = q["16"]["replay"]["selective_fused"]["cache_rows_compared"]
@@ -743,16 +989,29 @@ def retained(data):
     p.text(300, 99, "Time per image (ms)", 9, INK, True, "center")
     for n in ["24", "16"]:
         values = data["randar"][n]["ms"]
-        pairs = [point(values[k], q[n]["replay"][k]["logit_mean_err"]) for k in ("fused", "selective_fused")]
+        pairs = [
+            point(values[k], q[n]["replay"][k]["logit_mean_err"])
+            for k in ("fused", "selective_fused")
+        ]
         (x, y), (a, b) = pairs
         p.ax.add_patch(
             FancyArrowPatch(
-                (x, y), (a, b), arrowstyle="-|>", color=GRAY, shrinkA=4, shrinkB=4, lw=1.25, mutation_scale=9, zorder=2
+                (x, y),
+                (a, b),
+                arrowstyle="-|>",
+                color=GRAY,
+                shrinkA=4,
+                shrinkB=4,
+                lw=1.25,
+                mutation_scale=9,
+                zorder=2,
             )
         )
         p.ax.plot(x, y, marker="s", ms=5.8, mfc=RED, mec=WHITE, mew=0.4, zorder=3)
         p.dot(a, b, 3.25, BLUE)
-        p.text(x + (-3 if n == "24" else 5), 33, f"Batch {n}", 8.65, RED, True, "center")
+        p.text(
+            x + (-3 if n == "24" else 5), 33, f"Batch {n}", 8.65, RED, True, "center"
+        )
         delta = values["selective_fused"] - values["fused"]
         p.text(
             (x + a) / 2 + (-14 if n == "24" else 19),
@@ -781,14 +1040,23 @@ def edits(data):
         trace = [
             (float(r["elapsed_s"]), float(r["best_correct_ms"]))
             for r in events
-            if r["policy"] == "whole" and int(r["seed"]) == run["seed"] and r["best_correct_ms"]
+            if r["policy"] == "whole"
+            and int(r["seed"]) == run["seed"]
+            and r["best_correct_ms"]
         ]
         traces.append(sorted(trace))
     first = max(r[0][0] for r in traces)
     times = sorted({t for r in traces for t, _ in r if t >= first})
     control = data["search"]["enumeration_ms"]
     cut = np.median([run["cutoff_s"] for run in runs])
-    saving = [100 * (1 - np.median([min(ms for t, ms in r if t <= now) for r in traces]) / control) for now in times]
+    saving = [
+        100
+        * (
+            1
+            - np.median([min(ms for t, ms in r if t <= now) for r in traces]) / control
+        )
+        for now in times
+    ]
 
     def x(time):
         return 18 + time * 0.73
@@ -801,7 +1069,14 @@ def edits(data):
     p.ax.fill_between(xs, ys, y(0), step="post", color=LIGHT, lw=0)
     for v in (0, 5, 10):
         p.text(13, y(v), str(v), 8.6, GRAY, False, "right")
-        p.line(18, y(v), x(cut) - 15 if v == 10 else x(cut) - 40 if v == 5 else 189, y(v), GRID, 0.55)
+        p.line(
+            18,
+            y(v),
+            x(cut) - 15 if v == 10 else x(cut) - 40 if v == 5 else 189,
+            y(v),
+            GRID,
+            0.55,
+        )
         if v:
             p.line(x(cut) + (15 if v == 10 else 0), y(v), 189, y(v), GRID, 0.55)
     p.ax.step(xs, ys, where="post", lw=1.7, color=BLUE)
@@ -809,10 +1084,21 @@ def edits(data):
     p.text(x(cut) - 4, 75, "All eight", 8.6, RED, True, "right")
     p.text(x(cut) - 4, 86, "timed", 8.6, RED, True, "right")
     p.text(x(cut) - 4, 97, f"({cut:.0f} s)", 8.6, RED, False, "right")
-    for t, metric, dy, c in [(cut, "equal_time_ms", -9, RED), (times[-1], "final_ms", 12, BLUE)]:
+    for t, metric, dy, c in [
+        (cut, "equal_time_ms", -9, RED),
+        (times[-1], "final_ms", 12, BLUE),
+    ]:
         val = 100 * (1 - data["search"][metric] / control)
         p.dot(x(t), y(val), 3.1, c)
-        p.text(x(t), y(val) + dy, f"{val:.1f}%", 9.25, c, True, "center" if c == RED else "right")
+        p.text(
+            x(t),
+            y(val) + dy,
+            f"{val:.1f}%",
+            9.25,
+            c,
+            True,
+            "center" if c == RED else "right",
+        )
     for t in [0, 50, 100, 150, 200]:
         p.text(x(t), 133, str(t), 8.5, GRAY, False, "center")
     p.text(101, 150, "Elapsed search time (s)", 9, INK, True, "center")
@@ -858,14 +1144,25 @@ def transfer(data):
     """Compare the same two readers across both models on H20 and two A100 variants."""
     p = Plate(103, width=187)
     trials = table("reader_transfer_batch16") + rows("reader_transfer_batch24.csv")
-    times = {(r["generator"], r["gpu"], int(r["batch"])): (float(r["direct_ms"]), float(r["fused_ms"])) for r in trials}
+    times = {
+        (r["generator"], r["gpu"], int(r["batch"])): (
+            float(r["direct_ms"]),
+            float(r["fused_ms"]),
+        )
+        for r in trials
+    }
     for n, t in data["randar"].items():
         times["RandAR", "H20", int(n)] = (t["ms"]["direct"], t["ms"]["fused"])
     p.text(1, 6, "Time with fusion vs. direct reading", 9.75, INK, True)
     for x, label in [(1, "Model"), (40, "GPU"), (115, "Batch 16"), (163, "Batch 24")]:
         p.text(x, 22, label, 8.7, GRAY, True, "left" if x < 90 else "center")
     for i, (model, gpu) in enumerate(
-        [("LPD", "H20"), ("LPD", "A100 PCIe"), ("RandAR", "H20"), ("RandAR", "A100 SXM4")]
+        [
+            ("LPD", "H20"),
+            ("LPD", "A100 PCIe"),
+            ("RandAR", "H20"),
+            ("RandAR", "A100 SXM4"),
+        ]
     ):
         y = 38 + i * 17.2 + (3 if i > 1 else 0)
         if i % 2 == 0:
@@ -874,9 +1171,27 @@ def transfer(data):
         for x, n in [(115, 16), (163, 24)]:
             a, b = times[model, gpu, n]
             change = 100 * (b / a - 1)
-            color = ROSE if change > 0 else FOG if change > -10 else LIGHT if change > -25 else BLUE
+            color = (
+                ROSE
+                if change > 0
+                else FOG
+                if change > -10
+                else LIGHT
+                if change > -25
+                else BLUE
+            )
             fg = RED if change > 0 else WHITE if color == BLUE else INK
-            p.tile(x - 23, y - 7.7, 46, 15.4, f"{change:+.1f}%".replace("-", "−"), color, fg, True, 9.4)
+            p.tile(
+                x - 23,
+                y - 7.7,
+                46,
+                15.4,
+                f"{change:+.1f}%".replace("-", "−"),
+                color,
+                fg,
+                True,
+                9.4,
+            )
     p.line(1, 65.3, 186, 65.3)
     return p
 
@@ -884,7 +1199,9 @@ def transfer(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--formats", nargs="+", choices=["pdf", "png", "svg"], default=["pdf", "svg"])
+    parser.add_argument(
+        "--formats", nargs="+", choices=["pdf", "png", "svg"], default=["pdf", "svg"]
+    )
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     data = analyze()

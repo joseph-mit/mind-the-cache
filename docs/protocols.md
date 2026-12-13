@@ -44,7 +44,13 @@ pairs plus the index-list control) and `all`.
 
 The command writes the record given by `--out` after every cell and a `.manifest.json` beside
 it with input digests, settings, package source digests and the software environment.
-`--dry-run` writes the manifest and stops.
+`--dry-run` writes the manifest and stops. If a requested implementation lacks a complete set
+of timings, the manifest lists it in `missing` and reports `incomplete`. The wrapper passes
+`--require-all` so the command exits with an error in that case. Successful cells remain on disk.
+
+For sampler replay, the [paired image check](experiments.md#compare-eager-and-replayed-images)
+compares samples drawn independently with the same inputs. The fixed-token checks above
+instead supply identical past tokens at every step to isolate numerical differences.
 
 ## The cache study
 

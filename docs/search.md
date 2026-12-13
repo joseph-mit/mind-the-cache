@@ -72,6 +72,17 @@ In a separate pilot, Astra ranked a fixed menu of proposals.
 The uninitialized scatter is correct only when every order is a complete permutation, which
 the harness checks for each request.
 
+### Why keep group sizes on the CPU?
+
+Each step needs the size of the next group before it can issue a write. Reading that number
+from GPU memory can make the CPU wait for earlier GPU work to finish. LPD fixes every group
+size in advance. Computing the offsets once on the CPU removed 258 of the 259 waits for an
+individual GPU value per image in the L40S profile.
+
+In separate unprofiled [L40S timings](../src/mind_the_cache/results/studies/l40s_ablation.csv),
+the scheduling edit saved 4.20–4.91 ms per image across the three programs. Combining writes
+alone saved 9.65–10.90 ms. Applying both edits saved 12.70–14.02 ms.
+
 ## Frozen programs
 
 Each replicate's winning program is kept byte for byte in

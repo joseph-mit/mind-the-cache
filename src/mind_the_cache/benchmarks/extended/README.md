@@ -12,6 +12,7 @@ Each experiment fixes a different part of the generation process. The
 
 | Option | Vary | Hold fixed | Evidence |
 | :--- | :--- | :--- | :--- |
+| [`--check-replay N`](../../../../docs/experiments.md#compare-eager-and-replayed-images) | Eager execution or replay | Class, order, seed, weights and decoder | Token and pixel agreement for each of N pairs |
 | `--graphs` | How the GPU receives work | Sampler workload and decoding boundary | A fresh process per mode in each of six campaigns |
 | `--readers` | Where the temporary keys and values are computed | Range writes and group schedule | Fixed-token checks followed by shuffled timing rounds |
 | `--regroup` | Which patches share a group | Spatial order and attention counts | Paired timings and optional matched image-quality evaluation |
@@ -22,6 +23,11 @@ Each experiment fixes a different part of the generation process. The
 [graph_request.py](graph_request.py) separates setup, numerical checks, warmup and timed
 requests. [graph_summary.py](graph_summary.py) compares medians across campaigns.
 Profiling uses a separate process because tracing changes the cost of issuing work.
+
+[replay_check.py](replay_check.py) uses the same two sampler implementations for an
+additional check after timing. It compares the two records only after verifying that the
+workers used the same model, orders, software and requests. The output distinguishes a
+change in token IDs from a change in decoded pixels.
 
 ### One image or a batch
 

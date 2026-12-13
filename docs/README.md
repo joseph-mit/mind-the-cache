@@ -15,12 +15,17 @@ and why moving a group boundary changes the image.
 For one image, eager PyTorch avoids a setup cost. For eight successive images, the estimate
 including setup falls from 1.79 to 1.10 seconds with replay. [Trace the calculation](../src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself).
 
+A third option is to prepare the buffers and run the steps directly. At four requests, it has
+the lowest estimated total in every run. The [three-way comparison](../src/mind_the_cache/results/README.md#choosing-between-three-samplers)
+includes the cost of preparing those buffers.
+
 ## Where to begin
 
 | Goal | Start here | What you will learn |
 | :--- | :--- | :--- |
 | Understand one prediction | [Follow a patch](tutorial.md) | How 18 scattered patches fit into one range of addresses |
 | Check an experimental result | [From measurements to figures](reproduce.md) | Which records, calculations and uncertainty estimates support the result |
+| Check whether replay changes a sample | [Compare paired images](experiments.md#compare-eager-and-replayed-images) | How to compare both the model’s tokens and the decoder’s pixels |
 | Collect new measurements | [Experiment guide](experiments.md) | Hardware, checkpoints, commands and outputs for each study |
 | Estimate how many requests repay tuning | [A100 comparison](../src/mind_the_cache/results/README.md#when-does-a100-tuning-pay-for-itself) | How the request mix and starting policy affect the answer |
 | Inspect a kernel | [Masks and fusion](masks-and-fusion.md) | How three readers implement the same visibility rule |
@@ -33,7 +38,7 @@ The [worked example](cache-example.md) counts visible keys in a seven-row cache.
 model, step 15 writes temporary markers to slots 141 through 158, then step 16 fills those
 slots with the tokens just sampled. Layers share the same schedule.
 
-![One patch through two steps, three kernel changes and a timing comparison through image decoding](figures/overview.svg)
+![The patch in slot 149 across two steps, two alternative attention kernels and the time to a decoded image with PyTorch attention](figures/overview.svg)
 
 ## Rebuild the results
 

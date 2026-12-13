@@ -5,6 +5,7 @@
 #   ./reproduce.sh --gpu            time cache writes and the three search winners
 #   ./reproduce.sh --gpu --fid      add the paired 50,000-image quality comparison
 #   ./reproduce.sh --graphs         time six sampler execution modes in fresh processes
+#   ./reproduce.sh --check-replay N   compare eager and replay tokens and pixels for N images
 #   ./reproduce.sh --profile        add Nsight Systems traces to --graphs
 #   ./reproduce.sh --readers        check and time three readers at seven batch sizes
 #   ./reproduce.sh --regroup        compare the two schedules with equal attention counts
@@ -18,11 +19,17 @@
 
 set -euo pipefail
 cd "$(dirname "$0")"
-gpu=0 fid=0 graphs=0 profile=0 readers=0 regroup=0 steps=0 install=1 out=""
+pairs=0 gpu=0 fid=0 graphs=0 profile=0 readers=0 regroup=0 steps=0 install=1 out=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --gpu) gpu=1 ;;
         --graphs) graphs=1 ;;
+        --check-replay)
+            if ! [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ ]] || (( $2 > 50000 )); then
+                echo "--check-replay needs an integer from 1 to 50000" >&2
+                exit 2
+            fi
+            pairs="$2"; shift ;;
         --profile) graphs=1; profile=1 ;;
         --readers) readers=1 ;;
         --regroup) regroup=1 ;;
@@ -30,12 +37,12 @@ while [[ $# -gt 0 ]]; do
         --fid) fid=1 ;;
         --no-install) install=0 ;;
         --out) out="${2:?--out needs a folder}"; shift ;;
-        -h|--help) sed -n '2,17p' "$0" | sed -e 's/^# //;s/^#$//'; exit 0 ;;
+        -h|--help) sed -n '2,/^$/p' "$0" | sed -e 's/^# //;s/^#$//'; exit 0 ;;
         *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
     esac
     shift
 done
-measure=$((gpu + graphs + readers + regroup + steps))
+measure=$((gpu + graphs + readers + regroup + steps + pairs))
 if (( fid && ! (gpu || regroup || steps) )); then
     echo "--fid needs --gpu, --regroup or --steps" >&2
     exit 2
@@ -82,32 +89,8 @@ mtc verify-results | tee "$out/verify.txt"
 step "Recomputing the paired timing comparisons"
 mtc results | tee "$out/results.txt"
 mtc results --json > "$out/results.json"
-"$python" - "$out" <<'EOF'
-import json
-import sys
-from pathlib import Path
+"$python" -m mind_the_cache.results.report --out "$out"
 
-out = Path(sys.argv[1])
-groups = json.loads((out / "results.json").read_text())
-titles = {"cache": "Cache writes", "readers": "Attention readers", "search": "Whole-program search",
-          "transfer": "Other GPUs, batch 24"}
-lines = ["| Comparison | Workload | Baseline | Candidate | Change |", "| :--- | :--- | ---: | ---: | ---: |"]
-for key, title in titles.items():
-    for row in groups.get(key, []):
-        change = 100 * row["reduction"]
-        change = f"{change:.1f}% less" if change >= 0 else f"{-change:.1f}% more"
-        unit = row["unit"]
-        lines.append(f"| **{title}:** {row['question']} | {row['workload']} | {row['baseline_value']:.2f} {unit} "
-                     f"| {row['candidate_value']:.2f} {unit} | {change} |")
-q = groups["quality"]
-lines += ["", f"FID-50K: {q['fid']['baseline']:.4f} for released LPD and {q['fid']['contiguous']:.4f} for range "
-              f"writes. All {q['feature_dimensions']:,} Inception features identical for all {q['images']:,} image "
-              f"pairs: {'yes' if q['all_feature_rows_identical'] else 'no'}."]
-(out / "results.md").write_text("\n".join(lines) + "\n")
-EOF
-
-printf '\n' >> "$out/results.md"
-cat "$out/studies.md" >> "$out/results.md"
 step "Drawing the charts"
 mtc plots --out "$out/figures"
 
@@ -126,7 +109,9 @@ step "Checking for a CUDA GPU"
 import sys
 import torch
 if not torch.cuda.is_available():
-    sys.exit("No CUDA GPU is visible to PyTorch; run without --gpu or fix the driver")
+    sys.exit("No CUDA GPU is visible to PyTorch. Run ./reproduce.sh without GPU options to rebuild the saved results.")
+if torch.cuda.device_count() != 1 or torch.version.hip is not None or not torch.cuda.is_bf16_supported():
+    sys.exit("Expose one NVIDIA GPU with bfloat16 support, for example with CUDA_VISIBLE_DEVICES=0.")
 print(torch.cuda.get_device_name(0))
 EOF
 
@@ -136,6 +121,10 @@ if [[ $fid -eq 1 ]]; then mtc prepare --with-fid-stats; else mtc prepare; fi
 runs="$out/runs"
 mkdir -p "$runs"
 launch() { "$python" -m mind_the_cache.benchmarks.extended.launch "$@"; }
+if (( pairs )); then
+    step "Checking tokens and decoded pixels for $pairs paired images"
+    launch check-replay --pairs "$pairs" --out "$runs/check-replay"
+fi
 if (( graphs )); then
     step "Timing the sampler in 36 processes"
     extra=()
@@ -161,11 +150,11 @@ if (( ! gpu )); then
     exit 0
 fi
 step "Timing released LPD, index-list writes and range writes, 20 steps"
-mtc request --preset three-way --steps 20 --cfg 4.8 --seed 41 --out "$runs/three-way-20.json"
+mtc request --require-all --preset three-way --steps 20 --cfg 4.8 --seed 41 --out "$runs/three-way-20.json"
 step "The same comparison at 32 steps"
-mtc request --preset three-way --steps 32 --cfg 4.8 --seed 1041 --out "$runs/three-way-32.json"
+mtc request --require-all --preset three-way --steps 32 --cfg 4.8 --seed 1041 --out "$runs/three-way-32.json"
 step "Timing the three searched programs against range writes"
-mtc request --preset search --out "$runs/search.json"
+mtc request --require-all --preset search --out "$runs/search.json"
 if [[ $fid -eq 1 ]]; then
     step "Matched FID-50K for released LPD and range writes"
     mtc fid-pair --output "$runs/fid50k-pair"
@@ -187,10 +176,12 @@ published = {("three-way-20", "released"): 242.49, ("three-way-20", "HH-indexed"
 for name in ("three-way-20", "three-way-32", "search"):
     record = json.loads((runs / f"{name}.json").read_text())
     medians = record.get("median_full_ms", {})
-    base = medians.get("released")
-    print(f"\n{name}  (median ms per image over all blocks; change is against released LPD)")
+    control = "HH-masked" if name == "search" else "released"
+    base = medians[control]
+    print(f"\n{name}  (median ms per image over all blocks; change is against {names[control]})")
     for cell, ms in medians.items():
-        change = f"{100 * (1 - ms / base):6.1f}% less" if base and cell != "released" else ""
+        saving = 100 * (1 - ms / base)
+        change = f"{abs(saving):6.1f}% {'less' if saving >= 0 else 'more'}" if cell != control else ""
         ref = published.get((name, cell))
         ref = f"published {ref:.2f}" if ref else ""
         print(f"  {names.get(cell, cell):<28} {ms:9.2f}  {change:<14} {ref}")

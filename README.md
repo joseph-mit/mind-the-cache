@@ -28,24 +28,29 @@
 
 ## Results
 
-[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) draws distant patches of an
-image together. In the animation above, each red outline marks a patch about to be filled.
-The red segment underneath marks its place in the key–value (KV) cache, where the model stores
-information for later steps. Patches on opposite sides of the image can occupy adjacent slots.
-We know their addresses before we know what the patches will contain.
+A preview that refreshes ten times a second has **100 ms** to generate and display an image.
+On one NVIDIA H20, we cut the median time to generate a decoded 256 × 256 image from
+**223.37 ms to 58.66 ms**. That leaves about 41 ms for the rest of the preview.
 
-We use that schedule twice. First we plan the cache writes. Then we record the GPU operations for
-each step and replay them with fresh inputs. On one NVIDIA H20, median time to a decoded 256 × 256
-image fell from **223.37 ms to 58.66 ms**, a **3.81× speedup** over eager PyTorch with the same
-weights, patch order and 20 sampling steps.
+The red outlines above mark patches the model draws together.
+[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) groups distant
+patches so that each can use its neighbors from earlier steps. The red strip under each image
+shows where the model stores information for later use in its key–value (KV) cache.
+Patches on opposite sides of the image occupy adjacent slots in memory.
+
+We know the addresses before we know what the patches will contain. We use that fact twice.
+We plan the cache writes, then record the GPU operations for each step and replay them with
+fresh inputs. The **3.81× speedup** compares this sampler with eager PyTorch after warmup.
+Both use standard PyTorch attention, the same weights and the same 20-step schedule.
 
 <p align="center">
   <img src="docs/figures/payback.svg" width="100%" alt="Recording and preparing the sampler takes 0.63 seconds. With one image per request, the estimated total time falls below eager PyTorch at image four. Eight images take 1.10 seconds with replay versus 1.79 seconds in eager mode.">
 </p>
 
 **When does replay pay off?** Preparing and recording the sampler took 0.63 seconds. At the measured rates,
-replay recovers that cost by the fourth image. By the sixth, the estimated total favored replay
-in all six runs. [Inspect the timings](#where-the-rest-of-the-time-goes) · [Rebuild the chart](src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
+replay recovers that cost against eager PyTorch by the fourth image. By the sixth, the estimated
+total favored replay over eager execution in all six runs.
+[Compare all three options](#how-many-images-will-you-request) · [Rebuild the chart](src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
 
 **How much does the cache itself save?** In a separate experiment, we compared our revised cache
 with [released LPD](https://github.com/mit-han-lab/lpd). All three versions below ran without graph replay.
@@ -111,7 +116,8 @@ Each run creates a folder under `reproduction/`. Start with **`results.md`**.
 | Output | What to check |
 | :--- | :--- |
 | `results.md` | Timing tables, uncertainty intervals and image-quality comparisons |
-| `figures/` | [All 12 main figures](docs/reproduce.md#rebuild-individual-outputs) in PDF and SVG, plus three summary charts |
+| `controls.csv` | [Five comparisons](docs/reproduce.md#why-do-the-starting-times-differ) with their reference times, alternatives and source files |
+| `figures/` | [All 12 main figures](docs/reproduce.md#rebuild-individual-outputs) in PDF and SVG, plus four summary charts |
 | `results.json` and `studies.json` | Machine-readable results, including the six process medians behind each replay estimate |
 | `verify.txt` | Integrity checks for the measurements and selected programs |
 
@@ -135,7 +141,7 @@ information. Once the model samples a token, it knows **what** it drew. The next
 about that token in the marker's old slot.
 
 <p align="center">
-  <img src="docs/figures/overview.svg" width="100%" alt="Follow one outlined patch across steps 15 and 16. Positions 141 through 158 in prediction order change from temporary markers to saved tokens. Two specialized attention kernels reduce copying or skip invisible pairs. Preparation takes the sampler from 223.37 to 151.31 ms, and step replay to 58.66 ms.">
+  <img src="docs/figures/overview.svg" width="100%" alt="Slot 149 holds a marker at step 15 and a sampled token at step 16. Two separate kernel experiments avoid a copy or skip masked pairs. With standard PyTorch attention, preparation cuts time per image from 223.37 to 151.31 ms and replay to 58.66 ms.">
 </p>
 
 In a profile of the [released generator](https://github.com/mit-han-lab/lpd), updating the
@@ -158,10 +164,11 @@ generated with the original and revised writes. [Quality checks →](docs/protoc
 
 ## Where the rest of the time goes
 
-In eager execution the CPU sends work to the GPU one operation at a time. The gaps add up.
-We prepare buffers, masks and offsets once, then record each step as a CUDA Graph. Replaying a
-graph lets the GPU run the whole sequence with new inputs. Every timed request includes the
-decoder that turns the tokens into pixels.
+In eager execution the CPU sends work to the GPU one operation at a time. If the GPU finishes
+before the next operation arrives, it waits. We first prepare the buffers, masks and offsets
+for all 20 steps. That brings the median down to **151.31 ms**. We then record the operations
+for each step as a CUDA Graph. Replaying those graphs with fresh inputs brings it down to
+**58.66 ms**, including the decoder that turns tokens into pixels.
 
 <p align="center">
   <img src="docs/figures/replay.svg" width="100%" alt="The prepared sampler ran 13,230 kernels, with 7,615 gaps longer than ten microseconds. Replaying each step ran 13,270 kernels with just three such gaps. Separate unprofiled timings show all six execution modes and all process medians.">
@@ -172,14 +179,28 @@ decoder that turns the tokens into pixels.
 | Eager PyTorch → prepared sampler with step replay | **3.81×** | 3.73–3.99× |
 | Prepared sampler → replay of the same computation | **2.58×** | 2.55–2.69× |
 
-The prepared sampler ran **13,230 kernels** per profiled request. Step replay ran **13,270**.
-The difference was in the gaps between them. Gaps longer than ten microseconds fell from
+Across the six runs, replay accounted for **54–58%** of the time saved from eager execution
+to the final sampler. The GPU still ran about as many kernels per request, **13,230** after
+preparation and **13,270** with replay. Gaps longer than ten microseconds fell from
 **7,615 to three**.
 
 We timed requests separately with profiling off. Each mode ran in six fresh processes, each
 alternating two class and patch-order pairs for 30 requests after warmup. The slowest of the
 180 timed requests with step replay took **58.83 ms**. The eager comparison uses cached weights.
-[Inspect the replay experiment →](docs/experiments.md#sampler-replay)
+For one sample per process, all 256 tokens matched the eager result. On 144 fixed token histories,
+all the scores and cache entries we checked matched as well.
+[Inspect the protocol](docs/experiments.md#sampler-replay) · [Compare new images](docs/experiments.md#compare-eager-and-replayed-images)
+
+### How many images will you request?
+
+Recording a graph costs time up front. For four successive images, preparing the sampler and
+running it directly has the lowest estimated total in all six runs. For eight, replay has the
+lowest total in all six. Each column below includes setup once.
+
+![Estimated total time for one to eight single-image requests. Eager execution leads for one or two, preparation for three to five, and step replay for six to eight. Dots show how often each choice leads across six runs.](docs/figures/request_costs.svg)
+
+At two requests, the estimates differ by just **1 ms** and the six runs split evenly between
+eager execution and preparation. [Try another request count in the notebook](notebooks/reproduce.ipynb).
 
 ## Which patches get to see each other?
 
@@ -245,8 +266,9 @@ The [analysis](src/mind_the_cache/results/README.md) shows why batch 24 accounts
 ## What does program search find?
 
 Each search had a budget of 180 GPU seconds. A search over the full sampler found two changes
-in every run. Each program combined adjacent writes and kept group sizes on the CPU. On new
-inputs these programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
+in every run. Each program combined adjacent writes and kept group sizes on the CPU.
+On L40S, keeping those sizes on the CPU cut the number of times it waited for a value from the
+GPU from **259 to one** per image. On new H20 inputs the programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
 the best of eight handwritten choices.
 
 In a second search starting from an optimized sampler, GPT-6.1 Sol led during selection.
@@ -270,11 +292,16 @@ For a single experiment, choose the corresponding option.
 ```bash
 ./reproduce.sh --gpu         # cache writes at 20 and 32 steps, then the selected programs
 ./reproduce.sh --graphs      # six modes, six processes per mode
+./reproduce.sh --check-replay 8  # compare tokens and decoded pixels in eight new image pairs
 ./reproduce.sh --profile     # the graph study plus separate Nsight Systems traces
 ./reproduce.sh --readers     # compare PyTorch, direct reading and fusion at seven batch sizes
 ./reproduce.sh --regroup     # swap groups at fixed attention counts
 ./reproduce.sh --steps       # 16, 20, 24 and 32 steps
 ```
+
+Use [`--check-replay`](docs/experiments.md#compare-eager-and-replayed-images) to check
+exact agreement on fresh samples. The two implementations run in separate processes.
+The script records which inputs disagree and exits with an error on any mismatch.
 
 Adding `--fid` to `--gpu`, `--regroup` or `--steps` starts a full image-quality evaluation.
 The two-writer comparison alone generates 100,000 images. Read the

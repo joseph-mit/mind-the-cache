@@ -85,15 +85,15 @@ def cache_comparisons() -> list[Comparison]:
     wins = sum(r < i for r, i in zip(ranged, indexed))
     out = [
         Comparison("Complete image: released LPD vs reusable range writes", "released", "HH-masked",
-                   median(released), median(ranged), "ms", "H20, batch 1, 20 steps, 7 blocks", source),
+                   median(released), median(ranged), "ms", "H20, batch 1, 20 steps, 7 blocks", source, dict(run="source20")),
         Comparison("Only change index lists to ranges", "HH-indexed", "HH-masked", median(indexed), median(ranged),
                    "ms", "H20, batch 1, 20 steps, 7 blocks", source,
-                   dict(blocks_won=f"{wins}/{len(ranged)}", interval_95=[low, high])),
+                   dict(run="source20", blocks_won=f"{wins}/{len(ranged)}", interval_95=[low, high])),
     ]
     released32, ranged32 = (_series(table, "confirm32", c) for c in ("released", "HH-masked"))
     out.append(Comparison("Longer schedule on the same grid (confirmation run, seed 1041)", "released",
                           "HH-masked", median(released32), median(ranged32), "ms",
-                          "H20, batch 1, 32 steps, 7 blocks", source))
+                          "H20, batch 1, 32 steps, 7 blocks", source, dict(run="confirm32")))
     return out
 
 

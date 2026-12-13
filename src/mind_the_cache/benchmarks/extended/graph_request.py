@@ -219,6 +219,8 @@ def run(a):
         for row in data[: a.batch * n_audit]
     ):
         raise ValueError(f"Need >={n_audit} batches of valid orders")
+    if a.check_pairs > len(data):
+        raise ValueError(f"Only {len(data)} orders available for {a.check_pairs} pairs")
     if a.batch * 2 > 1000:
         raise ValueError("Two distinct class batches must fit ImageNet classes")
     offsets = [0, 1]
@@ -771,6 +773,12 @@ def run(a):
                 raise RuntimeError("Deployment recompiled or did not invoke Inductor")
         record["peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
         record["peak_reserved_bytes"] = torch.cuda.max_memory_reserved()
+        if a.check_pairs:
+            from mind_the_cache.benchmarks.extended import replay_check
+
+            for source in (Path(replay_check.__file__), Path(__file__).with_name("pareto.py")):
+                record["source_sha256"][str(source.relative_to(ROOT))] = sha(source)
+            record["samples"] = replay_check.collect(sampler, decode, data, a.check_pairs, a.seed)
     record["status"] = "complete"
     atomic(a.out, record)
 
@@ -789,11 +797,17 @@ def main():
     ap.add_argument("--warmups", type=int, default=5)
     ap.add_argument("--require-gpu", default="H20")
     ap.add_argument("--profile", action="store_true")
+    ap.add_argument("--check-pairs", type=int, default=0, help="Additional single-image comparisons after timing")
     ap.add_argument("--atol", type=float, default=0.15)
     ap.add_argument("--rtol", type=float, default=0.02)
     a = ap.parse_args()
     if min(a.batch, a.blocks, a.warmups, a.steps) < 1 or not math.isfinite(a.cfg) or a.cfg <= 0 or a.campaign < 0:
         ap.error("positive batch, blocks, warmups, CFG required")
+    if a.check_pairs:
+        from mind_the_cache.benchmarks.extended import replay_check
+
+        if not 1 <= a.check_pairs <= replay_check.MAX_PAIRS or a.batch != 1 or a.profile or a.mode not in replay_check.MODES:
+            ap.error("--check-pairs requires 1–50000 samples, batch one, eager or step replay, and no profiler")
     if a.out.exists():
         ap.error("output already exists; use a fresh path")
     try:
