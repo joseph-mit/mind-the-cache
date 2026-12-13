@@ -10,5 +10,7 @@ traces/
 *.pth
 *.pt
 *.npz
+!src/mind_the_cache/results/studies/activity.npz
+!src/mind_the_cache/results/studies/paired_outputs.npz
 reproduction/
 .venv/

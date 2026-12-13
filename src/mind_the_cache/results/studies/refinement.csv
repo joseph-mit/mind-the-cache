@@ -1,0 +1,6 @@
+method,selection_ms,fresh_ms
+Fixed handwritten code,158.74,
+Conventional tuning,142.17,142.97
+Random edits,144.77,
+GPT-6 Astra with timing feedback,141.71,144.52
+GPT-6.1 Sol with timing feedback,140.51,143.70

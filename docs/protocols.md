@@ -1,6 +1,8 @@
+[Mind the Cache](../README.md) · [Guides](README.md) · [Paper](../paper/mind-the-cache.pdf) · [Experiments](experiments.md)
+
 # Experiment protocols
 
-Every GPU command below needs an NVIDIA GPU with BF16 support and the assets from
+The GPU commands use an NVIDIA GPU with bfloat16 (BF16) support and the assets from
 `mind-the-cache prepare`. Commands write new files and refuse to overwrite earlier records.
 
 ## Generate an image
@@ -24,7 +26,7 @@ mind-the-cache request --out runs/three-way.json
 ```
 
 The default `three-way` preset times released LPD, the head-major index-list writer
-(`HH-indexed`) and the head-major range writer (`HH-masked`). Other presets: `search` (the
+(`HH-indexed`) and the head-major range writer (`HH-masked`). Other presets include `search` (the
 range writer and the three search winners), `layouts` (all four writer and reader layout
 pairs plus the index-list control) and `all`.
 
@@ -56,20 +58,29 @@ control, freezes its search orders, then measures a held-out 32-step target. A c
 run repeats the target with sampling seed 1041 (seed 41 plus 1000) and new timing blocks.
 Eight matched pairs compare the 20-step groups sorted small first against large first. Both
 schedules use guidance 4.8 so that the target differs only in its schedule. The published
-study used one H20; `--allow-other-gpu` runs it elsewhere.
+study used one H20. Use `--allow-other-gpu` for another GPU.
 
 ## Reader sweep
 
-```sh
-mind-the-cache readers full --out runs/readers/full.json
-mind-the-cache readers-summary runs/readers
-```
+From the repository root, run `./reproduce.sh --readers`. The script first checks numerical
+agreement on fixed tokens at each batch size. It then times PyTorch, direct reading and
+fusion in seven shuffled rounds per batch. Each timing record must match its corresponding
+replay record in workload, hardware and checkpoint identity.
 
-`full` times the PyTorch reader (`contiguous`), the direct kernel (`query_buffer_triton`) and
-the fused kernel (`fused_query`) on one range-written cache at batches 1 to 64, seven blocks
-each with shuffled order. `--readers projection_separate projection_fused --batches 16 24 32`
-runs the controlled projection pair. `replay` and `gate` check readers against the accepted
-baselines on fixed tokens before timing.
+For the controlled projection experiment, activate the environment from the
+[setup instructions](experiments.md#before-starting). Both implementations use the
+same context projection. Only the projection of temporary inputs moves inside attention.
+
+```bash
+mkdir -p runs/projection
+for batch in 16 24 32; do
+    mind-the-cache readers replay --readers projection_separate projection_fused \
+        --replay-batch "$batch" --out "runs/projection/replay_b$batch.json"
+done
+mind-the-cache readers full --readers projection_separate projection_fused \
+    --batches 16 24 32 --replay-dir runs/projection --out runs/projection/full.json
+mind-the-cache readers-summary runs/projection
+```
 
 ## Fresh processes
 
@@ -93,8 +104,18 @@ mind-the-cache prepare --with-fid-stats
 mind-the-cache fid-pair --output runs/fid50k-pair
 ```
 
-Generates 50,000 images with released LPD and with range writes at batch 16, seed 101, and
-compares FID and the per-image Inception features of the matched pairs.
+Each cache writer generates 50,000 images at batch 16 with identical classes, orders and
+random seeds. An Inception-v3 classifier describes each image with 2,048 numbers.
+The test compares those vectors pair by pair. Fréchet Inception Distance (FID) compares
+the mean and covariance of all the vectors with those of real images. Matching every
+vector is a stronger check than obtaining the same FID.
+
+![The three displayed images share an input. The maps show the output tokens that differ from the PyTorch reference.](figures/figure6_golden_retriever.svg)
+
+Each point on the right compares a split kernel with PyTorch on one of three L40S inputs. The red points use the dog input. A small rounding difference
+can alter a sampled token. Every subsequent prediction can then receive a different input.
+A fixed-token replay isolates arithmetic error. Free sampling measures how those errors
+affect an image. The H20 cache comparison above uses a separate matched image sample.
 
 ## Environments of the published runs
 
@@ -118,12 +139,12 @@ divided by baseline, from unrounded values.
 | 32-step confirmation | 372.13 to 247.97 ms, 33.4% less | seed 1041, 7 blocks | `cache_requests.csv` |
 | Earlier-row visits | 1,659 vs 2,352, 41.8% more | per head, layer and branch | analytic |
 | Allowed pairs, dense entries | 64,969 and 68,426 in both schedules | per head, layer and branch | analytic |
-| Readers at batch 1 | 199.10 vs 189.56 ms per image; fused fastest 6 of 7, interval includes zero | 7 blocks | `reader_sweep.csv` |
+| Readers at batch 1 | 199.10 vs 189.56 ms per image, fused fastest 6 of 7, interval includes zero | 7 blocks | `reader_sweep.csv` |
 | Readers at batches 16 to 64 | PyTorch fastest in 42 of 42 blocks | 6 batches, 7 blocks | `reader_sweep.csv` |
 | Projection inside attention | 16.37 to 17.90 ms per image, 9.3% slower | batch 24, 7 blocks | `projection_pair.csv` |
 | Transfer at batch 24 | fused 7.2% slower on H20, 18.0% faster on A100 PCIe | direct reading | `reader_transfer_batch24.csv` |
-| FID-50K | 2.3664 for both writers; all features identical | 50,000 pairs, seed 101 | `environments.json` |
+| FID-50K | 2.3664 for both writers, every paired vector identical | 50,000 pairs, seed 101 | `environments.json` |
 | Search | see [the search winners](search.md) | | `search_runs.csv`, `search_heldout.csv` |
 
-The data files are in `src/mind_the_cache/results/data/`; `mind-the-cache results`
-recomputes every row except the analytic counts, which come from the schedule itself.
+The [data guide](reproduce.md) links each table to its source. `mind-the-cache results`
+recomputes the primary timing contrasts. The quality row reports the saved comparison.

@@ -3,4 +3,4 @@
 Importing the package is cheap: the model, kernels and benchmarks load PyTorch only
 when their modules are imported.
 """
-__version__ = "1.0.0"
+__version__ = "1.1.0"

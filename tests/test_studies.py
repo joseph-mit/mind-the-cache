@@ -1,0 +1,195 @@
+"""Check the released data, statistical units, and GPU command plans on a CPU."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from mind_the_cache.benchmarks.extended import launch
+from mind_the_cache.results import studies
+from mind_the_cache.results.integrity import IntegrityError
+
+
+@pytest.fixture(scope="module")
+def results():
+    return studies.analyze()
+
+
+def test_changes_are_detected(tmp_path, monkeypatch):
+    manifest = studies.document("SHA256")
+    (tmp_path / "SHA256.json").write_text(json.dumps({"execution.csv": manifest["execution.csv"]}))
+    (tmp_path / "execution.csv").write_text("edited")
+    monkeypatch.setattr(studies, "DATA", tmp_path)
+    with pytest.raises(IntegrityError, match="execution.csv"):
+        studies.verify()
+
+
+@pytest.mark.parametrize(
+    "blocks", [[], [(0, 1)], [(0, 1), (0, 2)], [(1, 1), (2, 2)], [(1, 1), (0, 0)], [(0, -1), (1, 2)]]
+)
+def test_pairing_rejects_invalid_cells(blocks):
+    rows = [dict(method="A", block=i, ms=t) for i, t in blocks]
+    with pytest.raises(IntegrityError):
+        studies.paired(rows, "method", ["A"], "ms", 2)
+
+
+def test_campaign_resampling_and_setup(results):
+    pairs = results["execution"]["contrasts"]
+    total, replay = pairs["ordinary_normal/step_graph"], pairs["prepared/step_graph"]
+    assert round(total["speedup"], 2) == 3.81
+    assert [round(v, 2) for v in total["speedup_ci"]] == [3.73, 3.99]
+    assert [round(f(total["leave_one_out"]), 2) for f in (min, max)] == [3.79, 3.83]
+    assert round(replay["saving_ms"], 2) == 92.62
+    assert (total["break_even"], replay["break_even"]) == (4, 6)
+    assert replay["faster_with_setup"]["6"] == 4
+    assert replay["faster_with_setup"]["8"] == 6
+    assert results["profiles"]["prepared"]["gaps_10us"] == 7615
+    assert results["profiles"]["step_graph"]["gaps_10us"] == 3
+
+
+def test_schedule_identity_and_received_context(results):
+    pair = results["schedules"]["reuse"]
+    a, b = pair["arms"]
+    for arm in (a, b):
+        sizes = arm["groups"]
+        m = 1 + sum(sizes)
+        assert m * m - m * sizes[-1] + sum(g * g for g in sizes) == arm["allowed"] == 64969
+        assert arm["dense"] == 68426
+    assert b["visits"] - a["visits"] == 693
+    assert pair["changed"] == 213
+    assert pair["gained"] == pair["lost"] == 645
+    assert pair["prior_pairs"] == 30738
+    assert round(pair["delta_fid"], 4) == 0.4027
+    assert [round(x, 2) for x in results["layout_effect"]["ci"]] == [-2.70, 2.99]
+
+
+def test_transfer_and_search(results):
+    assert {k: v["fused_wins"] for k, v in results["randar"].items()} == {"16": 72, "24": 72}
+    assert round(results["key_error"]["factor"]) == 108
+    assert [round(results["search"][k], 2) for k in ("enumeration_ms", "equal_time_ms", "final_ms")] == [
+        158.98,
+        144.28,
+        143.83,
+    ]
+    assert len(results["native_models"]) == 48
+    assert "46,656" in studies.report(results)
+    json.dumps(results, allow_nan=False)
+
+
+def test_rotations_match_records():
+    plan = launch.execution_plan()
+    for campaign, order in enumerate(plan["campaign_orders"]):
+        rows = [r for r in studies.table("execution") if int(r["campaign"]) == campaign]
+        assert order == [r["mode"] for r in sorted(rows, key=lambda r: int(r["position"]))]
+    assert launch.execution_plan(pilot=True)["campaigns"] == 1
+
+
+@pytest.fixture
+def commands(monkeypatch):
+    calls = []
+
+    def record(command, log=None, **env):
+        calls.append((list(map(str, command)), env))
+
+    monkeypatch.setattr(launch, "invoke", record)
+    return calls
+
+
+def test_graph_process_isolation(commands, tmp_path):
+    launch.graphs(tmp_path, dict(checkpoint="weights", tokenizer="decoder", orders="groups"), "H20", False, True)
+    timed = [(cmd, env) for cmd, env in commands if "--campaign" in cmd]
+    assert len(timed) == 36
+    for key in ("TORCHINDUCTOR_CACHE_DIR", "TRITON_CACHE_DIR"):
+        assert len({env[key] for _, env in timed}) == 36
+    assert sum(cmd[:2] == ["nsys", "profile"] for cmd, _ in commands) == 6
+    assert sum(cmd[:2] == ["nsys", "export"] for cmd, _ in commands) == 6
+
+
+def test_reader_gates_precede_timing(commands, tmp_path):
+    launch.readers(tmp_path, dict(checkpoint="weights", tokenizer="decoder"))
+    assert [int(cmd[cmd.index("--replay-batch") + 1]) for cmd, _ in commands[:7]] == [1, 16, 24, 32, 40, 48, 64]
+    timing = commands[7][0]
+    assert "full" in timing
+    assert Path(timing[timing.index("--replay-dir") + 1]) == tmp_path
+
+
+@pytest.mark.parametrize("quality", [False, True])
+def test_schedule_inputs_and_guidance(commands, tmp_path, quality):
+    source = tmp_path / "orders.json"
+    source.write_text("[]")
+    assets = dict(checkpoint="weights", tokenizer="decoder", orders=source, orders_32=source)
+    if quality:
+        assets["fid_stats"] = "stats"
+    launch.steps(tmp_path, assets, "H20")
+    launch.regroup(tmp_path, assets, "H20")
+    assert [cmd[cmd.index("--cfg") + 1] for cmd, _ in commands if "timing" in cmd] == ["4.8", "5.4"]
+    assert sum("fid" in cmd for cmd, _ in commands) == int(quality)
+    assert ("--timing-only" in commands[-1][0]) != quality
+
+
+def test_refinement_preserves_unreported_cells(results):
+    reported = results["reported_refinement"]
+    available = [r for r in reported if r["fresh_ms"]]
+    assert len(reported) == 5 and len(available) == 3
+    assert min(available, key=lambda x: float(x["fresh_ms"]))["method"] == "Conventional tuning"
+
+
+def test_all_paper_figures_are_drawn_from_installed_records(tmp_path, monkeypatch):
+    import sys
+
+    pytest.importorskip("matplotlib")
+    from mind_the_cache.results import figures
+
+    monkeypatch.setattr(sys, "argv", ["figures", "--out", str(tmp_path), "--formats", "pdf"])
+    figures.main()
+    names = {
+        "cache_write",
+        "overview",
+        "paths",
+        "matched_schedules",
+        "replay",
+        "regroup",
+        "step_budget",
+        "reader_batch",
+        "figure6_golden_retriever",
+        "randar_saved_key",
+        "program_edits",
+        "reader_transfer",
+    }
+    assert {p.stem for p in tmp_path.glob("*.pdf")} == names
+    for name in names:
+        assert (tmp_path / f"{name}.pdf").read_bytes().startswith(b"%PDF-")
+
+
+def test_photo_panels_follow_the_released_prediction_order():
+    pytest.importorskip("matplotlib")
+    import numpy as np
+    from mind_the_cache.results.figures import photographs
+
+    strip = photographs().astype(float)
+
+    # Compare patch interiors with the final panel. JPEG compression changes
+    # a few pixels near boundaries and the panels have 16-pixel gutters.
+    def patches(start):
+        panel = strip[:, start : start + 384]
+        return panel.reshape(16, 24, 16, 24, 3).transpose(0, 2, 1, 3, 4)[:, :, 4:-4, 4:-4]
+
+    full = patches(1200)
+    order = studies.document("illustration")
+    rank = np.argsort(order["spatial_order"]).reshape(16, 16)
+    for i, step in enumerate((12, 15, 17, 20)):
+        distance = np.abs(patches(i * 400) - full).mean(axis=(2, 3, 4))
+        np.testing.assert_array_equal(distance < 8, rank < sum(order["group_sizes"][:step]))
+
+
+def test_spatial_disagreements_agree_with_saved_token_counts():
+    from io import BytesIO
+
+    import numpy as np
+
+    with np.load(BytesIO(studies.DATA.joinpath("paired_outputs.npz").read_bytes()), allow_pickle=False) as samples:
+        assert samples["rgb"].shape == (4, 342, 342, 3)
+        assert samples["changed"].shape == (4, 16, 16)
+        assert samples["changed"].sum((1, 2)).tolist() == [0, 29, 9, 71]
+    table = studies.table("paired_sample_agreement")
+    assert len(table) == len({(r["class"], r["seed"], r["reader"]) for r in table}) == 9

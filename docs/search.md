@@ -1,17 +1,23 @@
-# The search winners
+[Mind the Cache](../README.md) · [Guides](README.md) · [Paper](../paper/mind-the-cache.pdf)
 
-## Method
+# Which changes save time on new inputs?
 
-The search asked a proposal model, GPT-6.1 Sol, to edit the sampler evaluator: the sampling
-loop (`rollout`), the cache writer (`write`) and the final scatter back to raster order
-(`restore_order`). Six policies competed, from the best of eight handwritten choices
-(`manual`) to editing the whole program (`whole`). Each policy ran three replicates with
-seeds 41, 42 and 43 under a cap of 180 GPU seconds per policy and replicate. Every proposal
-had to pass the same parity gate as the cache cells before it was timed, and failed
-candidates count toward the cost.
+The search found the same two changes in three independent runs. Combine adjacent writes
+to a single cache array. Keep the group sizes on the CPU so the next operation can start
+without waiting for the GPU to return a number.
 
-An earlier study with GPT-6 Astra only ordered six existing proposals against smaller menus.
-It is a separate experiment and none of its numbers appear here.
+![A combined write, the wait for a group size and the savings from each change on H20 and L40S](figures/program_edits.svg)
+
+## How much of the program could the search change?
+
+Five searches used GPT-6.1 Sol to propose edits, ranging from a single operation to the
+entire sampling loop. The broadest search could change `rollout`, the cache writer
+`write` and the return to spatial order in `restore_order`. The reference search timed
+eight handwritten combinations of layout and attention.
+
+Each strategy ran three times with a budget of 180 GPU seconds per run. We charged
+compilation, rejected proposals and numerical checks to that budget. The elapsed-time
+comparison also counts the time spent waiting for the proposal model.
 
 ## Results
 
@@ -21,11 +27,31 @@ It is a separate experiment and none of its numbers appear here.
 | Same comparison when enumeration finished | 9.2% less |
 | Held-out, 20 steps | 42.95 to 39.51 ms per image (batch 4) |
 | Held-out, 32 steps | 65.89 to 59.22 ms per image (batch 4) |
-| Held-out validation | 36 of 36 records passed; whole ranked first in 6 of 6 replicate and workload groups |
+| Held-out validation | All 36 checks passed. Full-program search was fastest in all six comparisons |
 | Break-even | 7,471 images counting elapsed search time, 1,408 counting GPU time only |
 
 Break-even divides the extra median search time by the saving per image at the batch-1 rate
 and rounds up. Both figures assume that rate stays stable in deployment.
+
+## Does another round of search help?
+
+We took an optimized sampler from the first experiment and compared strategies for
+refining it. At selection time, GPT-6.1 Sol had the lowest median. On fresh inputs,
+conventional tuning took the least time. Only 1.55 ms separated the three medians on
+those inputs.
+
+| Strategy | During selection | Fresh inputs |
+| :--- | ---: | ---: |
+| Conventional tuning | 142.17 ms | **142.97 ms** |
+| GPT-6 Astra with timing feedback | 141.71 ms | 144.52 ms |
+| GPT-6.1 Sol with timing feedback | **140.51 ms** | 143.70 ms |
+
+The [reported medians](../src/mind_the_cache/results/studies/refinement.csv) summarize
+five runs per method at batch one, 20 steps, on H20. The original comparison above has
+[trial histories](../src/mind_the_cache/results/studies/h20_search_frontier.csv)
+and [held-out measurements](../src/mind_the_cache/results/data/search_heldout.csv).
+Appendix G of the [paper](../paper/mind-the-cache.pdf) also describes a pilot in which
+Astra ranked a fixed menu of proposals.
 
 ## What each winner changed
 
@@ -59,8 +85,7 @@ Each replicate's winning program is kept byte for byte in
 in `search_runs.csv`.
 
 `src/mind_the_cache/search/winners.py` restates each program's edits as ordinary code that can
-be run and tested. It is a reconstruction with one deliberate difference: the device follows
-the orders tensor instead of being fixed to CUDA, so the programs also run on the CPU.
+be run and tested. The reconstruction uses the device of the position-order tensor, so the same code runs on a CPU or GPU.
 `write-only` and `rollout-only-41` keep the rest of the original program, which separates the
 write edit from the scheduling edits.
 

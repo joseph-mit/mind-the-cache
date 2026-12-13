@@ -1,5 +1,3 @@
-# The push-the-button reproduction. Open the Actions tab, choose "Reproduce results" and press
-# "Run workflow". It also runs on every push to main, so the badge in the README stays current.
 name: Reproduce results
 
 on:
@@ -12,7 +10,7 @@ permissions:
 
 jobs:
   reproduce:
-    name: Recompute every published number (no GPU)
+    name: Verify measurements and rebuild the paper figures
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -33,7 +31,7 @@ jobs:
           {
             echo "## Reproduced results"
             echo
-            echo "Every number below was recomputed from the packaged measurements by \`./reproduce.sh\`."
+            echo "The tables combine timing comparisons with reported quality and refinement estimates. Run \`./reproduce.sh\` to regenerate them locally."
             echo
             echo '```text'
             cat "$out/verify.txt"

@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it and the LPD paper it builds on."
-title: "Mind the Cache: Rethinking GPU Attention Kernels for Autoregressive Image Generation"
+title: "Mind the Cache: GPU Attention Kernels for Parallel Autoregressive Image Generation"
 type: software
-version: 1.0.0
-date-released: 2026-12-06
+version: 1.1.0
+date-released: 2026-12-13
 license: MIT
 repository-code: "https://github.com/joseph-mit/mind-the-cache"
 authors:

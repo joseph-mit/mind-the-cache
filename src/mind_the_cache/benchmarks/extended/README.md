@@ -1,0 +1,53 @@
+# Sampler and schedule experiments
+
+[Project](../../../../README.md) · [Commands and prerequisites](../../../../docs/experiments.md) · [Analysis](../../results/README.md)
+
+A timing comparison is useful only when its alternatives receive the same inputs.
+Each experiment fixes a different part of the generation process. The
+[launcher](launch.py) prepares the shared assets and starts the individual runs.
+
+![Device activity above and unprofiled time to a decoded image below. The trace records include profiling overhead.](../../../../docs/figures/replay.svg)
+
+## Which part of generation changes?
+
+| Option | Vary | Hold fixed | Evidence |
+| :--- | :--- | :--- | :--- |
+| `--graphs` | How the GPU receives work | Sampler workload and decoding boundary | A fresh process per mode in each of six campaigns |
+| `--readers` | Where the temporary keys and values are computed | Range writes and group schedule | Fixed-token checks followed by shuffled timing rounds |
+| `--regroup` | Which patches share a group | Spatial order and attention counts | Paired timings and optional matched image-quality evaluation |
+| `--steps` | Number of prediction steps | Resolution and guidance in the main sweep | Two cache implementations for each schedule |
+
+### Execution
+
+[graph_request.py](graph_request.py) separates setup, numerical checks, warmup and timed
+requests. [graph_summary.py](graph_summary.py) compares medians across campaigns.
+Profiling uses a separate process because tracing changes the cost of issuing work.
+
+### Prediction groups
+
+[schedules.py](schedules.py) constructs the controls. [schedule_eval.py](schedule_eval.py)
+runs the alternatives on shared inputs. [schedule_stats.py](schedule_stats.py) keeps
+corresponding observations together when resampling. Inspect the plan without a GPU
+from the repository root after installing the schedule dependencies.
+
+```bash
+python -m mind_the_cache.benchmarks.extended.schedules \
+    --only reuse --plan-only --out runs/schedule-plan
+```
+
+### Time and quality at different step counts
+
+[pareto_orders.py](pareto_orders.py) generates and validates orders.
+[pareto.py](pareto.py) records timings and optionally generates samples for Fréchet
+Inception Distance. [pareto_stats.py](pareto_stats.py) analyzes new observations.
+The 32-step guidance control is separate from the main comparison at fixed guidance.
+
+### Other checkpoints and generators
+
+[transfer.py](transfer.py) loads the native LPD checkpoints and runs the RandAR experiments.
+RandAR can retain information about earlier position queries. Compare the
+[direct reader](randar_query.py), [full fusion](randar_fused.py) and
+[selective fusion](randar_selective.py). The [transfer instructions](../../../../docs/experiments.md#other-models)
+list the additional assets and the RandAR revision.
+
+![Full fusion versus selective fusion on RandAR. Preserving the original keys halves the mean absolute error in scores and costs about 70 percent more time.](../../../../docs/figures/randar_saved_key.svg)

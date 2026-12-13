@@ -1,0 +1,221 @@
+[Mind the Cache](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Tutorial](tutorial.md) · [Data guide](reproduce.md)
+
+# Experiments
+
+A GPU can spend time computing attention, moving data, or waiting for the next instruction.
+Each experiment changes one of these costs. The timings include the decoder that turns tokens
+into pixels unless a table explicitly measures one layer or one operation.
+
+| Question | Paper | From the repository root |
+| :--- | :--- | :--- |
+| How much does addressing cost? | Section 4, Appendix B | `./reproduce.sh --gpu` |
+| What does replay save after preparation? | Section 5, Appendix C | `./reproduce.sh --graphs` |
+| What fills the gaps between kernels? | Figure 5 | `./reproduce.sh --profile` |
+| Can equal attention counts give different images? | Section 6, Appendix A | `./reproduce.sh --regroup --fid` |
+| Do extra steps buy better images? | Figure 7, Appendix C | `./reproduce.sh --steps --fid` |
+| When does fusion help? | Sections 7–8, Appendices D–E | `./reproduce.sh --readers` |
+| Which edits transfer to new inputs? | Section 9, Appendix G | [Run selected programs](search.md#run-them) |
+| Does a kernel transfer to another generator? | Section 10, Appendix F | [Native LPD and RandAR](#other-models) |
+
+## Before starting
+
+To analyze the recorded measurements, run `./reproduce.sh`. It writes `results.md`, `results.json`,
+`studies.md`, `studies.json`, the verification log and figures under `reproduction/`.
+The [data guide](reproduce.md) lists the records used for each result.
+
+To collect new observations, use a Linux host with Bash, Python 3.10 or later, a CUDA-enabled
+PyTorch installation and a bfloat16-capable NVIDIA GPU. Triton runs the custom kernels.
+The wrapper installs the required extras into `.venv`. To use a provisioned environment,
+activate it, install the extras below and add `--no-install` to the wrapper commands.
+
+```bash
+export CUDA_VISIBLE_DEVICES=0
+python -m pip install ".[plots,assets,schedules,quality]"
+mind-the-cache prepare
+```
+
+`prepare` verifies the model weights, tokenizer and two released order files. The default cache
+is `~/.cache/mind-the-cache`. Set `MIND_THE_CACHE_HOME` before preparation to choose another disk.
+The wrapper accepts `--out DIR` for a new results directory. Each invocation first reconstructs
+the reference tables, then writes new measurements under `DIR/runs/`. For a fresh GPU run,
+compare alternatives within the new session.
+
+## Cache writes
+
+```bash
+./reproduce.sh --gpu --out reproduction/cache
+```
+
+Read `gpu-summary.txt` alongside `runs/three-way-20.json`. All three implementations draw the
+same image class in the same spatial order. The two reusable caches use identical masks, buffers
+and attention. The indexed writer specifies every destination separately. The range writer gives
+the start and stop addresses of each slice.
+
+![Cache diagrams showing the two ways to address rows 8 through 11](figures/tile-cache.svg)
+
+Each timing round uses a shuffled order. The 32-step confirmation uses the same guidance of
+4.8 as the 20-step run. The last request set times the three selected programs.
+[Protocols](protocols.md#time-complete-requests) gives the numerical tolerances and the exact
+timing boundary.
+
+Add `--fid` to generate 50,000 images with each of two writers. This experiment uses batch 16
+and joins the context and temporary rows in one contiguous write. The isolated timing control
+uses batch one and separate writes for the two groups. The quality comparison checks the
+result of image generation for those two paths.
+
+## Sampler replay
+
+The prediction schedule fixes every step size. We can precompute offsets and masks, allocate
+the buffers once, and record the sequence of GPU operations in CUDA Graphs. Each request still
+provides its own class, spatial order and random draws.
+
+![Profiled GPU activity and process medians from separate unprofiled runs](figures/replay.svg)
+
+For a short check with six processes, run the following after preparation.
+
+```bash
+python -m mind_the_cache.benchmarks.extended.launch graphs --pilot --out runs/graph-pilot
+```
+
+For the full study, choose either command below. The second includes the first and requires
+the `nsys` command from NVIDIA Nsight Systems.
+
+```bash
+./reproduce.sh --graphs
+./reproduce.sh --profile
+```
+
+- **Execution.** Each of six campaigns launches one fresh process per mode. A rotation places
+  every mode in each launch position once. Every process warms up five times and times 30
+  requests, alternating two class and spatial-order pairs. Each process gets its own compiler cache.
+- **Controls.** Eager PyTorch runs with the weight cache on and off. Preparation uses fixed
+  buffers. Step replay records initialization, the 20 sampling steps and the return to spatial
+  order separately. A single graph records the whole sampler. The last mode uses TorchInductor.
+  All modes run the same decoder inside the timed request.
+- **Checks.** A free draw tests token agreement. Replaying fixed token histories lets us compare
+  a score or cache entry before a different draw affects later steps. The compiled sampler
+  met the bfloat16 error limit but differed from the reference under stricter tolerances.
+- **Uncertainty.** The 30 requests share process state. We take their median, then resample
+  the six campaigns together across modes. The script enumerates all 46,656 ordered resamples.
+  Ratios divide the two medians. Time saved is the median of the within-campaign differences.
+- **Setup.** At six requests the estimated total time for step replay was lower than preparation
+  alone in four campaigns. At eight it was lower in all six. These estimates add setup to
+  the number of requests multiplied by warm latency.
+
+Look under `runs/graphs/` for `launch_protocol.json`, `timing_summary.csv`, `amortization.csv`,
+`summary.json` and per-process logs. Profiling traces are collected separately because tracing
+affects dispatch. The active fraction counts the union of kernel, copy and memory-set intervals.
+
+## Group boundaries
+
+Consider the fifth position in a fixed prediction order. If the first two groups contain
+two and three positions, that fifth prediction can use the first two sampled tokens.
+With group sizes three and two, it can use the first three. Moving a boundary changes the
+available information even when the spatial order is identical.
+
+![The highlighted patch can see 162 or 179 earlier patches. Across the whole image, 109 positions see more, 104 see fewer and 43 see the same context.](figures/regroup.svg)
+
+The main experiment exchanges two runs of eight groups with identical neighboring sizes.
+Both schedules allow 64,969 attention pairs out of 68,426. They also have the same 30,738 links
+from predictions to previous image tokens. Of these links, 645 change. The affected predictions
+include 109 with more earlier tokens and 104 with fewer.
+
+```bash
+./reproduce.sh --regroup          # 30 paired timing rounds
+./reproduce.sh --regroup --fid    # also compare image quality
+```
+
+The second command pairs outputs by class, spatial order and sampling seed. Fréchet Inception
+Distance (FID) compares generated and reference images using features from a classifier. Lower
+is better. The timing interval spans zero. The quality interval lies above zero when the
+larger groups come first. This contrast compares two constructed orders.
+
+A separate 512-pixel test fixes the first 32 groups, then distributes the remaining 512
+positions over 16 groups. For the full comparison supply the native checkpoint, the 48-step
+order file, the tokenizer and the matching image statistics.
+
+```bash
+python -m mind_the_cache.benchmarks.extended.schedules \
+  --only resolution512 --checkpoint-512 "$LPD_L_512" --orders-512 "$ORDERS_512" \
+  --tokenizer "$VQ" --stats-512 "$STATS_512" --out runs/tail
+```
+
+Use `--timing-only` in place of `--stats-512 "$STATS_512"` for latency. The optional
+`--only search` mode evaluates candidate tails. Use `--plan-only` to inspect the configurations
+and counts on a CPU before launching a run.
+
+## Step budget
+
+![At 24 steps the range writer fits in the time released LPD takes for 20 steps](figures/step_budget.svg)
+
+```bash
+./reproduce.sh --steps
+./reproduce.sh --steps --fid
+```
+
+Both commands use guidance 4.8 for 16, 20, 24 and 32 steps and repeat 32-step timing at
+5.4. The wrapper checks the released spatial orders at 20 and 32 steps and generates the
+other two sets. Quality runs at 4.8 retain feature and token files for paired analysis.
+Budget disk space for eight sets of 50,000 feature vectors with 2,048 entries each.
+The archived FIDs are point estimates. The small change from 20 to 24 steps does not
+establish a quality gain.
+
+## Attention readers
+
+```bash
+./reproduce.sh --readers
+```
+
+The wrapper replays fixed tokens at batch sizes 1, 16, 24, 32, 40, 48 and 64 before timing
+each reader. The largest batch includes two guidance branches per image. To run a smaller
+subset or isolate the projection, see the [reader protocol](protocols.md#reader-sweep).
+
+[How the kernels work](masks-and-fusion.md) · [Reader benchmark](../src/mind_the_cache/benchmarks/readers.py)
+
+## Other models
+
+These experiments require additional model files. The timing records and quality summaries
+are included in the default CPU analysis.
+
+**Native LPD checkpoints.** Set `LPD_L_256`, `LPD_XL_256`, `LPD_L_512` and `LPD_XL_512` to
+the four [LPD checkpoint](https://github.com/mit-han-lab/lpd) paths, and `VQ` to the LlamaGen
+tokenizer checkpoint. Each run checks the positional embedding size against its native grid.
+
+```bash
+python -m pip install ".[transfer]"
+python -m mind_the_cache.benchmarks.extended.transfer --tasks lpd_scale \
+  --lpd_l_256_ckpt "$LPD_L_256" --lpd_xl_256_ckpt "$LPD_XL_256" \
+  --lpd_l_512_ckpt "$LPD_L_512" --lpd_xl_512_ckpt "$LPD_XL_512" \
+  --vqgan_path "$VQ" --output_dir runs/native
+```
+
+The six implementations run at batches 1 and 16, using 20 steps at 256 pixels and 48 at
+512 pixels. These short comparisons use random permutations. Use the reader sweep above
+for the seven-round test on LPD orders.
+
+**RandAR.** This generator uses position instructions to draw patches in arbitrary orders.
+Some instructions survive across steps. Selective fusion keeps the original calculation
+for rows that will be read again. Full fusion computes those rows inside the kernel too.
+
+Use the [upstream checkout](https://github.com/ziqipang/RandAR) below with its model
+dependencies. Set `RANDAR_L` to the RandAR-L 0.3B LlamaGen weights, `VQ` to the corresponding
+tokenizer weights and `STATS_256` to `adm_in256_stats.npz`.
+
+```bash
+git clone https://github.com/ziqipang/RandAR.git ../RandAR
+git -C ../RandAR checkout d374a721cfac8a42d8e11ee9a0c7ed967621aebf
+export RANDAR_ROOT="$(cd ../RandAR && pwd)"
+python -m pip install ".[transfer]"
+python -m mind_the_cache.benchmarks.extended.transfer \
+  --tasks randar_fid_and_selective --batch 24 --randar_ckpt "$RANDAR_L" \
+  --randar_vq_ckpt "$VQ" --fid_stats_file "$STATS_256" \
+  --output_dir runs/randar24
+```
+
+This launches the full H20 protocol with 88 steps, guidance from 1.0 to 4.0 and 50,000
+images per implementation. To check the integration first, add `--pilot` and use a separate
+output directory. For the other reported batch, specify `--batch 16`. The published H20
+timings use 72 rounds per batch. Each of the 24 possible reader orders occurs three times.
+The A100 diagnostic used a different guidance endpoint and is reported separately in Appendix F.
+
+[Data and checksums](reproduce.md) · [Technical protocols](protocols.md) · [Project home](../README.md)

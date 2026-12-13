@@ -3,7 +3,8 @@
 ## LPD
 
 The model (`src/mind_the_cache/model/lpd.py`, `block.py`, `mask.py`), the group-size table
-(`src/mind_the_cache/cache/group_sizes_lookup.json`) and the generation path in
+(`src/mind_the_cache/cache/group_sizes_lookup.json`), the order generator in
+`src/mind_the_cache/benchmarks/extended/lpd_order.py` and the generation path in
 `src/mind_the_cache/evaluation.py` are adapted from
 [mit-han-lab/lpd](https://github.com/mit-han-lab/lpd), Copyright (c) 2025 MIT HAN Lab, under
 the MIT License reproduced in [LICENSE](LICENSE).
@@ -29,6 +30,13 @@ Copyright (c) 2024 FoundationVision, under the MIT License:
 > FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 > DEALINGS IN THE SOFTWARE.
+
+## RandAR
+
+The optional transfer experiment imports the model and tokenizer from a separate
+[RandAR](https://github.com/ziqipang/RandAR) checkout. The model, configuration and
+weights remain with their publishers. See the [experiment guide](docs/experiments.md)
+for the revision and inputs.
 
 ## ImageNet class names
 

@@ -1,0 +1,4 @@
+generator,gpu,experiment,batch,timing_unit,direct_ms,fused_ms
+LPD,H20,h20_range_write_sweep,16,image,20.073324907571077,18.907316029071808
+LPD,A100 PCIe,a100_20_step_confirmation,16,image,25.15,21.28
+RandAR,A100 SXM4,randar_18_block_confirmation,16,batch,2411.58,1458.0

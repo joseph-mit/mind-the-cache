@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mind-the-cache"
-version = "1.0.0"
-description = "Cache writes, attention readers and timing harnesses for Locality-aware Parallel Decoding (LPD)"
+version = "1.1.0"
+description = "GPU attention kernels, sampler replay and schedule experiments for parallel autoregressive image generation"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -32,13 +32,17 @@ dependencies = [
 [project.optional-dependencies]
 assets = ["huggingface_hub>=0.23"]
 plots = ["matplotlib>=3.7"]
+schedules = ["scipy>=1.10"]
+transfer = ["omegaconf>=2.3", "safetensors>=0.4", "einops>=0.7", "torch-fidelity>=0.3", "scipy>=1.10"]
 quality = ["torch-fidelity>=0.3", "scipy>=1.10"]
-dev = ["pytest>=8", "ruff>=0.5", "build>=1.2"]
+dev = ["scipy>=1.10", "pytest>=8", "ruff>=0.5", "build>=1.2"]
 
 [project.scripts]
 mind-the-cache = "mind_the_cache.cli:main"
 
 [project.urls]
+Repository = "https://github.com/joseph-mit/mind-the-cache"
+Paper = "https://github.com/joseph-mit/mind-the-cache/blob/main/paper/mind-the-cache.pdf"
 "LPD paper" = "https://arxiv.org/abs/2507.01957"
 "LPD code" = "https://github.com/mit-han-lab/lpd"
 
@@ -52,6 +56,7 @@ mind_the_cache = [
     "search/frozen/*",
     "results/data/*.csv",
     "results/data/*.json",
+    "results/studies/*",
     "demo/*.html",
     "demo/*.json",
 ]

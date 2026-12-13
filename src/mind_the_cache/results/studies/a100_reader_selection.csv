@@ -1,0 +1,5 @@
+batch,a100,rule,selected,ms_saved_per_request,ci95_low_ms_nearest_integer,ci95_high_ms_nearest_integer
+1,SXM4,Fused,PyTorch,3.79,-1,6
+16,PCIe,Fused,Fused,0.0,0,0
+24,PCIe,Direct,Fused,101.67,91,106
+64,SXM4,Direct,PyTorch,40.58,39,43

@@ -1,27 +1,30 @@
-# The cache example
+[Mind the Cache](../README.md) · [Guides](README.md) · [Paper](../paper/mind-the-cache.pdf) · [Experiments](experiments.md)
 
-LPD decodes a 16 by 16 token grid in a fixed number of steps. Each step does two jobs at
-once. It reads the tokens sampled at the previous step as context, and it predicts a new
-group of tokens through position queries. Both kinds of rows pass through every layer, so
-both kinds produce keys and values.
+# Which rows survive a decoding step?
+
+Locality-aware Parallel Decoding (LPD) predicts patches in groups. At each step the
+model receives two kinds of input. The tokens sampled a moment ago carry image
+content. The markers for the next group tell the model where to draw. Every layer
+computes a key and a value for each row. The tokens can inform every later prediction.
+The markers last one step.
+
+![Keys and values from earlier positions stay in memory. Temporary markers last one step.](figures/tile-cache.svg)
 
 ## One step, row by row
 
-`Step` in `src/mind_the_cache/cache/schedule.py` describes a step with three numbers:
+Suppose three rows are already in the cache. Two new tokens arrive, and the model needs
+to predict two positions. The [schedule](../src/mind_the_cache/cache/schedule.py)
+gives the two boundaries directly.
 
 ```python
-@dataclass(frozen=True)
-class Step:
-    past: int     # rows already committed to the cache
-    added: int    # context rows written now: the class row, or last step's tokens
-    queries: int  # position queries, discarded after the step
+from mind_the_cache.cache.schedule import Step
 
-    live = past + added
-    end = live + queries
+step = Step(past=3, added=2, queries=2)
+assert (step.live, step.end) == (5, 7)
 ```
 
-Take a step with three committed rows, two arriving context rows and two position queries:
-`Step(past=3, added=2, queries=2)`, so `live = 5` and `end = 7`.
+Rows are numbered from zero. The bounds are exclusive. Five rows remain useful after
+this step, and the two temporary markers bring the total to seven.
 
 | Query row | Kind | Keys it may read |
 | --- | --- | --- |
@@ -31,8 +34,8 @@ Take a step with three committed rows, two arriving context rows and two positio
 | 6 | position query | 0 to 6 |
 
 The context rows can read five keys each, and the queries can read all seven. That is 24
-allowed query-key pairs out of a dense 4 by 7 block of 28. Only rows 3 and 4 remain valid
-after the step. Rows 5 and 6 are overwritten when the next step starts at `past = 5`.
+allowed query-key pairs out of a dense 4 by 7 block of 28. Rows 0 through 4 remain valid.
+The next step starts at `past = 5` and overwrites rows 5 and 6.
 
 `steps(groups)` builds the whole plan from the released group sizes. The first step writes
 only the class row (`past = 0, added = 1`), and each later step adds the group sampled one
@@ -52,8 +55,7 @@ and nothing is read back from the GPU. This is `Cache.append` in
 `src/mind_the_cache/cache/layouts.py`.
 
 **One spanning range.** When the reader and writer share storage, the two slices are adjacent
-and can be one copy into `[past, end)`. The whole-program search found this edit; see
-`spanning_write` in `src/mind_the_cache/search/winners.py`. When the layouts differ, the
+and can be one copy into `[past, end)`. The [selected programs](../src/mind_the_cache/search/winners.py) use `spanning_write`. When the layouts differ, the
 writer commits the context rows, converts them to the reader layout, then writes the queries
 in reader order.
 
@@ -65,6 +67,13 @@ them with index tensors. Comparing it with `HH-masked` isolates the addressing c
 `H` is head-major storage `[batch, heads, rows, dim]` and `N` is token-major
 `[batch, rows, heads, dim]`. Both are exposed as `[batch, heads, rows, dim]` views. A cell
 name such as `HN-masked` gives the writer layout, the reader layout and the reader.
+
+![Reading in a different layout adds a copy. The lower panel counts how many earlier rows can be used again in two four-step schedules.](figures/matched_schedules.svg)
+
+Panel **a** follows two successive keys for one head. Matching the layout at both ends
+avoids a copy. Panel **b** shows a separate question. Moving a group earlier lets later
+steps reuse its entries more often. The [matched schedules](experiments.md#group-boundaries)
+test that effect with the same number of attention scores.
 
 ## Where the time goes
 

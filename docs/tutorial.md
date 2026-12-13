@@ -1,157 +1,111 @@
-# Tutorial: from a fresh clone to the 33% result
+[Mind the Cache](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Experiments](experiments.md)
 
-This walks through the project in the order you would meet it: the idea, the numbers, the
-code that produces them and a new measurement on a GPU. Parts 1 to 4 run on any computer with
-Python 3.10 or later and take about ten minutes. Part 5 needs an NVIDIA GPU.
+# Follow one patch through the cache
 
-## 1. The idea
+How can changing two numbers in a memory write save time on a whole image?
+In this tutorial you will trace one step of Locality-aware Parallel Decoding (LPD),
+reconstruct the comparison on a CPU and locate the code behind it.
 
-LPD (Locality-aware Parallel Decoding) builds a 256-token image, a 16 by 16 grid, in 20
-steps. At each step it predicts a whole group of positions at once, and it fixes the groups
-and their order before generation starts.
+## 1. Find the rows
 
-Each of LPD's 24 layers keeps a KV cache: the keys and values of every token sampled so far,
-so later steps can read them without computing them again. Every step writes new rows into
-that cache. Released LPD names the destination rows with an index list, such as
-`[8, 9, 10, 11]`. Because the order is fixed in advance, the rows a step fills are always
-consecutive, so the same write can be named by two numbers, a start and an end. On a GPU
-an index list becomes a scatter, while a range becomes a plain copy.
+A 256 × 256 image is represented by a grid of 16 × 16 codes, or **tokens**.
+The model chooses the next patches in groups. Each of its 24 layers computes a key
+and a value for every row. A key determines how much attention a row receives.
+A value is the information that row contributes. The key–value (KV) cache keeps
+these pairs for use in later steps.
 
-That one change saved 16.5% of the time to make an image. Together with reusable buffers,
-precomputed masks and the attention path, the full saving over released LPD was 33.1%. FID
-was unchanged, and all 50,000 image pairs had identical Inception features.
+![One decoding step and the measured time spent on each operation across an image](figures/tile-step.svg)
 
-## 2. Reproduce the published numbers
+The timings in the illustration are sums across the layers and steps of one image.
+They come from a GPU profile of released LPD. A complete request also includes sampling,
+the decoder and time between operations.
 
-```sh
-git clone https://github.com/joseph-mit/mind-the-cache
+At step 15, LPD has already drawn 140 tokens. One extra row holds the class label.
+The 18 new positions therefore occupy slots 141 through 158. The next step writes
+the sampled tokens into those same slots.
+
+![Step 15 asks about 18 positions. Step 16 stores the answers and asks about the next group.](figures/overview.svg)
+
+## 2. Reconstruct the timing comparison
+
+```bash
+git clone https://github.com/joseph-mit/mind-the-cache.git
 cd mind-the-cache
-./reproduce.sh
+./reproduce.sh --out reproduction/first
 ```
 
-The script creates `.venv`, installs the package and writes a new folder under
-`reproduction/` with five things in it:
+You need Bash and Python 3.10 or later. The script creates `.venv` and installs the
+package. It checks the data before computing the tables. Choose a new output path
+on each run, or omit `--out` for a timestamped directory.
 
-| File | What it holds |
-| --- | --- |
-| `verify.txt` | The integrity check of the packaged measurements |
-| `results.txt` | Every published comparison, recomputed from the raw timings |
-| `results.md` | The same comparisons as a table |
-| `results.json` | The same again, for scripts |
-| `figures/` | Charts drawn from the measurements |
+| Open under `reproduction/first/` | What to look for |
+| :--- | :--- |
+| `verify.txt` | Checksums, coverage and archived search programs |
+| `results.md` | All tables from this run, including replay, regrouping and transfer |
+| `results.txt` and `results.json` | Cache, reader and search comparisons |
+| `studies.md` and `studies.json` | Additional studies, uncertainty estimates and numerical checks |
+| `figures/` | All twelve main figures in PDF and SVG, plus two summary charts |
 
-`verify.txt` should end with:
+The three rows below are medians over the same seven rounds on an H20. Each time
+covers a single image through pixel decoding.
 
-```text
-Packaged measurements are complete and unmodified:
-  11 files, 112 cache rows, 214 reader rows, 54 search rows, 4 frozen programs
+| Implementation | What the GPU receives | Time |
+| :--- | :--- | ---: |
+| Released LPD | Original buffers, masks and list of addresses | 242.49 ms |
+| `HH-indexed` | Reusable buffers, prepared masks and list of addresses | 194.31 ms |
+| `HH-masked` | Same buffers and masks, with consecutive slices | 162.27 ms |
+
+Using the released model as the starting point gives `1 − 162.27 / 242.49 = 33.1%`.
+To isolate addressing, compare the last two rows. That gives `1 − 162.27 / 194.31 = 16.5%`.
+The two reductions describe the same final implementation with different starting points.
+
+## 3. Inspect the plan on your own machine
+
+Run this from the repository root. It reads the released group sizes without loading any weights.
+
+```bash
+.venv/bin/python - <<'PY'
+from mind_the_cache.cache.schedule import load_groups, steps
+
+plan = steps(load_groups(256, 20))
+for number in (15, 16):
+    step = plan[number - 1]
+    print(number, "new tokens", (step.past, step.live), "markers", (step.live, step.end))
+assert plan[14].live == plan[15].past == 141
+assert plan[14].end == plan[15].live == 159
+PY
 ```
 
-The check compares every data file with its recorded SHA-256 digest and row count, and
-confirms that every timed cell passed its parity check (part 5 explains that check).
+Ranges exclude their right endpoint. Step 15 writes markers to `[141, 159)`.
+Step 16 stores the newly sampled tokens there. A marker tells the model the location of
+an empty patch. Its replacement supplies the content of that patch to later predictions.
 
-## 3. Read the output
-
-The first entry of `results.txt` is the headline:
-
-```text
-Complete image: released LPD vs reusable range writes  [H20, batch 1, 20 steps, 7 blocks]
-   242.49 ->    162.27 ms         33.1% less  released -> HH-masked
-```
-
-The bracket gives the workload: the GPU, images per request, decoding steps and the number of
-timing blocks. Each number is a median over those blocks. The last column names the two
-implementations, which the code calls cells:
-
-| Cell | What it is |
-| --- | --- |
-| `released` | LPD as published |
-| `HH-indexed` | Reusable head-major buffers, written through index lists |
-| `HH-masked` | The same buffers, written through ranges and read with one masked attention call |
-
-In a cell name, the first letter is the layout the cache is written in and the second is the
-layout it is read in. `H` is head-major storage, `[batch, heads, rows, dim]`, and `N` is
-token-major, `[batch, rows, heads, dim]`.
-
-The second entry changes only the addressing, so it measures the write alone:
-
-```text
-Only change index lists to ranges  [H20, batch 1, 20 steps, 7 blocks]
-   194.31 ->    162.27 ms         16.5% less  HH-indexed -> HH-masked
-    blocks won: 7/7
-    interval 95: 10.7% to 21.4% less
-```
-
-"Blocks won" counts the timing blocks in which ranges were faster. The interval comes from
-resampling whole blocks, every possible resample counted exactly, and recomputing both medians.
-
-## 4. Find the change in the code
-
-A step is three numbers, in `src/mind_the_cache/cache/schedule.py`:
+In the [index-list control](../src/mind_the_cache/cache/harness.py), each destination
+has its own entry in a tensor. The [range writer](../src/mind_the_cache/cache/layouts.py)
+uses the endpoints directly. For a group occupying rows 8 through 11, the difference
+looks like this in PyTorch.
 
 ```python
-@dataclass(frozen=True)
-class Step:
-    past: int     # rows already committed to the cache
-    added: int    # context rows written now: the class row, or last step's tokens
-    queries: int  # position queries, discarded after the step
+# Four destinations supplied as a tensor
+dest[:, :, indices] = source
+
+# The same four destinations supplied as a slice
+dest[:, :, 8:12] = source
 ```
 
-From these, `live = past + added` and `end = live + queries`. The range writer is
-`Cache.append` in `src/mind_the_cache/cache/layouts.py`:
+[One step in detail](cache-example.md) gives the visibility rules for these rows.
 
-```python
-for dest, src in zip(self.write, (k, v)):
-    dest[:, :, step.past:step.live] = src[:, :, :step.added]
-...
-for dest, src in zip(self.read, (k, v)):
-    dest[:, :, step.live:step.end] = src[:, :, step.added:]
-```
+## 4. Test a change
 
-The index-list control in `src/mind_the_cache/cache/harness.py` makes the same two writes per
-tensor with the destinations given as an index tensor instead:
-
-```python
-dest[:, :, input_pos[:step.added]] = src[:, :, :step.added]
-dest[:, :, input_pos[step.added:]] = src[:, :, step.added:]
-```
-
-[The cache example](cache-example.md) works through one step row by row.
-
-Then run the tests:
-
-```sh
-.venv/bin/python -m pip install ".[dev]"
+```bash
+.venv/bin/python -m pip install ".[dev,plots]"
 .venv/bin/python -m pytest -q
+.venv/bin/python -m ruff check .
 ```
 
-Tests marked `cuda` are skipped on a computer without an NVIDIA GPU.
+The CPU tests exercise masks, cache layouts, the selected programs, paired analysis
+and launch plans. CUDA tests are skipped on a CPU. For new measurements on one
+bfloat16-capable NVIDIA GPU, run `./reproduce.sh --gpu`. For the full loop, start with
+the [short replay check](experiments.md#sampler-replay).
 
-## 5. Measure it again on a GPU
-
-```sh
-./reproduce.sh --gpu
-```
-
-This downloads the LPD-L checkpoint, the tokenizer and the decoding orders (about 1.6 GB) and
-checks each file against its recorded digest. It then times three request sets: released LPD,
-index-list writes and range writes at 20 steps, the same at 32 steps, and the three programs
-found by the search.
-
-Before any implementation is timed, the benchmark replays the tokens that released LPD sampled
-and compares the token scores (logits) and selected cache rows in all 24 layers at every step.
-An implementation outside the tolerances is reported as failed and never timed. The script
-ends by printing this machine's medians next to the published ones. They are a new session,
-so compare them with the published numbers rather than pooling the two. We measured on an
-H20, and other GPUs may rank the implementations differently.
-
-`./reproduce.sh --gpu --fid` adds the matched FID-50K comparison: 50,000 images from each
-writer, compared feature by feature.
-
-## 6. Where to go next
-
-- [Masks and fusion](masks-and-fusion.md): the attention mask, the readers and the fused kernels
-- [Experiment protocols](protocols.md): every setting behind every published number
-- [The search winners](search.md): what the model changed and how it was checked
-- [The demo](demo.md): a browser view of a recorded decoding run
-- [Reproduction map](reproduce.md): which command reproduces which number
+[Cache example →](cache-example.md) · [Kernel guide](masks-and-fusion.md) · [Data guide](reproduce.md)

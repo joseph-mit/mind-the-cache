@@ -1,0 +1,485 @@
+"""Reconstruct the execution, regrouping and transfer experiments on a CPU.
+
+A process, a request block and an image ID are different sampling units. Keep
+their contrasts separate even when two studies use the same model and GPU.
+"""
+
+import argparse
+import csv
+import hashlib
+from importlib.resources import files
+from io import BytesIO
+import itertools
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from mind_the_cache.cache.schedule import steps
+from mind_the_cache.results.integrity import require
+
+DATA = files("mind_the_cache.results").joinpath("studies")
+MODES = ("ordinary_normal", "ordinary", "prepared", "step_graph", "whole_graph", "compile")
+LABELS = ("Eager, cached weights", "Eager, uncached", "Prepared", "Step graphs", "Sampler graph", "Compiled")
+READERS = ("released", "direct", "fused", "selective_fused")
+
+
+def table(name):
+    with DATA.joinpath(name + ".csv").open(encoding="utf8") as f:
+        return list(csv.DictReader(f))
+
+
+def document(name):
+    return json.loads(DATA.joinpath(name + ".json").read_text(encoding="utf8"))
+
+
+def verify():
+    hashes = document("SHA256")
+    for name, expected in hashes.items():
+        digest = hashlib.sha256(DATA.joinpath(name).read_bytes()).hexdigest()
+        require(digest == expected, f"Checksum mismatch in {name}")
+    return len(hashes)
+
+
+def paired(rows, field, arms, value, n):
+    """Return arms × blocks, requiring exactly one observation in each cell."""
+    times = np.full((len(arms), n), np.nan)
+    for row in rows:
+        i, j = arms.index(row[field]), int(row["block"])
+        require(0 <= j < n and np.isnan(times[i, j]), f"Duplicate or invalid block {i}/{j}")
+        times[i, j] = float(row[value])
+    require(np.all(np.isfinite(times) & (times > 0)), f"Incomplete or nonpositive {value}")
+    return times
+
+
+def interval(samples):
+    return np.quantile(samples, [0.025, 0.975]).tolist()
+
+
+def execution():
+    times, meta = table("requests"), table("execution")
+    medians, setup, diagnostics, setup_ms = {}, {}, {}, {}
+    require(len(times) == 1080 and len(meta) == 36, "Expected 36 processes of 30 requests")
+    for mode in MODES:
+        runs = sorted([r for r in meta if r["mode"] == mode], key=lambda r: int(r["campaign"]))
+        require(sorted(int(r["position"]) for r in runs) == list(range(6)), "Incomplete rotation")
+        campaign = []
+        for i, r in enumerate(runs):
+            require(int(r["campaign"]) == i and int(r["warmups"]) == 5, "Process order or warm-up mismatch")
+            rows = [t for t in times if t["mode"] == mode and int(t["campaign"]) == i]
+            require(all(int(t["input"]) == int(t["block"]) % 2 for t in rows), "Input rotation mismatch")
+            campaign.append(np.median(paired(rows, "mode", [mode], "wall_ms", 30)))
+        medians[mode] = np.array(campaign)
+        setup[mode] = float(np.median([float(r["execution_setup_s"]) for r in runs]))
+        setup_ms[mode] = np.array([float(r["execution_setup_s"]) * 1000 for r in runs])
+        agreement = [float(r["reference_token_agreement"]) for r in runs]
+        diagnostics[mode] = dict(
+            anchor_range=[min(agreement), max(agreement)],
+            histories=sum(int(r["histories"]) for r in runs),
+            strict_passes=sum(int(r["strict_passes"]) for r in runs),
+        )
+        for k in ("max_cache_error", "max_guided_error", "max_envelope_ratio"):
+            diagnostics[mode][k] = max((float(r[k]) for r in runs if r[k]), default=None)
+    # Enumerate every ordered resample of the six campaigns. No simulation noise.
+    ix = np.array(list(itertools.product(range(6), repeat=6)))
+    modes = {
+        m: dict(
+            ms=float(np.median(x)),
+            ci=interval(np.median(x[ix], axis=1)),
+            setup_s=setup[m],
+            campaign_ms=x.tolist(),
+            campaign_setup_ms=setup_ms[m].tolist(),
+            **diagnostics[m],
+        )
+        for m, x in medians.items()
+    }
+    contrasts = {}
+    for a, b in itertools.combinations(MODES, 2):
+        diff = medians[a] - medians[b]
+        saving = float(np.median(diff))
+        cost = max(0.0, setup[b] - setup[a])
+        contrasts[f"{a}/{b}"] = dict(
+            speedup=modes[a]["ms"] / modes[b]["ms"],
+            speedup_ci=interval(np.median(medians[a][ix], axis=1) / np.median(medians[b][ix], axis=1)),
+            leave_one_out=[
+                float(np.median(np.delete(medians[a], j)) / np.median(np.delete(medians[b], j))) for j in range(6)
+            ],
+            faster_with_setup={str(n): int((diff * n > setup_ms[b] - setup_ms[a]).sum()) for n in range(1, 10)},
+            saving_ms=saving,
+            ci=interval(np.median(diff[ix], axis=1)),
+            break_even=math.ceil(1000 * cost / saving) if saving > 0 else None,
+        )
+    return dict(modes=modes, contrasts=contrasts)
+
+
+def activity():
+    """Merge overlapping Nsight kernel, copy and memset intervals in integer nanoseconds."""
+    with np.load(BytesIO(DATA.joinpath("activity.npz").read_bytes()), allow_pickle=False) as records:
+        for r in table("traces"):
+            data = records[r["mode"] + "_" + r["trace"]]
+            starts = data[:, 0].cumsum()
+            ends = np.maximum.accumulate(starts + data[:, 1])
+            separate = starts[1:] > ends[:-1]
+            left, right = starts[np.r_[True, separate]], ends[np.r_[separate, True]]
+            busy = float((right - left).sum() / 1e6)
+            require(abs(busy - float(r["gpu_busy_ms"])) < 1e-5, "Trace union disagrees with recorded total")
+            gaps = left[1:] - right[:-1]
+            yield (
+                r["mode"],
+                dict(
+                    trace=int(r["trace"]),
+                    kernels=int(r["kernel_count"]),
+                    window_ms=float(r["window_ms"]),
+                    busy_ms=busy,
+                    busy_pct=100 * busy / float(r["window_ms"]),
+                    gaps_10us=int((gaps > 10000).sum()),
+                    gaps_5us=int((gaps > 5000).sum()),
+                ),
+                left,
+                right,
+            )
+
+
+def context(groups):
+    """Count earlier image positions visible to each target, in prediction order."""
+    plan = steps(groups)
+    return np.repeat([s.live - 1 for s in plan], groups)
+
+
+def counts(groups):
+    plan = steps(groups)
+    return dict(
+        visits=sum(s.past for s in plan),
+        committed=plan[-1].live,
+        allowed=sum(s.added * s.live + s.queries * s.end for s in plan),
+        dense=sum((s.added + s.queries) * s.end for s in plan),
+        peak=max(s.added + s.queries for s in plan),
+    )
+
+
+def schedules():
+    out = {}
+    for key, study in document("schedules").items():
+        arms = study["arms"]
+        names = [a["name"] for a in arms]
+        times = [t for t in table("schedule_blocks") if t["study"] == key]
+        ms = paired(times, "name", names, "ms_image", 30)
+        require(len({(t["block"], t["seed"], t["order"]) for t in times}) == 30, "Unpaired inputs")
+        draws = [r for r in table("schedule_draws") if r["study"] == key]
+        require([int(r["draw"]) for r in draws] == list(range(study["resamples"])), "Missing FID resamples")
+        ix = np.random.default_rng(165).integers(30, size=(10000, 30))
+        boot = np.median(ms[:, ix], axis=-1)
+        for a, values in zip(arms, ms):
+            a.update(ms=float(np.median(values)), **counts(a["groups"]))
+        change = context(arms[1]["groups"]) - context(arms[0]["groups"])
+        out[key] = dict(
+            **study,
+            delta_ms=arms[1]["ms"] - arms[0]["ms"],
+            ms_ci=interval(boot[1] - boot[0]),
+            delta_fid=arms[1]["fid"] - arms[0]["fid"],
+            fid_ci=interval([float(r["delta_fid"]) for r in draws]),
+            more=int((change > 0).sum()),
+            fewer=int((change < 0).sum()),
+            gained=int(change[change > 0].sum()),
+            lost=int(-change[change < 0].sum()),
+            prior_pairs=int(context(arms[0]["groups"]).sum()),
+            changed=int(np.count_nonzero(change)),
+        )
+    return out
+
+
+def step_sweep():
+    times = table("step_blocks")
+    quality = {(float(r["cfg"]), int(r["steps"])): float(r["fid50k"]) for r in table("step_quality")}
+    out = []
+    for cfg, n in ((4.8, 16), (4.8, 20), (4.8, 24), (4.8, 32), (5.4, 32)):
+        rows = [r for r in times if float(r["cfg"]) == cfg and int(r["steps"]) == n]
+        x, y = paired(rows, "arm", ["released", "HH-masked"], "ms", 30)
+        out.append(
+            dict(
+                cfg=cfg,
+                steps=n,
+                released=float(np.median(x)),
+                range_ms=float(np.median(y)),
+                wins=int((y < x).sum()),
+                reported_fid=quality.get((cfg, n)),
+            )
+        )
+    return out
+
+
+def transfer():
+    result = {}
+    for batch, q in document("randar_quality").items():
+        rows = [t for t in table("randar") if t["batch"] == batch]
+        times = paired(rows, "reader", READERS, "decoded_ms", 72) / int(batch)
+        orders = [
+            tuple(t["reader"] for t in sorted(rows, key=lambda z: int(z["position"])) if int(t["block"]) == b)
+            for b in range(72)
+        ]
+        for i in (0, 24, 48):
+            require(set(orders[i : i + 24]) == set(itertools.permutations(READERS)), "Missing reader permutation")
+        contrast = q["selective_vs_full_fusion"]["selective_fused_vs_fused"]
+        result[batch] = dict(
+            ms=dict(zip(READERS, np.median(times, axis=1).tolist())),
+            fused_wins=int((times.argmin(axis=0) == READERS.index("fused")).sum()),
+            selective_cache_max=q["replay"]["selective_fused"]["cache_max_err"],
+            reported_delta=contrast["delta_fid"],
+            reported_ci=[contrast["ci95_low"], contrast["ci95_high"]],
+        )
+    return result
+
+
+def frontier():
+    """Compare completed, validated programs at the same elapsed time in each run."""
+    records = table("h20_search_frontier")
+    runs = []
+    for seed in ("41", "42", "43"):
+
+        def events(policy):
+            return [r for r in records if r["seed"] == seed and r["policy"] == policy and r["best_correct_ms"]]
+
+        manual, whole = events("manual"), events("whole")
+        finish = float(manual[-1]["finish_s"])
+
+        def best(rows, cutoff=math.inf):
+            return min(float(r["best_correct_ms"]) for r in rows if float(r["elapsed_s"]) <= cutoff)
+
+        runs.append(
+            dict(
+                seed=int(seed),
+                cutoff_s=finish,
+                enumeration_ms=best(manual),
+                equal_time_ms=best(whole, finish),
+                final_ms=best(whole),
+            )
+        )
+    return dict(runs=runs, **{k: float(np.median([r[k] for r in runs])) for k in runs[0] if k.endswith("_ms")})
+
+
+def layout_effect():
+    """Resample eight schedule pairs without materializing 8**8 ordered samples."""
+    records = table("h20_reuse_pairs")
+    require(len(records) == len({r["pair"] for r in records}) == 8, "Expected eight schedule pairs")
+
+    def gap(row, order):
+        return float(row[order + "_HH_ms"]) - float(row[order + "_NN_ms"])
+
+    changes = np.array([gap(r, "large_first") - gap(r, "small_first") for r in records])
+    ix = np.array(list(itertools.combinations_with_replacement(range(8), 8)))
+    factorials = np.array([math.factorial(i) for i in range(9)])
+    multiplicities = np.array([(ix == i).sum(axis=1) for i in range(8)])
+    weights = factorials[8] // factorials[multiplicities].prod(axis=0)
+    require(weights.sum() == 8**8, "Incorrect resampling weights")
+    medians = np.median(changes[ix], axis=1)
+    order = medians.argsort()
+    select = np.searchsorted(weights[order].cumsum(), np.array([0.025, 0.975]) * 8**8)
+    return dict(ms=float(np.median(changes)), ci=medians[order[select]].tolist(), pairs_ms=changes.tolist())
+
+
+def key_error():
+    (row,) = table("randar_saved_key")
+    return dict(
+        write_step=int(row["write_step"]),
+        read_step=int(row["read_step"]),
+        rows=int(row["earlier_key_rows"]),
+        factor=float(row["rmse_fused_keys"]) / float(row["rmse_released_keys"]),
+    )
+
+
+def analyze():
+    n = verify()
+    traces = {m: [] for m in MODES}
+    for mode, r, _, _ in activity():
+        traces[mode].append(r)
+    require(all(len(v) == 3 for v in traces.values()), "Expected three traces per mode")
+    profiles = {
+        m: {k: float(np.median([r[k] for r in rows])) for k in rows[0] if k != "trace"} for m, rows in traces.items()
+    }
+    return dict(
+        files=n,
+        execution=execution(),
+        profiles=profiles,
+        traces=traces,
+        schedules=schedules(),
+        sweep=step_sweep(),
+        randar=transfer(),
+        search=frontier(),
+        reported_refinement=table("refinement"),
+        layout_effect=layout_effect(),
+        key_error=key_error(),
+        native_models=table("scaling"),
+        variants=document("variants"),
+    )
+
+
+def report(data):
+    lines = [
+        "## Sampler execution",
+        "",
+        "Each row summarizes six process medians on H20. "
+        "Latency includes image decoding. Activity columns are medians of three separate traces per mode.",
+        "",
+        "| Mode | ms/image | Setup (s) | Kernels | Gaps >10 µs | Active time |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for name, label in zip(MODES, LABELS):
+        r = data["execution"]["modes"][name]
+        p = data["profiles"][name]
+        lines.append(
+            f"| {label} | {r['ms']:.2f} | {r['setup_s']:.3f} | {p['kernels']:,.0f} | "
+            f"{p['gaps_10us']:,.0f} | {p['busy_pct']:.1f}% |"
+        )
+    lines += [
+        "",
+        "### What does replay save?",
+        "",
+        "Speedups divide medians. For time saved, subtract within each campaign before taking the median.",
+        "Intervals use all 46,656 paired resamples of six campaigns.",
+        "",
+        "| Comparison | Speedup [95% interval] | Time saved in ms [95% interval] |",
+        "| :--- | ---: | ---: |",
+    ]
+    contrasts = data["execution"]["contrasts"]
+    for key, label in (
+        ("ordinary_normal/step_graph", "Eager to step replay"),
+        ("prepared/step_graph", "Prepared to step replay"),
+        ("step_graph/whole_graph", "Step replay to a single graph"),
+    ):
+        row = contrasts[key]
+        lo, hi = row["speedup_ci"]
+        a, b = row["ci"]
+        lines.append(
+            f"| {label} | {row['speedup']:.2f}× [{lo:.2f}, {hi:.2f}] | {row['saving_ms']:.2f} [{a:.2f}, {b:.2f}] |"
+        )
+    leave = contrasts["ordinary_normal/step_graph"]["leave_one_out"]
+    cost = contrasts["prepared/step_graph"]["faster_with_setup"]
+    lines += [
+        "",
+        f"Omitting one campaign at a time gives {min(leave):.2f}–{max(leave):.2f}× versus eager execution. "
+        f"Including setup, replay took less time than preparation alone in {cost['6']}/6 campaigns at six requests "
+        f"and {cost['8']}/6 at eight.",
+        "",
+        "## Regrouping the same spatial order",
+        "",
+        "Each change subtracts the first schedule from the second. Timing uses 30 paired blocks. "
+        "Quality intervals use saved paired differences in Fréchet Inception Distance (FID).",
+        "",
+        "| Change | Time in ms [95% interval] | FID [95% interval] |",
+        "| :--- | ---: | ---: |",
+    ]
+    for key, label in (
+        ("reuse", "Small groups first → large groups first"),
+        ("resolution512", "Released → final groups of 32"),
+    ):
+        x = data["schedules"][key]
+        lines.append(
+            f"| {label} | {x['delta_ms']:+.2f} [{x['ms_ci'][0]:+.2f}, {x['ms_ci'][1]:+.2f}] | "
+            f"{x['delta_fid']:+.4f} [{x['fid_ci'][0]:+.4f}, {x['fid_ci'][1]:+.4f}] |"
+        )
+    r = data["schedules"]["reuse"]
+    a, b = r["arms"]
+    eff = data["layout_effect"]
+    lines += [
+        "",
+        f"Both orders allow {a['allowed']:,} of {a['dense']:,} attention pairs. "
+        f"Visits to earlier rows rise from {a['visits']:,} to {b['visits']:,}. "
+        f"The swap replaces {r['lost']} of {r['prior_pairs']:,} visible token pairs ({100 * r['lost'] / r['prior_pairs']:.1f}%). "
+        f"Of 256 predictions, {r['more']} see more tokens, {r['fewer']} see fewer and {256 - r['changed']} see the same tokens.",
+        "",
+        f"The change in the head-major minus token-major timing gap was {eff['ms']:+.2f} ms "
+        f"[{eff['ci'][0]:.2f}, {eff['ci'][1]:.2f}] over eight matched pairs.",
+    ]
+    lines += [
+        "",
+        "## Step count",
+        "",
+        "| Steps | Guidance | Released (ms) | Range (ms) | Wins / 30 | Reported FID |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for r in data["sweep"]:
+        fid = f"{r['reported_fid']:.4f}" if r["reported_fid"] is not None else "—"
+        lines.append(f"| {r['steps']} | {r['cfg']} | {r['released']:.2f} | {r['range_ms']:.2f} | {r['wins']} | {fid} |")
+    search = data["search"]
+    lines += [
+        "",
+        "## Search at equal elapsed time",
+        "",
+        f"Median latency over three runs was {search['enumeration_ms']:.2f} ms "
+        f"for the eight handwritten choices. Search over the full sampler reached {search['equal_time_ms']:.2f} ms "
+        f"by the time enumeration finished and {search['final_ms']:.2f} ms by the end of its own budget.",
+        "",
+        "### A second search from an optimized sampler",
+        "",
+        "Reported medians over five repeats on one H20, in milliseconds per decoded image. "
+        "A dash means the summary gives no fresh-input result for that method.",
+        "",
+        "| Method | Selection | Fresh inputs |",
+        "| :--- | ---: | ---: |",
+    ]
+    for row in data["reported_refinement"]:
+        lines.append(f"| {row['method']} | {row['selection_ms']} | {row['fresh_ms'] or '—'} |")
+    lines += [
+        "",
+        "## RandAR",
+        "",
+        "Median milliseconds per image through decoding on H20. Quality estimates come from saved summaries.",
+        "",
+        "| Batch | Released | Direct | Fused | Selective | Fused fastest / 72 | FID, selective − fused [95% interval] |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for b, q in data["randar"].items():
+        lines.append(
+            f"| {b} | "
+            + " | ".join(f"{q['ms'][m]:.2f}" for m in READERS)
+            + f" | {q['fused_wins']} | {q['reported_delta']:+.4f} [{q['reported_ci'][0]:+.4f}, {q['reported_ci'][1]:+.4f}] |"
+        )
+    err = data["key_error"]
+    lines += [
+        "",
+        f"In a separate A100 trace, restoring {err['rows']} earlier keys reduced the root mean square error "
+        f"at step {err['read_step']} by a factor of {err['factor']:.0f}.",
+        "",
+        "## Native LPD checkpoints",
+        "",
+        "Mean milliseconds per image on H20 using random position orders.",
+        "",
+        "| Model | Pixels per side | Batch | PyTorch | Fixed split | Direct | Fused | Two kernels | Projection variant |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    groups = {}
+    for row in data["native_models"]:
+        key = row["model"].replace("lpd_", "LPD-").upper(), row["img_size"], row["batch"]
+        groups.setdefault(key, {})[row["kernel"]] = float(row["ms_per_img"])
+    for key, methods in groups.items():
+        vals = [
+            methods[name]
+            for name in (
+                "baseline",
+                "split_cq_qq_unified_fixed",
+                "query_buffer_triton",
+                "fused_query",
+                "split_cq_qq_triton",
+                "s54_query_fused",
+            )
+        ]
+        lines.append(
+            "| " + " | ".join(list(key) + [f"**{v:.2f}**" if v == min(vals) else f"{v:.2f}" for v in vals]) + " |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, required=True)
+    args = p.parse_args()
+    data = analyze()
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "studies.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf8")
+    (args.out / "studies.md").write_text(report(data), encoding="utf8")
+    print(f"Verified {data['files']} study files. Results in {args.out / 'studies.md'}")
+
+
+if __name__ == "__main__":
+    main()
