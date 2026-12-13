@@ -1,5 +1,0 @@
-writer,reader,median_ms,peak_mib
-head,head,165.00,2464
-head,token,171.18,2515
-token,head,171.00,2515
-token,token,163.06,2464

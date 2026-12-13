@@ -1,3 +1,0 @@
-batch,step,impl,kernels,dram_read_bytes_per_image
-24,20,fused_query,5,3116085.3333333335
-24,20,query_buffer_triton,10,3404608.0

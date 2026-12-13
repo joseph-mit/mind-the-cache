@@ -1,6 +1,0 @@
-implementation,profile,baseline_attention_ms,attention_ms,baseline_loop_ms_per_image,loop_ms_per_image
-Eager split,initial,3199.89,6266.02,17.17,20.74
-Compiled split,initial,3199.89,5086.63,17.17,18.85
-Two-kernel split,initial,3199.89,3731.56,17.17,19.09
-Unified split,initial,3199.89,2781.73,17.17,17.23
-Unified fixed tiles,clean-cache,3286.34,2802.74,17.99,17.61

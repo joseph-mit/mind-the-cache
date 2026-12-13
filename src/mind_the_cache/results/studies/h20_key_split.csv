@@ -1,4 +1,0 @@
-path,steady_ms_per_image,reported_additional_cold_s
-baseline,17.99,0.00
-fixed,17.61,0.90
-autotuned,18.03,22.93

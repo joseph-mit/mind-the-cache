@@ -1,2 +1,0 @@
-batch,layer,write_step,read_step,released_key,fused_key,rmse_fused_keys,rmse_released_keys,earlier_key_rows
-16,0,8,12,157,156,0.001061,0.00000984,22

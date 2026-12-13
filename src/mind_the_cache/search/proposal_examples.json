@@ -1,6 +1,0 @@
-[
-  {"id": "writer-only", "description": "N writer with incremental conversion to the H masked reader", "writer": "N", "reader": "H", "attention": "masked"},
-  {"id": "paired-layout", "description": "N writer and N masked reader without layout conversion", "writer": "N", "reader": "N", "attention": "masked"},
-  {"id": "first-block-lookup", "description": "Reuse first-block position-query projections with ordinary context projection", "writer": "H", "reader": "H", "attention": "masked", "first_block_lookup": true},
-  {"id": "unsupported-layout", "description": "Deliberate validation failure, retained in the resource ledger", "writer": "X", "reader": "H", "attention": "masked"}
-]

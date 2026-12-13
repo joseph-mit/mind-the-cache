@@ -1,9 +1,0 @@
-method,selection_ms,fresh_ms,paired_gain_ms,batch4_20_ms,batch4_32_ms
-Fixed handwritten code,158.74,156.34,-12.73,43.42,65.02
-Starting program,,145.06,0.00,39.44,59.14
-Conventional tuning,142.17,142.97,1.63,39.08,58.82
-Random search,144.77,145.06,0.00,39.44,59.14
-"GPT-6 Astra, no feedback",141.90,144.18,0.06,39.15,59.14
-"GPT-6 Astra, checks and times",141.71,144.52,1.02,39.32,59.24
-"GPT-6.1 Sol, no feedback",141.67,142.40,1.50,39.06,59.57
-"GPT-6.1 Sol, checks and times",140.51,143.70,1.31,39.10,58.71
