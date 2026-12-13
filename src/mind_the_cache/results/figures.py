@@ -663,35 +663,31 @@ def examples(data):
         rgb, mask = source["rgb"], source["changed"]
     obs = table("paired_sample_agreement")
     dog = {r["reader"]: r for r in obs if r["class"] == "207" and r["seed"] == "0"}
-    p.title(1, 7, "a", "One input, three readers")
-    p.title(224, 7, "b", "All nine comparisons")
-    p.line(217, 1, 217, 146)
-    for j, (i, name, key) in enumerate(
-        ((0, "PyTorch", "pytorch"), (2, "Autotuned", "autotuned_tiles"), (3, "Two kernels", "two_kernel"))
-    ):
-        x = 2 + j * 72
-        p.text(x + 33, 21, name, 9, INK, True, "center")
-        p.photo(rgb[i], x, 29, 66, 66)
+    p.title(1, 7, "a", "One input, four readers")
+    p.title(245, 7, "b", "All nine comparisons")
+    p.line(238, 1, 238, 146)
+    methods = [
+        ("PyTorch", None),
+        ("Fixed tiles", "fixed_tiles"),
+        ("Autotuned", "autotuned_tiles"),
+        ("Two kernels", "two_kernel"),
+    ]
+    for i, (name, key) in enumerate(methods):
+        x = 28 + i * 59
+        p.text(x, 21, name, 8.97, INK, True, "center")
+        p.photo(rgb[i], x - 27, 29, 54, 54)
         count = int(mask[i].sum())
-        if i and round(100 * (1 - count / 256)) != int(dog[key]["matching_final_tokens_percent"]):
+        if key and round(100 * (1 - count / 256)) != int(dog[key]["matching_final_tokens_percent"]):
             raise ValueError("Map and token agreement disagree")
-        p.text(
-            x + 33,
-            104,
-            "Reference" if not i else f"First at step {dog[key]['first_different_step']}",
-            8.45,
-            GRAY if not i else RED,
-            True,
-            "center",
-        )
+        onset = f"Step {dog[key]['first_different_step']}" if key else "Reference"
+        p.text(x, 91, onset, 8.85, RED if key else GRAY, True, "center")
         for r, c in np.ndindex(16, 16):
-            p.box(x + c * 2.21, 111 + r * 2.21, 2.02, 2.02, RED if mask[i, r, c] else "#DFE9F4")
-        p.text(x + 51, 123, str(count), 10.7, RED if count else GRAY, True, "center")
-        p.text(x + 51, 136, "of 256", 8, GRAY, False, "center")
-    p.text(225, 22, "Final tokens matching PyTorch", 8.7, GRAY)
+            p.box(x - 17.6 + c * 2.2, 99 + r * 2.2, 2, 2, RED if mask[i, r, c] else "#DFE9F4")
+        p.text(x, 142, f"{count} of 256", 8.65, RED if count else GRAY, True, "center")
+    p.text(245, 22, "Final tokens matching PyTorch", 8.7, GRAY)
 
     def point(step, pct):
-        return 254 + (step - 6) * 14.3, 119 - (pct - 50) * 1.65
+        return 272 + (step - 6) * 13.0, 119 - (pct - 50) * 1.65
 
     for pct in (50, 60, 70, 80, 90, 100):
         x, y = point(6, pct)
@@ -700,17 +696,17 @@ def examples(data):
     for n in (6, 8, 10, 12, 14, 15):
         x, y = point(n, 50)
         p.text(x, y + 9, str(n), 8.3, GRAY, False, "center")
-    p.text(317, 142, "First differing step", 8.9, INK, True, "center")
+    p.text(329, 142, "First differing step", 8.9, INK, True, "center")
     eight = sorted(int(t["matching_final_tokens_percent"]) for t in obs if t["first_different_step"] == "8")
     for t in obs:
         step = int(t["first_different_step"])
         pct = int(t["matching_final_tokens_percent"])
         x, y = point(step, pct)
         if step == 8:
-            x += (eight.index(pct) - 1.5) * 4.6
+            x += (eight.index(pct) - 1.5) * 4.9
         p.dot(x, y, 2.8, RED if t["class"] == "207" else BLUE)
-    p.text(294, 96, "4 pairs at step 8", 8.3, INK, True)
-    p.arrow(300, 91, 289, 84, GRAY)
+    p.text(314, 96, "4 pairs at step 8", 8.3, INK, True)
+    p.arrow(314, 92, 305, 84, GRAY)
     return p
 
 

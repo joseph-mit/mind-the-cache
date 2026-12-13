@@ -1,8 +1,4 @@
-"""Draw the README charts from the packaged measurements (needs the ``plots`` extra).
-
-Backgrounds are transparent and text is converted to outlines, so the charts look the
-same in every viewer.
-"""
+"""Draw the README charts from the packaged measurements (needs the ``plots`` extra)."""
 from __future__ import annotations
 
 import argparse
@@ -97,6 +93,8 @@ def readers_by_batch(path: Path, theme: str):
 
 
 def main(argv=None):
+    from mind_the_cache.results import payback
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("docs/figures"))
     opt = parser.parse_args(argv)
@@ -108,4 +106,5 @@ def main(argv=None):
     opt.out.mkdir(parents=True, exist_ok=True)
     request_times(opt.out / "request_times.svg", "light")
     readers_by_batch(opt.out / "readers_by_batch.svg", "light")
-    print(f"Wrote request_times.svg and readers_by_batch.svg to {opt.out}")
+    payback.draw(opt.out / "payback.svg")
+    print(f"Wrote request_times.svg, readers_by_batch.svg and payback.svg to {opt.out}")

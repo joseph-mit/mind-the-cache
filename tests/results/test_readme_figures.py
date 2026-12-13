@@ -1,0 +1,49 @@
+"""Keep the README animations aligned with the released schedule and timings."""
+
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from mind_the_cache.results import payback, studies
+
+FIGURES = Path(__file__).resolve().parents[2] / "docs" / "figures"
+SVG = "{http://www.w3.org/2000/svg}"
+
+
+def test_replay_estimates(tmp_path):
+    data = studies.execution()
+    step = data["modes"]["step_graph"]
+    assert step["timed_requests"] == 180
+    assert round(step["slowest_ms"], 2) == 58.83
+    counts = data["contrasts"]["ordinary_normal/step_graph"]["faster_with_setup"]
+    assert (counts["4"], counts["6"]) == (4, 6)
+    output = tmp_path / "payback.svg"
+    payback.draw(output)
+    assert output.read_bytes() == (FIGURES / output.name).read_bytes()
+
+
+def test_patch_reveals_follow_the_cache_writes():
+    schedule = studies.document("illustration")
+    hero = ET.parse(FIGURES / "hero.svg")
+    photos = hero.findall(f"{SVG}image")
+    assert len(photos) == 3
+    for photo in photos:
+        left, top = float(photo.get("x")), float(photo.get("y"))
+        width = float(photo.get("width"))
+        covers = []
+        writes = []
+        for rect in hero.findall(f"{SVG}rect"):
+            x, y = float(rect.get("x", "0")) - left, float(rect.get("y", "0")) - top
+            if not 0 <= x + float(rect.get("width", "0")) / 2 < width:
+                continue
+            animation = rect.find(f"{SVG}animate[@attributeName='opacity']")
+            if animation is None:
+                continue
+            start = float(animation.get("keyTimes").split(";")[1])
+            if y >= width:
+                writes.append(start)
+            elif y >= 0 and rect.get("fill") != "none":
+                index = 16 * round(16 * y / width) + round(16 * x / width)
+                covers.append((index, start))
+        assert len(writes) == len(schedule["group_sizes"])
+        starts = [t for t, size in zip(writes, schedule["group_sizes"]) for _ in range(size)]
+        assert sorted(covers) == sorted(zip(schedule["spatial_order"], starts))

@@ -64,17 +64,19 @@ def execution():
     for mode in MODES:
         runs = sorted([r for r in meta if r["mode"] == mode], key=lambda r: int(r["campaign"]))
         require(sorted(int(r["position"]) for r in runs) == list(range(6)), "Incomplete rotation")
-        campaign = []
+        requests = []
         for i, r in enumerate(runs):
             require(int(r["campaign"]) == i and int(r["warmups"]) == 5, "Process order or warm-up mismatch")
             rows = [t for t in times if t["mode"] == mode and int(t["campaign"]) == i]
             require(all(int(t["input"]) == int(t["block"]) % 2 for t in rows), "Input rotation mismatch")
-            campaign.append(np.median(paired(rows, "mode", [mode], "wall_ms", 30)))
-        medians[mode] = np.array(campaign)
+            requests.append(paired(rows, "mode", [mode], "wall_ms", 30)[0])
+        medians[mode] = np.median(requests, axis=1)
         setup[mode] = float(np.median([float(r["execution_setup_s"]) for r in runs]))
         setup_ms[mode] = np.array([float(r["execution_setup_s"]) * 1000 for r in runs])
         agreement = [float(r["reference_token_agreement"]) for r in runs]
         diagnostics[mode] = dict(
+            timed_requests=int(np.size(requests)),
+            slowest_ms=float(np.max(requests)),
             anchor_range=[min(agreement), max(agreement)],
             histories=sum(int(r["histories"]) for r in runs),
             strict_passes=sum(int(r["strict_passes"]) for r in runs),
@@ -221,8 +223,15 @@ def transfer():
         for i in (0, 24, 48):
             require(set(orders[i : i + 24]) == set(itertools.permutations(READERS)), "Missing reader permutation")
         contrast = q["selective_vs_full_fusion"]["selective_fused_vs_fused"]
+        # The original logger divided allocated bytes by 1024² before recording peak_mem_mb.
+        stream = q["stream_timing"]
+        peak = {reader: stream[reader]["peak_mem_mb"] for reader in READERS}
+        require(all(math.isfinite(v) and v > 0 for v in peak.values()), "Invalid peak allocation")
         result[batch] = dict(
             ms=dict(zip(READERS, np.median(times, axis=1).tolist())),
+            peak_mib=peak,
+            memory_reduction={reader: 1 - v / peak["released"] for reader, v in peak.items()},
+            sampler_images_per_second={reader: stream[reader]["imgs_per_sec"] for reader in READERS},
             fused_wins=int((times.argmin(axis=0) == READERS.index("fused")).sum()),
             selective_cache_max=q["replay"]["selective_fused"]["cache_max_err"],
             reported_delta=contrast["delta_fid"],
@@ -382,12 +391,18 @@ def report(data):
             f"| {label} | {row['speedup']:.2f}× [{lo:.2f}, {hi:.2f}] | {row['saving_ms']:.2f} [{a:.2f}, {b:.2f}] |"
         )
     leave = contrasts["ordinary_normal/step_graph"]["leave_one_out"]
+    step = data["execution"]["modes"]["step_graph"]
+    eager = contrasts["ordinary_normal/step_graph"]["faster_with_setup"]
     cost = contrasts["prepared/step_graph"]["faster_with_setup"]
     lines += [
         "",
-        f"Omitting one campaign at a time gives {min(leave):.2f}–{max(leave):.2f}× versus eager execution. "
-        f"Including setup, replay took less time than preparation alone in {cost['6']}/6 campaigns at six requests "
-        f"and {cost['8']}/6 at eight.",
+        f"The slowest of {step['timed_requests']} timed requests with step replay took "
+        f"{step['slowest_ms']:.2f} ms after warmup. The inputs alternated between two class and order pairs. "
+        f"Omitting one campaign at a time gives {min(leave):.2f}–{max(leave):.2f}× versus eager execution.",
+        "",
+        "To estimate total time, add setup to the median request time multiplied by the number of images. "
+        f"Replay beat eager execution in {eager['4']}/6 campaigns at four images and {eager['6']}/6 at six. "
+        f"It beat preparation alone in {cost['6']}/6 campaigns at six images and {cost['8']}/6 at eight.",
         "",
         "## Regrouping the same spatial order",
         "",
@@ -463,6 +478,23 @@ def report(data):
             + " | ".join(f"{q['ms'][m]:.2f}" for m in READERS)
             + f" | {q['fused_wins']} | {q['reported_delta']:+.4f} [{q['reported_ci'][0]:+.4f}, {q['reported_ci'][1]:+.4f}] |"
         )
+    lines += [
+        "",
+        "### Peak GPU memory during the RandAR quality runs",
+        "",
+        "Throughput covers sampling. Peak allocation includes decoding and feature extraction.",
+        "",
+        "| Batch | Reader | Sampling (images/s) | Peak (MiB) | Reduction vs. released |",
+        "| ---: | :--- | ---: | ---: | ---: |",
+    ]
+    for b, q in data["randar"].items():
+        for reader in READERS:
+            name = reader.replace("_", " ").capitalize()
+            change = "—" if reader == "released" else f"{q['memory_reduction'][reader]:.1%}"
+            lines.append(
+                f"| {b} | {name} | {q['sampler_images_per_second'][reader]:.2f} | "
+                f"{q['peak_mib'][reader]:,.0f} | {change} |"
+            )
     tune = data["a100"]
     lines += [
         "",

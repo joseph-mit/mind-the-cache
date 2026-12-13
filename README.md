@@ -5,9 +5,9 @@
 <p align="center">
   <a href="#results">Results</a>&emsp;·&emsp;
   <a href="#reproduce">Reproduce</a>&emsp;·&emsp;
-  <a href="docs/README.md">Guides</a>&emsp;·&emsp;
+  <a href="#collect-new-measurements">GPU runs</a>&emsp;·&emsp;
   <a href="docs/tutorial.md">Tutorial</a>&emsp;·&emsp;
-  <a href="docs/experiments.md">Experiments</a>&emsp;·&emsp;
+  <a href="docs/README.md">Guides</a>&emsp;·&emsp;
   <a href="docs/demo.md">Demo</a>&emsp;·&emsp;
   <a href="#citation">Citation</a>
 </p>
@@ -21,27 +21,51 @@
 </p>
 
 <p align="center">
-  To rebuild the figures and tables, run <code>./reproduce.sh</code>.
+  <a href="#reproduce"><code>./reproduce.sh</code></a> &nbsp; Rebuild the results on a CPU
+  &emsp;·&emsp;
+  <a href="#collect-new-measurements"><code>./reproduce.sh --gpu</code></a> &nbsp; Run the cache experiments on a GPU
+</p>
+
+## Results
+
+[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) draws distant patches of an
+image together. In the animation above, each red outline marks a patch about to be filled.
+The red segment underneath marks its place in the key–value (KV) cache, where the model stores
+information for later steps. Patches on opposite sides of the image can occupy adjacent slots.
+We know their addresses before we know what the patches will contain.
+
+We use that schedule twice. First we plan the cache writes. Then we record the GPU operations for
+each step and replay them with fresh inputs. On one NVIDIA H20, median time to a decoded 256 × 256
+image fell from **223.37 ms to 58.66 ms**, a **3.81× speedup** over eager PyTorch with the same
+weights, patch order and 20 sampling steps.
+
+<p align="center">
+  <img src="docs/figures/payback.svg" width="100%" alt="Recording and preparing the sampler takes 0.63 seconds. With one image per request, the estimated total time falls below eager PyTorch at image four. Eight images take 1.10 seconds with replay versus 1.79 seconds in eager mode.">
+</p>
+
+**When does replay pay off?** Preparing and recording the sampler took 0.63 seconds. At the measured rates,
+replay recovers that cost by the fourth image. By the sixth, the estimated total favored replay
+in all six runs. [Inspect the timings](#where-the-rest-of-the-time-goes) · [Rebuild the chart](src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
+
+**How much does the cache itself save?** In a separate experiment, we compared our revised cache
+with [released LPD](https://github.com/mit-han-lab/lpd). All three versions below ran without graph replay.
+
+<p align="center">
+  <img src="docs/figures/tile-speed.svg" width="100%" alt="The revised cache cut median time per decoded image by 33.1% on H20. Released LPD-L took 242.49 ms. Reusing buffers with indexed writes took 194.31 ms. Range writes took 162.27 ms. The last two results isolate the 16.5% saving from addressing.">
+</p>
+
+<p align="center"><a href="#from-a-patch-to-a-cache-slot">Compare the writers&nbsp;›</a>&emsp;&emsp;<a href="docs/tutorial.md">Reproduce one result&nbsp;›</a></p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-step.svg" width="100%" alt="In released LPD, saving keys and values cost more than attention. On H20 the four operations took 19.67 ms for projection, 29.21 ms for writing the cache, 25.02 ms for attention and 3.69 ms for output projection, summed over the 24 layers and 20 steps of one image.">
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-speed.svg" width="100%" alt="The revised LPD-L cache reduced generation time by 33% and matched the original Fréchet Inception Distance (FID). Released LPD 242.49 ms, index-list writes 194.31 ms, range writes 162.27 ms.">
-</p>
-
-<p align="center"><a href="#results">Results&nbsp;›</a>&emsp;&emsp;<a href="#reproduce">Reproduce&nbsp;›</a></p>
-
-<br>
-
-<p align="center">
-  <img src="docs/figures/tile-step.svg" width="100%" alt="Inside one step. Saving keys and values cost more than attention itself. Each layer saves the keys and values of every sampled token so later steps can reuse them. This store is the key–value (KV) cache. In released LPD, GPU time per image summed over 24 layers and 20 steps was 19.67 ms for computing queries, keys and values, 29.21 ms for writing the KV cache, 25.02 ms for attention and 3.69 ms for projecting the output. Each layer turns its inputs into queries, keys and values. Attention uses the saved keys and values to predict tokens for the new positions. The new tokens feed the next step, 20 steps in all.">
-</p>
-
-<br>
-
-<p align="center">
-  <img src="docs/figures/tile-layer.svg" width="100%" alt="Where keys and values go inside a layer. Sampled tokens from the last step and the positions to fill in this step go into the layer, which computes a query, key and value for each. The sampled tokens' keys and values are written to the KV cache after those saved from earlier steps. The temporary keys and values for positions to fill are discarded after the step. Attention gives outputs for the sampled tokens and for the positions to fill. Only the positions read the keys used once. After the last of the 24 layers, tokens are picked for the positions, and they become sampled tokens for the next step.">
+  <img src="docs/figures/tile-layer.svg" width="100%" alt="Each of 24 layers projects tokens and position markers into queries, keys and values. Tokens keep their cache slots. Only the position markers can use the temporary keys and values. Their outputs predict the next group of tokens.">
 </p>
 
 <p align="center"><a href="docs/masks-and-fusion.md">Masks and fusion&nbsp;›</a></p>
@@ -49,7 +73,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts, so before each step we know which cache rows it will fill. Rows 0 to 7 are already in the cache; a step adds rows 8 and 9, which are kept, and query rows 10 and 11, which are dropped after the step. With an index list, each row carries its own destination and the GPU runs a scatter. The GPU can instead copy two slices, [8, 10) and [10, 12).">
+  <img src="docs/figures/tile-cache.svg" width="100%" alt="LPD fixes the order in advance. Rows 0 through 7 are in the cache. Rows 8 and 9 hold new tokens and rows 10 and 11 hold temporary markers. Instead of four indices, the writer specifies two consecutive slices.">
 </p>
 
 <p align="center"><a href="docs/cache-example.md">Follow a cache write&nbsp;›</a></p>
@@ -57,7 +81,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-search.svg" width="100%" alt="GPT-6.1 Sol edited three functions in the sampler. Our best hand-tuned version takes 158.98 ms. The model's best program takes 143.83 ms, 9.5 percent less. The edits include one combined write and a Python integer for the group size.">
+  <img src="docs/figures/tile-search.svg" width="100%" alt="A search over three functions cut the median from 158.98 to 143.83 ms relative to eight handwritten choices. The example combines adjacent writes and avoids reading group sizes back from the GPU. On new inputs the programs saved 8.0% at 20 steps and 10.1% at 32.">
 </p>
 
 <p align="center"><a href="docs/search.md">Program search&nbsp;›</a></p>
@@ -65,32 +89,10 @@
 <br>
 
 <p align="center">
-  <img src="docs/figures/tile-quality.svg" width="100%" alt="Image quality. Range writes matched released LPD on all token scores and every cache row checked in the 20- and 32-step replays. In a separate test, all 2,048 Inception features matched for each of 50,000 image pairs. Both FID scores were 2.3664.">
+  <img src="docs/figures/tile-quality.svg" width="100%" alt="Changing the cache writes left every checked score and cache entry unchanged. In a separate test, all 50,000 image pairs matched on the 2,048 Inception-v3 features. Both Fréchet Inception Distance estimates were 2.3664.">
 </p>
 
 <p align="center"><a href="docs/protocols.md">Experiment protocols&nbsp;›</a></p>
-
-<br>
-
-## Results
-
-**One image in 59 ms.** On an NVIDIA H20, we cut the median time to a decoded image from
-**223.37 ms to 58.66 ms**, a **3.81× speedup** over eager PyTorch. The model weights, patch
-order and number of sampling steps stay the same. The 33% saving above measures the cache
-redesign alone. The 3.81× result includes preparing and replaying the sampler in a separate experiment.
-
-[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) predicts distant patches
-together. They can lie on opposite sides of the image and still occupy consecutive slots in the
-model’s cache. The prediction schedule tells us where every group will go before the first
-patch is drawn. We use it to plan the writes and record the GPU operations for reuse.
-
-| If you want to… | Start with… |
-| :--- | :--- |
-| Rebuild the results on a laptop | [One command](#reproduce) or the [notebook](notebooks/reproduce.ipynb) |
-| Understand the 3.81× speedup | [One cache write](#from-a-patch-to-a-cache-slot) and [a GPU trace](#where-the-rest-of-the-time-goes) |
-| See why a change in grouping affects image quality | [The same patch under two schedules](#which-patches-get-to-see-each-other) |
-| Choose an attention kernel for a workload | [Paired timings and transfer across GPUs](#when-does-a-specialized-kernel-help) |
-| Time a model on your own GPU | [Experiment commands](#collect-new-measurements) |
 
 ## Reproduce
 
@@ -100,14 +102,30 @@ cd mind-the-cache
 ./reproduce.sh
 ```
 
-With Bash and Python 3.10 or later, this creates a virtual environment, checks the packaged measurements,
-recomputes the timing comparisons and redraws **all twelve main figures** in PDF and SVG. The first run downloads the Python dependencies.
-The analysis runs on a CPU without model weights.
+With Bash and Python 3.10 or later, the script creates a virtual environment, installs dependencies,
+checks the saved measurements and recomputes the timing comparisons. A CPU is enough.
+The first run needs internet access. Model weights are only needed for [new GPU runs](#collect-new-measurements).
 
-Open `results.md` inside the new `reproduction/` subdirectory for the tables. The same directory contains
-machine-readable results and a `figures/` folder. The [tutorial](docs/tutorial.md) walks through the first
-comparison. You can also [run the notebook](notebooks/reproduce.ipynb) or download the output of
-[GitHub Actions](https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml).
+Each run creates a folder under `reproduction/`. Start with **`results.md`**.
+
+| Output | What to check |
+| :--- | :--- |
+| `results.md` | Timing tables, uncertainty intervals and image-quality comparisons |
+| `figures/` | [All 12 main figures](docs/reproduce.md#rebuild-individual-outputs) in PDF and SVG, plus three summary charts |
+| `results.json` and `studies.json` | Machine-readable results, including the six process medians behind each replay estimate |
+| `verify.txt` | Integrity checks for the measurements and selected programs |
+
+The [tutorial](docs/tutorial.md) reconstructs the 16.5% saving from one change to the cache writer.
+The [notebook](notebooks/reproduce.ipynb) runs the analysis and displays the figures. To inspect a
+completed run, open [Reproduce results](https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml)
+and download the `reproduced-results` artifact.
+
+| Question | Evidence |
+| :--- | :--- |
+| How can an image take 59 ms? | [One cache write](#from-a-patch-to-a-cache-slot) and [a GPU trace](#where-the-rest-of-the-time-goes) |
+| Can two schedules do the same amount of work and draw different images? | [The same patch under two schedules](#which-patches-get-to-see-each-other) |
+| When does fusion save time or memory? | [Paired trials](#when-does-a-specialized-kernel-help) and [transfer across GPUs and models](#does-the-choice-transfer) |
+| Which edits still help on new inputs? | [Whole-program search](#what-does-program-search-find) |
 
 ## From a patch to a cache slot
 
@@ -122,25 +140,28 @@ about that token in the marker's old slot.
 
 In a profile of the [released generator](https://github.com/mit-han-lab/lpd), updating the
 cache took **29.21 ms** per image on H20. Attention itself took **25.02 ms**.
-The [worked example](docs/cache-example.md) explains the first improvement. Given the
-destinations `8, 9, 10, 11`, the GPU can copy one slice, `8:12`.
+The [worked example](docs/cache-example.md) shows why the index list `8, 9, 10, 11`
+can become two slices. The first, `8:10`, holds sampled tokens. The second, `10:12`,
+holds temporary markers. The [search](#what-does-program-search-find) later combined the two into `8:12`.
 
 | What changed? | Before | After | Reduction in time per image |
 | :--- | ---: | ---: | ---: |
-| Released LPD → reusable buffers, prepared masks and range writes | 242.49 ms | 162.27 ms | **33.1%** |
-| Only the addresses changed, from a list to a range | 194.31 ms | 162.27 ms | **16.5%** |
-| Released LPD → reusable cache at 32 steps | 372.13 ms | 247.97 ms | **33.4%** |
+| Revise buffers, masks, attention and cache writes | 242.49 ms | 162.27 ms | **33.1%** |
+| Specify the same destinations with ranges | 194.31 ms | 162.27 ms | **16.5%** |
+| Repeat the full comparison at 32 steps | 372.13 ms | 247.97 ms | **33.4%** |
 
 The first two comparisons share seven timing rounds on one H20. Range writes took less time than
 indexed writes in every round. The paired 95% interval for that reduction was **10.7–21.4%**.
-In a separate test at batch 16, all 50,000 pairs of generated images matched on every one of
-the 2,048 features measured by an image classifier. [Quality checks →](docs/protocols.md#quality)
+In the quality test we used a combined range write and batches of 16. An Inception-v3 classifier
+describes each image with 2,048 numbers. All 2,048 matched in every one of the 50,000 image pairs
+generated with the original and revised writes. [Quality checks →](docs/protocols.md#quality)
 
 ## Where the rest of the time goes
 
-The processor that issues work can leave the GPU waiting between operations. We record each step
-as a CUDA Graph, a sequence of GPU operations that can run again with new inputs. The same decoder
-turns the final tokens into pixels inside every timed request.
+In eager execution the CPU sends work to the GPU one operation at a time. The gaps add up.
+We prepare buffers, masks and offsets once, then record each step as a CUDA Graph. Replaying a
+graph lets the GPU run the whole sequence with new inputs. Every timed request includes the
+decoder that turns the tokens into pixels.
 
 <p align="center">
   <img src="docs/figures/replay.svg" width="100%" alt="The prepared sampler ran 13,230 kernels, with 7,615 gaps longer than ten microseconds. Replaying each step ran 13,270 kernels with just three such gaps. Separate unprofiled timings show all six execution modes and all process medians.">
@@ -151,10 +172,14 @@ turns the final tokens into pixels inside every timed request.
 | Eager PyTorch → prepared sampler with step replay | **3.81×** | 3.73–3.99× |
 | Prepared sampler → replay of the same computation | **2.58×** | 2.55–2.69× |
 
-We ran six fresh processes per mode. Each timed 30 requests after warmup. The faster eager control
-kept low-precision weights cached. Replaying the steps recovered its setup cost in an estimated
-four requests against that control and six against preparation alone. These comparisons have
-their own baselines and measure overlapping changes. [Inspect the replay experiment →](docs/experiments.md#sampler-replay)
+The prepared sampler ran **13,230 kernels** per profiled request. Step replay ran **13,270**.
+The difference was in the gaps between them. Gaps longer than ten microseconds fell from
+**7,615 to three**.
+
+We timed requests separately with profiling off. Each mode ran in six fresh processes, each
+alternating two class and patch-order pairs for 30 requests after warmup. The slowest of the
+180 timed requests with step replay took **58.83 ms**. The eager comparison uses cached weights.
+[Inspect the replay experiment →](docs/experiments.md#sampler-replay)
 
 ## Which patches get to see each other?
 
@@ -179,31 +204,35 @@ was +0.54 ms [−0.51, 1.15]. [Derivation and measurements →](docs/experiments
 ## When does a specialized kernel help?
 
 Our fused attention kernel computes the temporary keys and values as it needs them. On H20, one
-image took a median of **189.56 ms** with fusion and **199.10 ms** with PyTorch. The interval for
-the difference includes a tie. At every tested batch size from 16 to 64, PyTorch took less time per
-image in all seven rounds.
+image took a median of **189.56 ms** with fusion and **199.10 ms** with PyTorch. Fusion saved time
+in six of seven paired rounds. The 95% interval for the change ranged from 8.5% less time to
+1.4% more. At batches of 16 to 64, PyTorch was fastest in **all 42 rounds**.
 
-A storyboard artist can compare many compositions at once. An interactive editor needs one
-preview before the next edit. The choice matters even with the same model and GPU. PyTorch
-returns a batch of 32 images in **445 ms** and a batch of 64 in **790 ms**. Throughput
-rises from **71.8 to 81.0 images per second**.
+A larger batch finishes more images per second but makes the caller wait longer. With PyTorch,
+doubling the batch from 32 to 64 raised throughput from **71.8 to 81.0 images per second**.
+The wait for the batch grew from **445 to 790 ms**.
 
 ![At batch one, six of seven paired rounds favor fusion. At batches from 16 to 64, PyTorch leads in throughput.](docs/figures/reader_batch.svg)
 
 ### Does the choice transfer?
 
-A second generator, [RandAR](https://arxiv.org/abs/2412.01827), retains some of those keys for later
-steps. At batch 24 on H20, full fusion cut time per image from **72.22 to 49.81 ms** relative to
-released RandAR. The [kernel guide](docs/masks-and-fusion.md) explains the operations and the
-[transfer experiments](docs/experiments.md#other-models) test when the choice changes.
+For 24 LPD images, fusing the projection with attention took **7.2% longer** than reading
+temporary keys directly on H20. The same change saved **18.0%** on A100 PCIe.
+A second generator, [RandAR](https://arxiv.org/abs/2412.01827), retains some position keys for
+later steps. Fusion beat direct reading in all four RandAR comparisons below.
 
 <p align="center">
   <img src="docs/figures/reader_transfer.svg" width="58%" alt="Time per image with fusion relative to direct reading. The LPD batch of 24 takes 7.2% longer on H20 and 18% less time on A100 PCIe. RandAR takes less time with fusion in every comparison.">
 </p>
 
-On A100, the time required to choose among four readers was **519.91 seconds**. How long
-until that investment pays for itself? In the A100 experiment,
-each request returns one batch. Sizes 1, 16, 24 and 64 occur equally often.
+**Memory and speed on RandAR.** At batch 24 on H20, full fusion cut time per decoded image
+from **72.22 to 49.81 ms** relative to released RandAR. During the separate quality runs,
+all three custom readers reduced peak GPU memory by **24.1%** at batch 24 (9,714 to 7,374 MiB)
+and **22.7%** at batch 16 (6,868 to 5,309 MiB). [Measurement details →](docs/experiments.md#other-models)
+
+**Choosing a reader for LPD.** Testing four readers on A100 took **519.91 seconds**.
+How many requests recover that cost? Here each request returns one batch. Sizes 1, 16, 24
+and 64 occur equally often.
 
 | Starting policy | Time saved per request | Approximate requests to break even |
 | :--- | ---: | ---: |
@@ -220,12 +249,23 @@ in every run. Each program combined adjacent writes and kept group sizes on the 
 inputs these programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
 the best of eight handwritten choices.
 
+In a second search starting from an optimized sampler, GPT-6.1 Sol led during selection.
+On fresh inputs conventional tuning led at **142.97 ms**, followed by Sol at 143.70 ms
+and GPT-6 Astra at 144.52 ms. The three medians span just **1.55 ms**.
+
 [Compare the search strategies](docs/search.md) · [Inspect the selected programs](src/mind_the_cache/search/winners.py)
 
 ## Collect new measurements
 
-Select one or more experiments on a CUDA GPU with bfloat16 support. Use one visible device.
-The script downloads and verifies the LPD-L weights, tokenizer and position orders.
+Use Linux and one visible NVIDIA GPU with CUDA and bfloat16 support. The script downloads and
+verifies the LPD-L weights, tokenizer and position orders. To run the main timing experiments
+together, use one command.
+
+```bash
+./reproduce.sh --gpu --graphs --readers --regroup --steps
+```
+
+For a single experiment, choose the corresponding option.
 
 ```bash
 ./reproduce.sh --gpu         # cache writes at 20 and 32 steps, then the selected programs
@@ -262,11 +302,11 @@ the model or prediction schedule.
 
 <p><sub>¹ Cache timings cover sampling through image decoding on one NVIDIA H20 at batch one, with 20 steps, bfloat16 arithmetic and guidance 4.8. Each median covers seven shuffled rounds after two warmups.</sub></p>
 
-<p><sub>² The PyTorch profile of released LPD sums GPU time for each operation across all 24 layers and 20 steps of one image.</sub></p>
+<p><sub>² The PyTorch profile averages two single-image requests. Each time sums the operation across 24 layers and 20 steps.</sub></p>
 
-<p><sub>³ Search times are medians of three runs with a budget of 180 GPU seconds each. GPT-6.1 Sol proposed edits. We evaluated the selected programs on batches of four new inputs.</sub></p>
+<p><sub>³ The two single-image timings are medians of three searches with a budget of 180 GPU seconds each. GPT-6.1 Sol proposed edits. We evaluated the selected programs on batches of four new inputs.</sub></p>
 
-<p><sub>⁴ We checked token scores and selected cache rows at every step in one 20-step replay and two 32-step replays. The separate image-quality test used 50,000 pairs at batch 16 and the ImageNet 256 reference statistics.</sub></p>
+<p><sub>⁴ We checked token scores and selected cache rows at every step in one 20-step replay and two 32-step replays. The image-quality test compared indexed writes with a combined range write on 50,000 pairs at batch 16, using ImageNet 256 reference statistics.</sub></p>
 
 ## License
 

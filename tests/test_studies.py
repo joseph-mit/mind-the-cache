@@ -76,6 +76,16 @@ def test_transfer_and_search(results):
     json.dumps(results, allow_nan=False)
 
 
+def test_randar_memory_uses_the_quality_run(results):
+    for size, released, alternative, reduction in [("16", 6868, 5309, 22.7), ("24", 9714, 7374, 24.1)]:
+        group = results["randar"][size]
+        assert round(group["peak_mib"]["released"]) == released
+        for reader in ("direct", "fused", "selective_fused"):
+            assert round(group["peak_mib"][reader]) == alternative
+            assert round(100 * group["memory_reduction"][reader], 1) == reduction
+    assert "| 24 | Fused | 23.21 | 7,374 | 24.1% |" in studies.report(results)
+
+
 def test_rotations_match_records():
     plan = launch.execution_plan()
     for campaign, order in enumerate(plan["campaign_orders"]):

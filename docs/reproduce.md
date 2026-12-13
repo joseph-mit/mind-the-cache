@@ -26,7 +26,7 @@ uses records from the same experiment on both sides.
 | Section 9 | `search_runs.csv`, `search_heldout.csv`, `h20_search_frontier.csv`, `refinement.csv` | Check the selected programs, compare held-out medians and truncate each search at the enumeration deadline. Follow-up medians are reported separately |
 | Section 10 | `reader_transfer_batch16.csv`, `reader_transfer_batch24.csv`, `scaling.csv` | Compare the two custom readers across devices and tabulate native model timings |
 | Section 10, Appendix F.1.1 | `a100_reader_selection.csv`, `a100_tuning.json` | Average four per-request savings, compare with the reported PyTorch contrast and divide tuning time by each saving |
-| Section 10, Appendix F | `randar.csv`, `randar_quality.json`, `randar_saved_key.csv` | Recompute latencies from 72 rounds per batch, read paired quality summaries and measure the effect of restoring earlier keys |
+| Section 10, Appendix F | `randar.csv`, `randar_quality.json`, `randar_saved_key.csv` | Recompute latencies from 72 rounds per batch, read quality and memory summaries and measure the effect of restoring earlier keys |
 
 The remaining CSVs preserve narrower measurements, including layer counters, layout
 probes, fresh runs, the effect of individual program edits and the L40S decoding clock.
@@ -72,7 +72,7 @@ Open a figure by selecting its filename below. The PDF and SVG versions share a 
 | [`regroup`](figures/regroup.svg) | 6 · Change in context | Prefix lengths of both partitions |
 | [`step_budget`](figures/step_budget.svg) | 7 · Steps, latency and FID | Timing rounds and saved estimates |
 | [`reader_batch`](figures/reader_batch.svg) | 8 · Reader performance by batch | 49 timing rounds, shared batch sizes and per-image medians |
-| [`figure6_golden_retriever`](figures/figure6_golden_retriever.svg) | 9 · When token sequences diverge | Three of the four saved outputs and nine comparisons over three inputs |
+| [`figure6_golden_retriever`](figures/figure6_golden_retriever.svg) | 9 · When token sequences diverge | All four saved outputs and nine comparisons over three inputs |
 | [`randar_saved_key`](figures/randar_saved_key.svg) | 10 · Full and selective fusion | H20 prediction errors and 72 timing rounds per batch |
 | [`program_edits`](figures/program_edits.svg) | 11 · Time saved by each edit | H20 search events, H20 ranges and L40S ablations of the same programs |
 | [`reader_transfer`](figures/reader_transfer.svg) | 12 · Changing the GPU or model | Per-reader timings from H20 and two A100 variants |
@@ -82,6 +82,8 @@ illustrate the prediction order. The dog images are actual generations. The maps
 Figure 9 preserve the recorded spatial disagreements. Rebuilding that figure uses the
 saved maps and images. The [source records](../src/mind_the_cache/results/studies/) include the step of first divergence and final token agreement for three inputs.
 
-The wrapper also draws `request_times.svg` and `readers_by_batch.svg`.
+The wrapper also draws `request_times.svg`, `readers_by_batch.svg` and [`payback.svg`](figures/payback.svg).
+The [setup calculation](../src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
+uses the six campaign medians and shows how many runs favor replay after setup.
 
 [Integrity checks](../src/mind_the_cache/results/integrity.py) · [Study analysis](../src/mind_the_cache/results/studies.py) · [Figure source](../src/mind_the_cache/results/figures.py) · [Tests](../tests/test_studies.py)

@@ -8,6 +8,27 @@ step counts, model transfer and the additional controls. Each set has its own ch
 
 ![Seven paired differences for single images and throughput versus time to a complete batch](../../../docs/figures/reader_batch.svg)
 
+## When does replay pay for itself?
+
+![The estimated total with replay crosses below eager PyTorch at the fourth image.](../../../docs/figures/payback.svg)
+
+Recording the sampler takes time once. A request pays the cost of running it each time.
+For a sequence of single-image requests, estimate total time as setup plus the number of
+requests times the median time per image. The inputs to the chart are the per-process setup
+times in [execution.csv](studies/execution.csv) and the warm timings in [requests.csv](studies/requests.csv).
+
+| Single-image requests | Eager PyTorch | Step replay | Runs favoring replay, including setup |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.22 s | 0.69 s | 0 of 6 |
+| 4 | 0.89 s | 0.86 s | 4 of 6 |
+| 6 | 1.34 s | 0.98 s | 6 of 6 |
+| 8 | 1.79 s | 1.10 s | 6 of 6 |
+
+The middle columns use median setup and latency across six campaigns. The final column
+repeats the calculation within each campaign, so each process pays its own setup cost.
+Each process timed 30 requests after five warmups, alternating two inputs. Run
+`mind-the-cache plots --out runs/charts` to rebuild the chart from the records.
+
 ## From timing rounds to Figure 8
 
 Each row of [reader_sweep.csv](data/reader_sweep.csv) records one reader in one timing round.
@@ -70,7 +91,7 @@ print(tuning_cost()["approximate_requests"])
 | [analysis.py](analysis.py) | Form matched timing comparisons and exact small-sample bootstrap intervals |
 | [studies.py](studies.py) | Verify study records, merge overlapping GPU events and compute schedule, transfer and search results |
 | [figures.py](figures.py) | Draw the twelve main figures from their records |
-| [plots.py](plots.py) | Draw the two summary charts |
+| [plots.py](plots.py) · [payback.py](payback.py) | Draw the three summary charts, including the animated setup comparison |
 
 The quality comparisons use saved summaries or paired resampling draws, as documented in
 the [record index](../../../docs/reproduce.md). The follow-up search medians come from

@@ -17,6 +17,16 @@ into pixels unless a table explicitly measures one layer or one operation.
 | Which edits transfer to new inputs? | Section 9, Appendix G | [Run selected programs](search.md#run-them) |
 | Does a kernel transfer to another generator? | Section 10, Appendix F | [Native LPD and RandAR](#other-models) |
 
+Run the five main timing experiments with one command on a suitable GPU.
+
+```bash
+./reproduce.sh --gpu --graphs --readers --regroup --steps
+```
+
+The script sets up one environment, verifies the assets and writes the new measurements
+to separate subdirectories of `runs/` inside the output folder. The individual options above
+run the studies separately. Profiling and full image-quality tests have their own switches.
+
 ## Before starting
 
 To analyze the recorded measurements, run `./reproduce.sh`. It writes `results.md`, `results.json`,
@@ -70,6 +80,10 @@ the buffers once, and record the sequence of GPU operations in CUDA Graphs. Each
 provides its own class, spatial order and random draws.
 
 ![Profiled GPU activity and process medians from separate unprofiled runs](figures/replay.svg)
+
+The [break-even chart](figures/payback.svg) estimates total time from setup and the median
+latency after warmup. At four images, step replay took less estimated time than eager PyTorch
+in four of six campaigns. At six images it did so in all six.
 
 For a short check with six processes, run the following after preparation.
 
@@ -222,5 +236,19 @@ images per implementation. To check the integration first, add `--pilot` and use
 output directory. For the other reported batch, specify `--batch 16`. The published H20
 timings use 72 rounds per batch. Each of the 24 possible reader orders occurs three times.
 The A100 diagnostic used a different guidance endpoint and is reported separately in Appendix F.
+
+**GPU memory.** In the [quality records](../src/mind_the_cache/results/studies/randar_quality.json),
+`stream_timing` reports the peak allocation during sampling, decoding and feature extraction.
+The logger divides the byte count by 1,048,576, so the unit is MiB. The throughput field times
+sampling alone. The separate [72-round timing records](../src/mind_the_cache/results/studies/randar.csv)
+include both sampler and decoded times.
+
+| Images per batch | Released RandAR | Direct | Full fusion | Selective fusion | Peak reduction |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 6,868 MiB | 5,309 MiB | 5,309 MiB | 5,309 MiB | 22.7% |
+| 24 | 9,714 MiB | 7,374 MiB | 7,374 MiB | 7,374 MiB | 24.1% |
+
+The three custom readers reached the same peak at each size. Their speeds differed.
+At batch 24, full fusion took 49.81 ms per decoded image and selective fusion took 84.56 ms.
 
 [Data and checksums](reproduce.md) · [Technical protocols](protocols.md) · [Project home](../README.md)

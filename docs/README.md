@@ -8,6 +8,13 @@ and why moving a group boundary changes the image.
 
 ![The same prediction in two schedules. Blue outlines mark the 17 extra patches available when larger groups come first.](figures/regroup.svg)
 
+## How soon does replay save time?
+
+![The first image bears the cost of recording the sampler. Replay recovers that cost at the fourth image in the estimate using median timings.](figures/payback.svg)
+
+For one image, eager PyTorch avoids a setup cost. For eight successive images, the estimate
+including setup falls from 1.79 to 1.10 seconds with replay. [Trace the calculation](../src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself).
+
 ## Where to begin
 
 | Goal | Start here | What you will learn |

@@ -44,7 +44,7 @@ on each run, or omit `--out` for a timestamped directory.
 | `results.md` | All tables from this run, including replay, regrouping and transfer |
 | `results.txt` and `results.json` | Cache, reader and search comparisons |
 | `studies.md` and `studies.json` | Additional studies, uncertainty estimates and numerical checks |
-| `figures/` | All twelve main figures in PDF and SVG, plus two summary charts |
+| `figures/` | All twelve main figures in PDF and SVG, plus three summary charts |
 
 ![The 18 highlighted tiger patches occupy a single range. The dark blue bar is shortest in every matched round.](figures/cache_write.svg)
 

@@ -110,9 +110,10 @@ The test compares those vectors pair by pair. Fréchet Inception Distance (FID) 
 the mean and covariance of all the vectors with those of real images. Matching every
 vector is a stronger check than obtaining the same FID.
 
-![The three displayed images share an input. The maps show the output tokens that differ from the PyTorch reference.](figures/figure6_golden_retriever.svg)
+![The four images share an input. Relative to PyTorch, the fixed, autotuned and two-kernel splits differ at 29, 9 and 71 of 256 token positions.](figures/figure6_golden_retriever.svg)
 
-Each point on the right compares a split kernel with PyTorch on one of three L40S inputs. The red points use the dog input. A small rounding difference
+Each point on the right compares a split kernel with PyTorch on one of three L40S inputs.
+The three red points correspond to the dog images on the left. A small rounding difference
 can alter a sampled token. Every subsequent prediction can then receive a different input.
 A fixed-token replay isolates arithmetic error. Free sampling measures how those errors
 affect an image. The H20 cache comparison above uses a separate matched image sample.
@@ -127,7 +128,8 @@ affect an image. The H20 cache comparison above uses a separate matched image sa
 
 ## Published numbers
 
-All on one H20 with BF16 autocast. A reduction is 100 times (baseline minus candidate)
+Timing comparisons use one H20 with BF16 autocast unless another device is named.
+A reduction is 100 times (baseline minus candidate)
 divided by baseline, from unrounded values.
 
 | Result | Value | Denominator | Data |
