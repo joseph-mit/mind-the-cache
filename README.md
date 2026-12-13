@@ -3,12 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="#results">Results</a>&emsp;·&emsp;
-  <a href="#reproduce">Reproduce</a>&emsp;·&emsp;
-  <a href="#collect-new-measurements">GPU runs</a>&emsp;·&emsp;
-  <a href="docs/tutorial.md">Tutorial</a>&emsp;·&emsp;
-  <a href="docs/README.md">Guides</a>&emsp;·&emsp;
-  <a href="docs/demo.md">Demo</a>&emsp;·&emsp;
+  <a href="#results">Results</a> &nbsp;·&nbsp;
+  <a href="docs/demo.md">Demo</a> &nbsp;·&nbsp;
+  <a href="docs/tutorial.md">Tutorial</a> &nbsp;·&nbsp;
+  <a href="docs/README.md">Guides</a> &nbsp;·&nbsp;
+  <a href="#explore-the-implementation">Code</a> &nbsp;·&nbsp;
   <a href="#citation">Citation</a>
 </p>
 
@@ -27,37 +26,33 @@
 
 ## Results
 
-An autoregressive image generator draws a few patches at a time. Each prediction depends on
-what the model has drawn so far. **Where the next patches go is already known.** Planning
-those writes in advance and replaying the GPU work for each step cut the time to generate
-a 256 × 256 image from **223.37 ms to 58.66 ms** on one NVIDIA H20.
-
-For a preview that refreshes ten times a second, the entire frame has to fit in 100 ms.
-At the measured median, generation leaves **41 ms** for the rest of the application.
-
-The red outlines above mark patches the model draws together.
-[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) groups distant
-patches so that each can use its neighbors from earlier steps. The red strip under each image
-shows where the model stores information for later use in its key–value (KV) cache.
-Patches on opposite sides of the image occupy adjacent slots in memory.
-
-With preparation and step replay, the sampler runs **3.81× as fast** as eager PyTorch
-after warmup. Both use standard PyTorch attention, the same weights and the same 20 prediction
-steps. We time the full request through conversion of the sampled tokens to pixels.
-
-[How replay works](#where-the-rest-of-the-time-goes) &nbsp;·&nbsp; [Why one row matters](#why-one-row-matters) &nbsp;·&nbsp; [Which edits pass](#what-does-feedback-change)
+Planning cache writes in advance and replaying each step on the GPU made image generation
+**3.81× as fast** as eager PyTorch on one NVIDIA H20.
 
 <p align="center">
   <img src="docs/figures/payback.svg" width="100%" alt="Recording and preparing the sampler takes 0.63 seconds. With one image per request, the estimated total time falls below eager PyTorch at image four. Eight images take 1.10 seconds with replay versus 1.79 seconds in eager mode.">
 </p>
 
-**When does replay pay off?** Preparing and recording the sampler took 0.63 seconds. At the measured rates,
-replay recovers that cost against eager PyTorch by the fourth image. By the sixth, the estimated
-total favored replay over eager execution in all six runs.
-[Compare all three options](#how-many-images-will-you-request) · [Rebuild the chart](src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
+**What fits in 100 ms?** A preview that refreshes ten times a second has 100 ms per frame.
+After warmup, the median time to generate a 256 × 256 image fell from **223.37 ms to 58.66 ms**,
+leaving 41 ms for the rest of the application. Both samplers use the same weights, standard
+PyTorch attention and 20 prediction steps. The timer runs until the pixels are ready.
 
-**How much does the cache itself save?** In a separate experiment, we compared our revised cache
-with [released LPD](https://github.com/mit-han-lab/lpd). All three versions below ran without graph replay.
+**When does replay pay off?** Preparing the sampler and recording its GPU operations took
+0.63 seconds. At the measured rates, replay recovers that cost by the fourth image.
+By the sixth, the estimated total favored replay over eager execution in all six runs.
+
+[How replay works](#where-the-rest-of-the-time-goes) · [Compare setup costs](#how-many-images-will-you-request) · [Rebuild the chart](src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
+
+**How much does the cache itself save?** An autoregressive generator draws a few patches
+at a time, using earlier predictions as context. [Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957)
+(LPD) decides where to draw before it knows what each patch will contain. In the opening
+animation, red outlines mark the patches drawn together. The strip below each photograph
+shows their locations in the key–value (KV) cache. Distant patches occupy adjacent slots.
+
+We use that order to write a whole group at once. To isolate the saving, we timed
+[released LPD](https://github.com/mit-han-lab/lpd) and two revised cache writers with
+replay switched off.
 
 <p align="center">
   <img src="docs/figures/tile-speed.svg" width="100%" alt="The revised cache cut median time per decoded image by 33.1% on H20. Released LPD-L took 242.49 ms. Reusing buffers with indexed writes took 194.31 ms. Range writes took 162.27 ms. The last two results isolate the 16.5% saving from addressing.">
@@ -77,7 +72,7 @@ with [released LPD](https://github.com/mit-han-lab/lpd). All three versions belo
   <img src="docs/figures/tile-layer.svg" width="100%" alt="Each of 24 layers projects tokens and position markers into queries, keys and values. Tokens keep their cache slots. Only the position markers can use the temporary keys and values. Their outputs predict the next group of tokens.">
 </p>
 
-<p align="center"><a href="docs/masks-and-fusion.md">Masks and fusion&nbsp;›</a></p>
+<p align="center"><a href="docs/masks-and-fusion.md">Masks and fusion&nbsp;›</a>&emsp;&emsp;<a href="#why-one-row-matters">Why one row matters&nbsp;›</a></p>
 
 <br>
 
@@ -93,7 +88,7 @@ with [released LPD](https://github.com/mit-han-lab/lpd). All three versions belo
   <img src="docs/figures/tile-search.svg" width="100%" alt="A search over three functions cut the median from 158.98 to 143.83 ms relative to eight handwritten choices. The example combines adjacent writes and avoids reading group sizes back from the GPU. On new inputs the programs saved 8.0% at 20 steps and 10.1% at 32.">
 </p>
 
-<p align="center"><a href="docs/search.md">Program search&nbsp;›</a></p>
+<p align="center"><a href="docs/search.md">Program search&nbsp;›</a>&emsp;&emsp;<a href="#what-does-feedback-change">Which edits pass&nbsp;›</a></p>
 
 <br>
 
