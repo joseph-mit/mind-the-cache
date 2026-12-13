@@ -76,31 +76,35 @@ def entrance(item, delay):
 
 def navigation(gpu):
     title = "Run experiments" if gpu else "Rebuild results"
-    note = "GPU required" if gpu else "CPU only"
-    p = Graphic(126, title, note, w=596)
-    p.rect(2, 2, 592, 122, "#f3f7ff", 23, stroke="#d3dff4", stroke_width=2)
+    note = "Measure on a GPU" if gpu else "Reproduce on a CPU"
+    p = Graphic(122, title, note, w=596)
+    ink, steel, edge = "#102540", "#3d5672", "#b5c3d2"
+    p.rect(1, 1, 594, 120, WHITE, 11, stroke=edge, stroke_width=2)
     if gpu:
-        p.rect(36, 35, 93, 52, WHITE, 8, stroke=BLUE, stroke_width=3)
-        p.line(34, 29, 34, 95, BLUE, 3)
-        p.line(58, 93, 98, 93, BLUE, 4)
-        p.line(103, 93, 116, 93, BLUE, 4)
-        for x in (62, 103):
-            element(p.svg, "circle", cx=x, cy=61, r=15, fill=FOG, stroke=BLUE, stroke_width=2)
-            for angle in range(0, 360, 60):
-                element(p.svg, "path", d=f"M{x} 61 q-9 -7 1 -12 q6 7 -1 12", fill=SKY,
-                        transform=f"rotate({angle} {x} 61)")
-            element(p.svg, "circle", cx=x, cy=61, r=4, fill=BLUE)
+        p.line(27, 26, 27, 98, ink, 3)
+        p.line(20, 27, 27, 27, ink, 3)
+        p.rect(31, 32, 99, 54, ink, 5)
+        p.line(51, 91, 93, 91, steel, 4)
+        p.line(97, 91, 111, 91, steel, 4)
+        for x in (57, 104):
+            element(p.svg, "circle", cx=x, cy=59, r=20, fill=WHITE)
+            for angle in range(0, 360, 45):
+                element(p.svg, "path", d=f"M{x} 59 q-12 -9 -2 -18 q7 3 2 18",
+                        fill=ink, transform=f"rotate({angle} {x} 59)")
+            element(p.svg, "circle", cx=x, cy=59, r=5, fill=BLUE, stroke=WHITE, stroke_width=1.5)
     else:
-        for d in (59, 71, 83, 95, 107):
-            p.line(d, 23, d, 103, SKY, 3)
-            p.line(43, d - 20, 123, d - 20, SKY, 3)
-        p.rect(52, 32, 62, 62, WHITE, 9, stroke=BLUE, stroke_width=3)
-        p.rect(63, 43, 40, 40, "url(#ocean)", 6)
-        p.rect(69, 49, 6, 6, WHITE, 2)
-    p.text(160, 57, title, 33, INK, "start", bold=True)
-    p.text(161, 92, note, 25, GRAY, "start")
-    element(p.svg, "path", d="M526 63h30m-12-12 12 12-12 12", stroke=SKY,
-            stroke_width=4, stroke_linecap="round", stroke_linejoin="round", fill="none")
+        for t in range(-24, 25, 8):
+            p.line(76 + t, 19, 76 + t, 103, steel, 2.5)
+            p.line(34, 61 + t, 118, 61 + t, steel, 2.5)
+        p.rect(43, 28, 66, 66, ink, 6)
+        p.rect(51, 36, 50, 50, WHITE, 4)
+        for y in (41, 62):
+            for x in (56, 77):
+                p.rect(x, y, 19, 19, BLUE if x == 77 and y == 41 else ink, 1.5)
+    p.text(153, 57, title, 34, ink, "start", bold=True, space=-0.8)
+    p.text(154, 91, note, 24, steel, "start")
+    element(p.svg, "path", d="M524 61h34m-12-12 12 12-12 12", stroke=BLUE, stroke_width=3.5,
+            stroke_linecap="round", stroke_linejoin="round", fill="none")
     return p
 
 

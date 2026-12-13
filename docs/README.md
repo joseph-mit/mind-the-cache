@@ -23,6 +23,7 @@ includes the cost of preparing those buffers.
 
 | Goal | Start here | What you will learn |
 | :--- | :--- | :--- |
+| Watch an image take shape | [Interactive demo](https://joseph-mit.github.io/mind-the-cache/) | How the same drawing can finish sooner, and where two samples first diverge |
 | Understand one prediction | [Follow a patch](tutorial.md) | How 18 scattered patches fit into one range of addresses |
 | Check an experimental result | [From measurements to figures](reproduce.md) | Which records, calculations and uncertainty estimates support the result |
 | Check whether replay changes a sample | [Compare paired images](experiments.md#compare-eager-and-replayed-images) | How to compare both the model’s tokens and the decoder’s pixels |

@@ -58,9 +58,9 @@ def record(opt) -> dict:
     masks = step_masks(plan, mask)
     cfg = {20: 4.8, 32: 5.4}[opt.steps]
 
-    def generate(step_hook=None):
+    def generate(after_sample=None):
         return model.sample_tokens(bsz=1, cfg=cfg, cfg_schedule="linear", labels=labels, temperature=1.0,
-                                   group_sizes=groups, orders=orders, attn_mask=mask, step_hook=step_hook)
+                                   group_sizes=groups, orders=orders, attn_mask=mask, after_sample=after_sample)
 
     runs, tokens = [], {}
     order = list(opt.implementations)
@@ -82,7 +82,7 @@ def record(opt) -> dict:
                 torch.manual_seed(opt.seed)
                 torch.cuda.synchronize()
                 events[0].record()
-                ids = generate(step_hook=lambda i, guided, raw: events[i + 1].record())
+                ids = generate(after_sample=lambda i: events[i + 1].record())
                 images = vq.decode_code(ids, (1, -1, 16, 16))
                 events[-1].record()
                 torch.cuda.synchronize()
@@ -90,6 +90,7 @@ def record(opt) -> dict:
             tokens[name] = ids.cpu()
             runs.append(dict(implementation=name, label=LABELS.get(name, name), step_end_ms=times[:-1],
                              decode_end_ms=times[-1],
+                             tokens=ids[0].cpu().tolist(),
                              tokens_sha256=hashlib.sha256(ids.cpu().numpy().tobytes()).hexdigest(),
                              image_png_base64=png_base64(images[0])))
     names = [run["implementation"] for run in runs]
@@ -100,7 +101,8 @@ def record(opt) -> dict:
                  class_id=class_id, class_name=class_name, seed=opt.seed, order_offset=opt.order_offset,
                  steps=opt.steps, cfg=cfg, groups=groups, order=orders[0].tolist(), runs=runs,
                  token_agreement=agreement,
-                 timing="CUDA events per run from request start; batch 1; BF16 autocast; after one warmup")
+                 step_boundary="after_sample",
+                 timing="CUDA events after each sample and image decoding, batch 1, BF16 autocast, one warmup")
     return validate(trace)
 
 

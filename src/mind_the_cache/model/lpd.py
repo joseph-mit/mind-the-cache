@@ -218,7 +218,8 @@ class LPD(nn.Module):
                       step_hook: Optional[Callable] = None,
                       trace_callback: Optional[Callable] = None,
                       cache_hook: Optional[Callable] = None,
-                      draw_tokens: Optional[Callable] = None):
+                      draw_tokens: Optional[Callable] = None,
+                      after_sample: Optional[Callable] = None):
         """Generate ``bsz`` token grids in raster order.
 
         ``orders`` holds one raster permutation per image, ``[bsz, seq_len]``. ``attn_mask``
@@ -231,9 +232,10 @@ class LPD(nn.Module):
         For paired experiments, draw_tokens maps guided scores of shape [batch, group, vocabulary]
         to token IDs of shape [batch, group]. It owns the random streams and sampling distribution.
 
-        Observation hooks run after guidance at every step:
+        The logits hooks run after guidance at every step:
         ``step_hook(step, guided_logits, raw_logits)`` and
         ``trace_callback(step, raw_logits, guided_logits)``; note the argument order.
+        ``after_sample(step)`` runs after the selected IDs have been stored, including in replay.
         ``cache_hook(model, committed_rows)`` sees the KV caches before they are freed.
         """
         if orders is None or orders.ndim != 2 or orders.shape != (bsz, self.seq_len):
@@ -346,6 +348,8 @@ class LPD(nn.Module):
                     sampled = sample(logits.reshape(B * N, 1, C), temperature=temperature,
                                      top_k=top_k, top_p=top_p)[0]
                     tokens[:, lo:hi] = sampled.reshape(B, N)
+                if after_sample is not None:
+                    after_sample(i)
 
             if cache_hook is not None:
                 # Rows before the last group's queries; every cache policy commits these.

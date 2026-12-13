@@ -1,6 +1,6 @@
-"""Local viewer for recorded traces and the decoding schedule. Read-only; no GPU work.
+"""Local viewer for the image-generation experiments and recorded traces.
 
-The server binds to 127.0.0.1 unless told otherwise, serves one static page and a few
+The server binds to 127.0.0.1 unless told otherwise, serves the tour, the trace viewer and a few
 JSON endpoints, and keeps no state between requests. Traces are validated when the server
 starts; a malformed trace stops it with the reason.
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -28,6 +29,8 @@ def schedule_payload(count: int) -> dict:
 
 
 def make_handler(traces: dict, page: bytes):
+    root = resources.files("mind_the_cache.demo")
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "mind-the-cache"
 
@@ -49,6 +52,16 @@ def make_handler(traces: dict, page: bytes):
             url = urlparse(self.path)
             if url.path in ("/", "/index.html"):
                 return self.send(page, "text/html; charset=utf-8")
+            if url.path == "/traces":
+                return self.send(root.joinpath("page.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/api/variants":
+                return self.send_json({"variants": [], "gpu": None})
+            match = re.fullmatch(r"/demo_assets/([a-z0-9_-]+)\.(js|css)", url.path)
+            if match:
+                asset = root.joinpath("demo_assets", url.path.rsplit("/", 1)[-1])
+                if asset.is_file():
+                    mime = "text/javascript" if match[2] == "js" else "text/css"
+                    return self.send(asset.read_bytes(), mime + "; charset=utf-8")
             if url.path == "/api/traces":
                 return self.send_json([dict(name=name, class_name=t["class_name"], gpu=t["gpu"], steps=t["steps"],
                                             summary=summary(t)) for name, t in traces.items()])
@@ -84,7 +97,7 @@ def load_traces(paths) -> dict:
 
 
 def build_server(host: str, port: int, trace_paths=()) -> ThreadingHTTPServer:
-    page = resources.files("mind_the_cache.demo").joinpath("page.html").read_bytes()
+    page = resources.files("mind_the_cache.demo").joinpath("lab.html").read_bytes()
     return ThreadingHTTPServer((host, port), make_handler(load_traces(trace_paths), page))
 
 

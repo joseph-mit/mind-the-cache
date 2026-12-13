@@ -3,25 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="#results">Results</a> &nbsp;·&nbsp;
-  <a href="docs/demo.md">Demo</a> &nbsp;·&nbsp;
-  <a href="docs/tutorial.md">Tutorial</a> &nbsp;·&nbsp;
-  <a href="docs/README.md">Guides</a> &nbsp;·&nbsp;
-  <a href="#explore-the-implementation">Code</a> &nbsp;·&nbsp;
-  <a href="#citation">Citation</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml/badge.svg" alt="Reproduce results"></a>
-  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <a href="https://colab.research.google.com/github/joseph-mit/mind-the-cache/blob/main/notebooks/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open the notebook in Colab"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-215B92" alt="Python 3.10 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
-</p>
-
-<p align="center">
   <a href="#reproduce"><img src="docs/figures/web/cpu.svg" width="48%" alt="Rebuild results on a CPU"></a>&nbsp;
   <a href="#collect-new-measurements"><img src="docs/figures/web/gpu.svg" width="48%" alt="Run experiments on a GPU"></a>
+</p>
+
+<p align="center">
+  <a href="https://joseph-mit.github.io/mind-the-cache/"><img src="docs/figures/web/demo.svg" width="97%" alt="Interactive demo. How much faster can we draw exactly the same image? Open the demo and compare the three runs."></a>
 </p>
 
 ## Results
@@ -99,6 +86,14 @@ replay switched off.
 <p align="center"><a href="docs/protocols.md">Experiment protocols&nbsp;›</a></p>
 
 ## Reproduce
+
+<p align="center">
+  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml/badge.svg" alt="Reproduce results"></a>
+  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://colab.research.google.com/github/joseph-mit/mind-the-cache/blob/main/notebooks/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open the notebook in Colab"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-215B92" alt="Python 3.10 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
+</p>
 
 ```bash
 git clone https://github.com/joseph-mit/mind-the-cache.git
@@ -353,8 +348,11 @@ The [data guide](docs/reproduce.md) distinguishes timings, saved resamples and p
 
 ## Explore the implementation
 
+The [guides](docs/README.md) pair each experiment with its data and source files.
+
 | Question | Read | Inspect |
 | :--- | :--- | :--- |
+| How does the demo compare two runs? | [Interactive demo](docs/demo.md) | [Playback and recordings](src/mind_the_cache/demo/) |
 | How does a step become a write? | [Cache example](docs/cache-example.md) | [Schedules and layouts](src/mind_the_cache/cache/) |
 | How does the sampler run on the GPU? | [Experiments](docs/experiments.md) | [Replay, schedules and transfer](src/mind_the_cache/benchmarks/extended/) |
 | Which keys can a prediction read? | [Masks and fusion](docs/masks-and-fusion.md) | [Attention kernels](src/mind_the_cache/attention/) |
@@ -367,10 +365,25 @@ The [data guide](docs/reproduce.md) distinguishes timings, saved resamples and p
 
 ## Citation
 
-Use [CITATION.cff](CITATION.cff) or the **Cite this repository** link on GitHub to
-export the software citation in BibTeX or APA format. Please also cite
-[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) when building on
-the model or prediction schedule.
+Joseph Firmansyah, Rongjie Huang, Alexandra Ding, and Saisneha Ghatti.
+**Mind the Cache: GPU Attention Kernels for Parallel Autoregressive Image Generation.**
+Massachusetts Institute of Technology, 2026. Software, version 1.1.0.
+
+```bibtex
+@misc{firmansyah2026mindthecache,
+  author       = {Firmansyah, Joseph and Huang, Rongjie and
+                  Ding, Alexandra and Ghatti, Saisneha},
+  title        = {Mind the Cache: {GPU} Attention Kernels for Parallel
+                  Autoregressive Image Generation},
+  year         = {2026},
+  howpublished = {GitHub},
+  note         = {Software, version 1.1.0},
+  url          = {https://github.com/joseph-mit/mind-the-cache}
+}
+```
+
+For the underlying model and prediction schedule, please also cite
+[Locality-aware Parallel Decoding for Efficient Autoregressive Image Generation](https://arxiv.org/abs/2507.01957).
 
 ## Measurement notes
 

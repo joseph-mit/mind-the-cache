@@ -1,7 +1,6 @@
 """The demo viewer without a GPU: trace validation, class mapping and the local server.
 
-The traces built here are test fixtures with made-up times; the viewer only plays back
-traces recorded by ``demo-record``.
+The fixtures below exercise the trace viewer. The browser tour has separate recordings.
 """
 import base64
 import io
@@ -76,6 +75,14 @@ def test_server_binds_locally_and_serves_page_schedule_and_traces(tmp_path):
     try:
         page = urllib.request.urlopen(base + "/").read().decode()
         assert "Mind the Cache" in page and "<script>" in page
+        for file in ("demo_assets/style.css", "demo_assets/app.js", "demo_assets/run-292.js"):
+            assert file in page
+            with urllib.request.urlopen(base + "/" + file) as response:
+                assert response.status == 200 and response.read()
+        for file in ("demo_assets/../server.py", "demo_assets/missing.js"):
+            with pytest.raises(urllib.error.HTTPError):
+                urllib.request.urlopen(base + "/" + file)
+        assert "no-traces" in urllib.request.urlopen(base + "/traces").read().decode()
         schedule = json.loads(urllib.request.urlopen(base + "/api/schedule?steps=20").read())
         assert schedule["rows"][3] == dict(past=4, added=4, queries=5, live=8, end=13)
         listing = json.loads(urllib.request.urlopen(base + "/api/traces").read())

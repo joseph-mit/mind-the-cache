@@ -57,6 +57,8 @@ mind_the_cache = [
     "results/data/*.json",
     "results/studies/*",
     "demo/*.html",
+    "demo/demo_assets/*.css",
+    "demo/demo_assets/*.js",
     "demo/*.json",
 ]
 

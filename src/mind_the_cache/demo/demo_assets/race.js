@@ -1,0 +1,207 @@
+"use strict";
+
+let compareID=null, methodIndex=4, reading="fused_reader";
+const gpuLabel=data=>esc(data.gpu.replace("NVIDIA ","").replace(" Workstation Edition",""));
+const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(names[data.cid]||cap(STUDY.classes[data.cid]))} · Batch ${data.batch} · ${data.groups.length} steps`;
+const liveData=()=>!!record;
+const fullRun=()=>record?.rows.length===9?record:recordings.get(258);
+function showStudy(){useRecording();record=null;go("race",true)}
+const rowFor=id=>record?.rows.find(x=>x.id===id);
+const ref=()=>rowFor("baseline");
+function equality(row,k,data=record) {
+  const a=data.rows.find(r=>r.id==="baseline");
+  if(!a)return "";
+  const delta=compareIDs(a.tokens[k],row.tokens[k],schedule(data.groups,data.order));
+  let token=delta?`${256-delta.changed.length}/256 token positions match`:"Token comparison unavailable";
+  let pixel=row.hashes&&a.hashes?(a.hashes[k]===row.hashes[k]?"RGB pixels match":"RGB pixels differ"):"RGB unchecked";
+  return token+" · "+pixel;
+}
+const samplePicker=()=>liveData()&&record.batch>1?
+  options("sample","Image in batch",range(record.batch).map(i=>[i,`Image ${i+1} / ${record.batch}`]),sampleIndex):"";
+function bindSample(){
+  if($("sample"))$("sample").onchange=e=>{sampleIndex=Number(e.target.value);go(page)};
+}
+function chooseCompare(id) {compareID=id;go("race")}
+function race(){
+  const actual=liveData(), k=sampleIndex;
+  const layout=actual?schedule(record.groups,record.order):plan;
+  const scheduled=actual && record.boundary==="after_sample";
+  const pair=actual&&compareID&&rowFor(compareID);
+  const records=actual?(pair?[ref(),pair]:overviewIDs.map(rowFor).filter(Boolean)):null;
+  let rows=actual ? (records.length>1?records:record.rows.slice(0,3)).map(r=>({...r,name:methods[r.id][0],src:r.images[k],
+    desc:r.id==="baseline"?"List each memory address":r.id==="ml_patch"?"Combine writes and plan ahead":r.id==="ranged_writes"?"Give the start and end addresses":"Same class and seed"})) :
+    STUDY.write.map((x,i)=>({name:["Released LPD","Reused cache","Range writes"][i],
+      desc:["New cache · index list","Same storage · index list","Same storage · one range"][i],
+      total:x.total,src:photos[subject],marks:layout.groups.map((_,j)=>x.sample*(j+1)/layout.n)}));
+  const goal=Math.min(...rows.map(r=>r.total)), end=Math.max(...rows.map(r=>r.total)), leader=rows.find(r=>r.total===goal);
+  const b=rows[0], delta=actual?rows.slice(1).map(x=>compareIDs(b.tokens[k],x.tokens[k],layout)):null;
+  const stable=actual&&delta.every(x=>x&&!x.changed.length);
+  const message=actual?
+    (scheduled?"Each method ran alone. The clock replays its measured steps and the final conversion to pixels.":"Each method drew the same subject on the same GPU. The clock pauses at the first finish. Switch to Same step to check whether the model made the same predictions."):
+    "First reuse memory and prepare the attention masks. Then replace a list of addresses with a single range. The clock shows how much time each change saves.";
+  screen(actual?"Who finishes first?":"Can better memory use shorten the wait?",message,
+    actual?runLabel():"H20 · One image · 20 steps · 7 blocks · Median times include decoding",`
+    <div class="racebox">
+      <div class="bar">
+        ${segment("alignment",[["time","Same time"],["step","Same step"]],"time","Playback alignment")}
+        <div class="row">${samplePicker()}${!actual?'<small>Measured times · Illustrative reveal</small>':!scheduled?'<small>Ranges show how many patches could be ready</small>':btn("saveRace",ico("save")+"Save","quiet")}</div>
+      </div>
+      <div id="lanes" class="lanes ${rows.length===2?"two":""}">
+        ${rows.map((r,i)=>`<article id="lane${i}"><h3>${r.name}</h3><span>${r.desc}</span>
+          <div class="capture">${board("c"+i,r.name+" patch reveal")}<div class="stamp">${ico("check")} Ready</div></div>
+          <div class="metrics"><b>${two(r.total)} ms</b><strong>${(b.total/r.total).toFixed(2)}×</strong></div>
+          <div class="runbar"><i id="progress${i}"></i></div><small id="detail${i}"></small></article>`).join("")}
+      </div>
+      ${rows.length===3?`<div class="phoneOnly">${segment("pairView",[[1,rows[1].name],[2,rows[2].name]],2,"Compare baseline with")}</div>`:""}
+      <div class="transport">${btn("play",ico("play")+"Play","solid")}${slider("clock",0,end,0,"Elapsed GPU time",0.001)}<b id="clockLabel"></b>${btn("finish","Finish","secondary")}</div>
+      <div class="outcome" id="outcome" aria-live="polite"></div>
+    </div>`,
+    `<div class="row">${btn("study",actual?"H20 study":"Recorded race","secondary")}${actual?btn("change",sourceMode==="recorded"?"Subject":ico("tune")+"Settings","secondary"):""}</div>`);
+  let time=0, byStep=false, target=2, lastMessage="";
+  function selectPair(v){
+    target=+v;
+    if(rows.length===3){
+      $("lanes").classList.toggle("middle",target===1);
+      all("#pairView button").forEach(el=>el.setAttribute("aria-pressed",String(+el.dataset.opt===target)));
+    }
+  }
+  if($("pairView")){
+    bindSegment("pairView",selectPair);
+    swipe($("lanes"),()=>selectPair(target===1?2:1));
+  }
+  function update(t){
+    time=byStep?Math.round(t):t;
+    const clock=byStep?`Step ${time} / ${layout.n}`:`${time.toFixed(1)} ms`;
+    slide("clock",time,clock);text("clockLabel",clock);
+    let baseLeft="";
+    rows.forEach((r,i)=>{
+      const done=byStep?time===layout.n:time>=r.total-1e-6;
+      const [step,high]=byStep?[time,time]:progressAt(r,layout,time,actual?record.boundary:"estimate");
+      const count=layout.offsets[step], upper=layout.offsets[high];
+      const amount=count===upper?count:count+"–"+upper;
+      if(i===0&&count<256&&actual)baseLeft=count===upper?String(256-count):`${256-upper}–${256-count}`;
+      const marks=byStep&&actual&&i>0?delta[i-1].changed.filter(p=>layout.when[p]<=step):[];
+      drawGrid("c"+i,r.src,layout,step,{marks});
+      $("lane"+i).classList.toggle("ready",done);
+      $("progress"+i).style.width=(100*(byStep?time/layout.n:Math.min(1,time/r.total)))+"%";
+      text("detail"+i,byStep&&actual&&i?`${marks.length} of ${count} differ`:done?"Image decoded":
+        step===layout.n?"Decoding pixels":(actual||byStep?"":"≈ ")+amount+" / 256 patches");
+    });
+    const complete=byStep?time===layout.n:time>=end-1e-5;
+    let msg;
+    if(byStep&&actual)msg=result("Red outlines mark different predictions.",stable?"All token IDs match.":"A different prediction can affect the next group.");
+    else if(byStep)msg=result("The two writers use the same positions.", "The paired image test checks the original tokens and pixels.");
+    else if(complete){
+      const saving=b.total-goal;
+      const outcome=actual?(rows.length===2?equality(rows[1],k):stable?(rows.every(r=>r.hashes&&r.hashes[k]===b.hashes[k])?"All 256 tokens and all 65,536 pixels match.":"All 256 token positions agree for this image."):"At least one implementation changed the sampled tokens."):
+        "Changing just the write saved 16.5%. All 16 paired images matched pixel for pixel in a separate test.";
+      msg=result(saving>0?`${leader.name} saved ${saving.toFixed(1)} ms.`:"The baseline finished first.",outcome);
+    }else if(time>=goal-1e-5){
+      const left=Math.max(0,b.total-time);
+      msg=result(leader.name+" finished first.",left>0?`The baseline needs ${left.toFixed(1)} ms more.`+(baseLeft?` It has ${baseLeft} ${baseLeft==="1"?"patch":"patches"} left to predict.`:""):"The other runs are still finishing.");
+    }else msg=result(rows.length===2?"One clock, two methods.":"One clock, three methods.",
+      actual?"The clock runs in slow motion. Each step reveals part of the final image.":"The recorded totals set the pace. The patches illustrate the prediction order.");
+    if(lastMessage!==msg){$("outcome").innerHTML=msg;lastMessage=msg}
+  }
+  function toggle(){
+    if(anim){stop();return}
+    const limit=byStep?layout.n:end;
+    if(time>=limit-1e-5)time=0;
+    const pause=!byStep && time<goal-1e-5 && goal<end;
+    const dest=pause?goal:limit;
+    play(time,dest,Math.max(320,(dest-time)/limit*5350),update,()=>{
+      $("play").innerHTML=pause?ico("play")+"Continue":ico("again")+"Replay";
+    },$("play"));
+  }
+  $("play").onclick=toggle;
+  $("finish").onclick=()=>{stop();update(byStep?layout.n:end);$("play").innerHTML=ico("again")+"Replay"};
+  bindSegment("alignment",v=>{
+    stop();
+    const step=byStep?time:progressAt(b,layout,time,actual?record.boundary:"estimate")[0];
+    const next=v==="step";
+    if(next===byStep)return;
+    const val=next?step:time===layout.n?end:time?b.marks[time-(actual&&!scheduled?0:1)]:0;
+    byStep=next;$("clock").max=next?layout.n:end;$("clock").step=next?1:0.001;
+    $("clock").setAttribute("aria-label",next?"Generation step":"Elapsed milliseconds");
+    update(val);$("play").innerHTML=ico("play")+"Play";
+  });
+  watch("clock",v=>{stop();update(v);$("play").innerHTML=ico("play")+"Play"});
+  if($("saveRace"))$("saveRace").onclick=exportRun;
+  $("study").onclick=actual?showStudy:()=>{useRecording();go("race",true)};
+  if($("change"))$("change").onclick=sourceMode==="import"?sourceDialog:sourceMode==="recorded"?gallery:()=>openSettings(false);
+  bindSample();currentDraw=()=>update(time);
+  update(goAuto&&!reduced.matches?0:goal);
+  if(goAuto&&!reduced.matches)toggle();
+}
+function nine() {
+  const data=fullRun(),fresh=data===record,k=fresh?sampleIndex:0;
+  const layout=schedule(data.groups,data.order);
+  const items=ids.map(id=>({id,ms:data.rows.find(r=>r.id===id).total}));
+  const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
+  const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
+  screen("Which change saves the most time?","We ran the same model nine ways. Select a method to see how it works and whether it changed the image.",
+    runLabel(data),
+    `<div class="ninebox" id="numbers"><div class="ranking"><div class="tableline tablehead"><span>Method</span><span>Time to image</span><span>Speedup</span></div>
+    ${items.map((r,i)=>`<button data-method="${i}" class="tableline ${r===fastest?"champ":""}">
+      <span>${methods[r.id][0]}</span><span class="hbar"><i id="moving${i}" style="width:${r.ms/max*100}%"></i><b>${r.ms.toFixed(1)} ms</b></span><span>${(refTime/r.ms).toFixed(2)}×</span></button>`).join("")}
+    </div><div class="methodPanel" id="methodPanel"></div></div>
+    <div class="film" id="film" hidden>${items.map(({id,ms},i)=>`<button data-watch="${i}">
+      ${board("film"+i,methods[id][0])}<span><strong>${methods[id][0]}</strong><b>${ms.toFixed(1)} ms</b><small id="state${i}"></small></span></button>`).join("")}</div>
+    <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("clock",0,max,max,"Common clock",0.1)}<b id="clockLabel"></b></div>`,
+    `<div class="row">${fresh?samplePicker():""}${btn("viewNine","Image grid","secondary")}${btn("runAll",backend?ico("chip")+"Run all nine":ico("grid")+"Subjects","secondary")}</div>`);
+  $("runAll").onclick=backend?()=>openSettings(true):gallery;
+  if(fresh)bindSample();
+  function show(i) {
+    methodIndex=i;
+    const {id,ms}=items[i], info=methods[id];
+    const other=data.rows.find(r=>r.id===id);
+    const comp=compareIDs(data.rows.find(r=>r.id==="baseline").tokens[k],other.tokens[k],schedule(data.groups,data.order)).counts;
+    const match=256-comp.at(-1);
+    all("[data-method]").forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+    $("methodPanel").innerHTML=`<div><h2>${info[0]}</h2>
+      <p>${other?.fallback?"Fallback to library attention on this server. ":""}${info[1]}</p></div>
+      <div class="methodStat"><img alt="Selected output" src="${other.images[k]}">
+      ${stat((refTime/ms).toFixed(2)+"×","vs. baseline")}${stat(match+"/256","token matches")}</div>
+      <div><p>${equality(other,k,data)}</p>
+      <div class="row">${i?btn("compare","Compare tokens","solid"):""}${fresh&&i?btn("pairRace","Race pair","secondary"):""}${btn("how","All methods","quiet")}</div></div>`;
+    if($("compare"))$("compare").onclick=()=>{reading=id;useLast=fresh;go("difference")};
+    if($("pairRace"))$("pairRace").onclick=()=>chooseCompare(id);
+    $("how").onclick=()=>pop("What each method changes",ids.map(v=>`<p><strong>${methods[v][0]}.</strong> ${methods[v][1]}</p>`).join(""));
+  }
+  all("[data-method]").forEach((b,i)=>b.onclick=()=>show(i));show(methodIndex);
+  swipe($("methodPanel"),d=>show((methodIndex+d+9)%9));
+  let t=max;
+  let grid=false;
+  function frame(n){
+    t=n;slide("clock",n);text("clockLabel",n.toFixed(1)+" ms");
+    items.forEach(({ms},i)=>{
+      if(grid) {
+        const r=data.rows[i];
+        const [lo,hi]=progressAt(r,layout,n,data.boundary);
+        drawGrid("film"+i,r.images[k],layout,lo);
+        const done=n>=r.total;
+        $("film"+i).parentNode.classList.toggle("finished",done);
+        text("state"+i,done?"Ready":lo===layout.n?"Decoding":layout.offsets[lo]+(lo!==hi?"–"+layout.offsets[hi]:"")+" / 256");
+      }
+      const el=$("moving"+i);
+      el.style.width=100*Math.min(n,ms)/max+"%";el.classList.toggle("complete",n>=ms);
+    });
+  }
+  watch("clock",n=>{stop();frame(n)});
+  $("play").onclick=()=>{
+    if(anim){stop();return}
+    if(t>=max-0.1)t=0;
+    const end=t<fastest.ms?fastest.ms:max;
+    play(t,end,(end-t)/max*5200,frame,()=>{$("play").innerHTML=end===max?ico("again")+"Replay":ico("play")+"Continue"},$("play"));
+  };
+  function view(on) {
+    grid=on;
+    $("numbers").hidden=grid;$("film").hidden=!grid;
+    text("viewNine",grid?"Timings":"Image grid");
+    frame(t);
+  }
+  $("viewNine").onclick=()=>view(!grid);
+  all("[data-watch]").forEach((b,i)=>b.onclick=()=>{view(false);show(i)});
+  currentDraw=()=>frame(t);
+  frame(max);if(fresh&&goAuto&&!reduced.matches)$("play").click();
+}
