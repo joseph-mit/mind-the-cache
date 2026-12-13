@@ -46,6 +46,12 @@ on each run, or omit `--out` for a timestamped directory.
 | `studies.md` and `studies.json` | Additional studies, uncertainty estimates and numerical checks |
 | `figures/` | All twelve main figures in PDF and SVG, plus two summary charts |
 
+![The 18 highlighted tiger patches occupy a single range. The dark blue bar is shortest in every matched round.](figures/cache_write.svg)
+
+The photograph illustrates prediction order. Each group of three bars shows the time
+to generate a complete image in one round. Compare the two darker bars to isolate
+the effect of changing how the destination addresses are specified.
+
 The three rows below are medians over the same seven rounds on an H20. Each time
 covers a single image through pixel decoding.
 
@@ -86,11 +92,18 @@ uses the endpoints directly. For a group occupying rows 8 through 11, the differ
 looks like this in PyTorch.
 
 ```python
-# Four destinations supplied as a tensor
-dest[:, :, indices] = source
+import torch
 
-# The same four destinations supplied as a slice
-dest[:, :, 8:12] = source
+# One image, two attention heads, twelve slots, three values per slot
+indexed = torch.zeros(1, 2, 12, 3)
+ranged = torch.zeros_like(indexed)
+source = torch.arange(24, dtype=indexed.dtype).reshape(1, 2, 4, 3)
+
+indices = torch.tensor([8, 9, 10, 11])
+indexed[:, :, indices] = source
+ranged[:, :, 8:12] = source
+
+assert torch.equal(indexed, ranged)
 ```
 
 [One step in detail](cache-example.md) gives the visibility rules for these rows.

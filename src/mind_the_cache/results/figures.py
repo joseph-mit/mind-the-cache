@@ -7,6 +7,7 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
+from matplotlib.textpath import TextToPath
 import numpy as np
 
 from PIL import Image
@@ -28,11 +29,18 @@ class Plate:
         self.ax = self.fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(height, 0))
         self.ax.set_axis_off()
 
-    def text(self, x, y, s, size=9, color=INK, bold=False, ha="left", **options):
+    def text(self, x, y, s, size=9, color=INK, bold=False, ha="left", *, max_width=None, **options):
         # Keep labels within their allotted width when DejaVu Sans is the fallback.
         font = mpl.font_manager.findfont(mpl.font_manager.FontProperties(family=["sans-serif"]))
         if "DejaVuSans" in font:
             size *= 0.90
+        if max_width is not None:
+            prop = mpl.font_manager.FontProperties(
+                family=["sans-serif"], size=size, weight="bold" if bold else "normal"
+            )
+            width, _, _ = TextToPath().get_text_width_height_descent(s, prop, ismath=False)
+            if width > max_width:
+                size *= max_width / width
         self.ax.text(
             x, y, s, fontsize=size, color=color, fontweight="bold" if bold else "normal", ha=ha, va="center", **options
         )
@@ -486,7 +494,7 @@ def regroup(data):
                 p.box(x + v * cell, y + u * cell, cell, cell, "none", WHITE, 1.2)
                 p.box(x + v * cell, y + u * cell, cell, cell, "none", "#1168B4", 0.9)
         p.box(x + c * cell - 1, y + r * cell - 1, cell + 2, cell + 2, RED, WHITE, 1.1)
-        p.text(x + side / 2, 121, f"{n} visible patches", 9, BLUE, True, "center")
+        p.text(x + side / 2, 121, f"{n} visible patches", 9, BLUE, True, "center", max_width=82.25)
     p.line(178, 1, 178, 134)
     p.title(186, 7, "b", "All 256 predictions")
     p.text(186, 22, "Earlier patches gained or lost with large groups first", 8.65, GRAY)

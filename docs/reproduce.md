@@ -60,20 +60,22 @@ python -m mind_the_cache.results.studies --out runs/analysis
 python -m mind_the_cache.results.figures --out runs/figures --formats pdf svg
 ```
 
-| Output stem | Figure | Source |
+Open a figure by selecting its filename below. The PDF and SVG versions share a filename stem.
+
+| Figure file | Comparison | Source |
 | :--- | :--- | :--- |
-| `cache_write` | 1 · From scattered positions to one range | Photo sequence, released order and seven matched rounds |
-| `overview` | 2 · One patch across two steps | Spatial permutation, group sizes, process medians |
-| `paths` | 3 · Attention visibility and temporary rows | Schematic for the [mask example](masks-and-fusion.md) |
-| `matched_schedules` | 4 · Layout conversion and reuse | Four measured layouts and two pairs of schedules |
-| `replay` | 5 · Device activity and unprofiled latency | 18 profiled requests and 36 process medians |
-| `regroup` | 6 · Change in context | Prefix lengths of both partitions |
-| `step_budget` | 7 · Steps, latency and FID | Timing rounds and saved estimates |
-| `reader_batch` | 8 · Reader performance by batch | 49 timing rounds, shared batch sizes and per-image medians |
-| `figure6_golden_retriever` | 9 · When token sequences diverge | Three of the four saved outputs and nine comparisons over three inputs |
-| `randar_saved_key` | 10 · Full and selective fusion | H20 prediction errors and 72 timing rounds per batch |
-| `program_edits` | 11 · Time saved by each edit | H20 search events, H20 ranges and L40S ablations of the same programs |
-| `reader_transfer` | 12 · Changing the GPU or model | Per-reader timings from H20 and two A100 variants |
+| [`cache_write`](figures/cache_write.svg) | 1 · From scattered positions to one range | Photo sequence, released order and seven matched rounds |
+| [`overview`](figures/overview.svg) | 2 · One patch across two steps | Spatial permutation, group sizes, process medians |
+| [`paths`](figures/paths.svg) | 3 · Attention visibility and temporary rows | Schematic for the [mask example](masks-and-fusion.md) |
+| [`matched_schedules`](figures/matched_schedules.svg) | 4 · Layout conversion and reuse | Four measured layouts and two pairs of schedules |
+| [`replay`](figures/replay.svg) | 5 · Device activity and unprofiled latency | 18 profiled requests and 36 process medians |
+| [`regroup`](figures/regroup.svg) | 6 · Change in context | Prefix lengths of both partitions |
+| [`step_budget`](figures/step_budget.svg) | 7 · Steps, latency and FID | Timing rounds and saved estimates |
+| [`reader_batch`](figures/reader_batch.svg) | 8 · Reader performance by batch | 49 timing rounds, shared batch sizes and per-image medians |
+| [`figure6_golden_retriever`](figures/figure6_golden_retriever.svg) | 9 · When token sequences diverge | Three of the four saved outputs and nine comparisons over three inputs |
+| [`randar_saved_key`](figures/randar_saved_key.svg) | 10 · Full and selective fusion | H20 prediction errors and 72 timing rounds per batch |
+| [`program_edits`](figures/program_edits.svg) | 11 · Time saved by each edit | H20 search events, H20 ranges and L40S ablations of the same programs |
+| [`reader_transfer`](figures/reader_transfer.svg) | 12 · Changing the GPU or model | Per-reader timings from H20 and two A100 variants |
 
 The numbered figures are written as PDF and SVG. The tiger is a photograph used to
 illustrate the prediction order. The dog images are actual generations. The maps in

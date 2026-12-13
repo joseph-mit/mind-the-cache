@@ -218,3 +218,20 @@ def test_tuning_cost_rejects_a_different_mix(monkeypatch):
     monkeypatch.setattr(studies, "document", lambda _: record)
     with pytest.raises(IntegrityError, match="one request per size"):
         studies.tuning_cost()
+
+
+def test_regrouping_labels_fit_with_bundled_matplotlib_font(results):
+    mpl = pytest.importorskip("matplotlib")
+    from mind_the_cache.results import figures
+
+    with mpl.rc_context({"font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"]}):
+        plate = figures.regroup(results)
+        try:
+            plate.fig.set_dpi(216)
+            plate.fig.canvas.draw()
+            labels = [t.get_window_extent() for t in plate.ax.texts if "visible patches" in t.get_text()]
+            assert len(labels) == 2
+            assert 0 <= labels[0].x0 < labels[0].x1 < labels[1].x0
+            assert labels[1].x1 < 178 * plate.fig.dpi / 72
+        finally:
+            figures.plt.close(plate.fig)

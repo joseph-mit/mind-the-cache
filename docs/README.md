@@ -1,6 +1,6 @@
 # Mind the Cache
 
-[Repository](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Notebook](../notebooks/reproduce.ipynb) · [Experiments](experiments.md)
+[Repository](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Notebook](../notebooks/reproduce.ipynb) · [All twelve figures](reproduce.md#rebuild-individual-outputs) · [Experiments](experiments.md)
 
 In Locality-aware Parallel Decoding (LPD), a position marker lasts one step. The patch that replaces it can influence every step
 that follows. This difference explains why we can discard some rows, why we keep others
