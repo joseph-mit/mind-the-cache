@@ -20,16 +20,22 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
 </p>
 
-**How can a generator deliver 81 images a second and take 790 ms to return a batch?**
-On an NVIDIA H20, PyTorch takes 12.35 ms per image when it generates 64 at once. When each
-preview guides the next edit, what matters is how soon the first image is ready.
+**One image in 59 ms.** On an NVIDIA H20, we cut the median time to a decoded image from
+**223.37 ms to 58.66 ms**, a **3.81× speedup** over eager PyTorch. The model weights, patch
+order and number of sampling steps stay the same.
 
-[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) draws distant patches together.
-The patches lie far apart in the image, but the model stores information about them in adjacent rows of its cache.
+[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) predicts distant patches
+together. They can lie on opposite sides of the image and still occupy consecutive slots in the
+model’s cache. The prediction schedule tells us where every group will go before the first
+patch is drawn. We use it to plan the writes and record the GPU operations for reuse.
 
-We use the prediction schedule to plan the writes and record the GPU operations in advance.
-Preparing the sampler and replaying it with new inputs cut the median time
-to a decoded image from **223.37 ms to 58.66 ms**, a **3.81× speedup** over eager PyTorch.
+| If you want to… | Start with… |
+| :--- | :--- |
+| Rebuild the results on a laptop | [One command](#reproduce) or the [notebook](notebooks/reproduce.ipynb) |
+| Understand the 3.81× speedup | [One cache write](#from-a-patch-to-a-cache-slot) and [a GPU trace](#where-the-rest-of-the-time-goes) |
+| See why a change in grouping affects image quality | [The same patch under two schedules](#which-patches-get-to-see-each-other) |
+| Choose an attention kernel for a workload | [Paired timings and transfer across GPUs](#when-does-a-specialized-kernel-help) |
+| Time a model on your own GPU | [Experiment commands](#collect-new-measurements) |
 
 ## Reproduce
 
@@ -59,10 +65,10 @@ about that token in the marker's old slot.
   <img src="docs/figures/overview.svg" width="100%" alt="Follow one outlined patch across steps 15 and 16. Positions 141 through 158 in prediction order change from temporary markers to saved tokens. Two specialized attention kernels reduce copying or skip invisible pairs. Preparation takes the sampler from 223.37 to 151.31 ms, and step replay to 58.66 ms.">
 </p>
 
-In a profile of the [released generator](https://github.com/mit-han-lab/lpd), the H20 spent **29.21 ms** updating its cache and
-**25.02 ms** computing attention per image in a GPU profile. The first change is small enough to see in
-[one example](docs/cache-example.md). When the destinations are `8, 9, 10, 11`, the GPU can copy the
-slice `8:12`.
+In a profile of the [released generator](https://github.com/mit-han-lab/lpd), updating the
+cache took **29.21 ms** per image on H20. Attention itself took **25.02 ms**.
+The [worked example](docs/cache-example.md) explains the first improvement. Given the
+destinations `8, 9, 10, 11`, the GPU can copy one slice, `8:12`.
 
 | What changed? | Before | After | Reduction in time per image |
 | :--- | ---: | ---: | ---: |
@@ -122,16 +128,39 @@ image took a median of **189.56 ms** with fusion and **199.10 ms** with PyTorch.
 the difference includes a tie. At every tested batch size from 16 to 64, PyTorch took less time per
 image in all seven rounds.
 
+A storyboard artist can compare many compositions at once. An interactive editor needs one
+preview before the next edit. The choice matters even with the same model and GPU. PyTorch
+returns a batch of 32 images in **445 ms** and a batch of 64 in **790 ms**. Throughput
+rises from **71.8 to 81.0 images per second**.
+
+![At batch one, six of seven paired rounds favor fusion. At batches from 16 to 64, PyTorch leads in throughput.](docs/figures/reader_batch.svg)
+
+### Does the choice transfer?
+
 A second generator, [RandAR](https://arxiv.org/abs/2412.01827), retains some of those keys for later
 steps. At batch 24 on H20, full fusion cut time per image from **72.22 to 49.81 ms** relative to
 released RandAR. The [kernel guide](docs/masks-and-fusion.md) explains the operations and the
 [transfer experiments](docs/experiments.md#other-models) test when the choice changes.
 
-![At batch 24, fusion adds 7.2% to the time per image for LPD on H20 and saves 18.0% on A100. For RandAR it saves time on both GPUs. Each bar compares fusion with the direct reader.](docs/figures/reader_transfer.svg)
+<p align="center">
+  <img src="docs/figures/reader_transfer.svg" width="58%" alt="Time per image with fusion relative to direct reading. The LPD batch of 24 takes 7.2% longer on H20 and 18% less time on A100 PCIe. RandAR takes less time with fusion in every comparison.">
+</p>
+
+On A100, the time required to choose among four readers was **519.91 seconds**. How long
+until that investment pays for itself? In the [A100 comparison](paper/mind-the-cache.pdf),
+each request returns one batch. Sizes 1, 16, 24 and 64 occur equally often.
+
+| Starting policy | Time saved per request | Approximate requests to break even |
+| :--- | ---: | ---: |
+| Carry over the H20 choice | 36.51 ms | **14,200** |
+| Use PyTorch with range writes | 8.96 ms | **58,000** |
+
+The [analysis](src/mind_the_cache/results/README.md) shows why batch 24 accounts for
+70% of the time saved over the H20 choice.
 
 ## What does program search find?
 
-We gave each search 180 seconds of GPU time. A search over the full sampler found two changes
+Each search had a budget of 180 GPU seconds. A search over the full sampler found two changes
 in every run. Each program combined adjacent writes and kept group sizes on the CPU. On new
 inputs these programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
 the best of eight handwritten choices.
@@ -169,30 +198,11 @@ The [data guide](docs/reproduce.md) distinguishes timings, saved resamples and p
 
 ## Citation
 
-The [paper](paper/mind-the-cache.pdf) and [citation metadata](CITATION.cff) describe this work.
-Please also cite [LPD](https://arxiv.org/abs/2507.01957) when building on its model or decoding schedule.
-
-```bibtex
-@software{firmansyah2026mindthecache,
-  title={Mind the Cache: GPU Attention Kernels
-         for Parallel Autoregressive Image Generation},
-  author={Firmansyah, Joseph and Huang, Rongjie and
-          Ding, Alexandra and Ghatti, Saisneha},
-  institution={Department of Electrical Engineering and Computer Science,
-               Massachusetts Institute of Technology},
-  url={https://github.com/joseph-mit/mind-the-cache},
-  year={2026}
-}
-
-@article{zhang2025locality,
-  title={Locality-aware Parallel Decoding for Efficient
-         Autoregressive Image Generation},
-  author={Zhang, Zhuoyang and Huang, Luke J and Wu, Chengyue and
-          Yang, Shang and Peng, Kelly and Lu, Yao and Han, Song},
-  journal={arXiv preprint arXiv:2507.01957},
-  year={2025}
-}
-```
+Use [CITATION.cff](CITATION.cff) or the **Cite this repository** link on GitHub to
+export the software citation in BibTeX or APA format. The [paper](paper/mind-the-cache.pdf)
+describes the experiments. Please also cite
+[Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) when building on
+the model or prediction schedule.
 
 ## License
 

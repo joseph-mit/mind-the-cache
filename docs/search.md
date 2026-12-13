@@ -6,7 +6,12 @@ The search found the same two changes in three independent runs. Combine adjacen
 to a single cache array. Keep the group sizes on the CPU so the next operation can start
 without waiting for the GPU to return a number.
 
-![A combined write, the wait for a group size and the savings from each change on H20 and L40S](figures/program_edits.svg)
+![Median latency falls by 9.2% by the time enumeration ends. Combining two writes saves more than moving group sizes to the CPU on both GPUs.](figures/program_edits.svg)
+
+The curve tracks the fastest valid program found so far in each of three runs. At each
+elapsed time, we compare the median of those three latencies with the median from the
+eight handwritten choices. The first point is the first time all three searches have
+a valid program. The red mark uses each run’s own enumeration deadline.
 
 ## How much of the program could the search change?
 

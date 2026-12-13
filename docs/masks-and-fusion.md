@@ -82,20 +82,22 @@ are projected and written (`abc_projection_control`, `abc_projection_scatter`,
 is split into exact visibility groups (`abc_split_sdpa`). `abc_hybrid` dispatches each step
 shape to a policy chosen offline. Run them with `mind-the-cache fusion-stages`.
 
-## One image against a batch
+## How does batch size affect the choice?
 
 On the same range-written cache at batch 1, the PyTorch reader took 199.10 ms per image and
 the fused kernel 189.56 ms. The fused kernel was faster in 6 of 7 blocks, but the 95% block
 interval includes no change. At batches 16, 24, 32, 40, 48 and 64 the PyTorch reader was
-fastest in all 42 blocks. A kernel that helps one image can lose on a batch.
+fastest in all 42 blocks. At batch 64 the median time for the whole batch was 790 ms.
 
-![Seven single-image measurements per reader, followed by throughput versus the time to return a complete batch.](figures/reader_batch.svg)
+![Each bar shows PyTorch time minus fused time for one matched pair. The curve follows PyTorch through six larger batches.](figures/reader_batch.svg)
 
 ### What changes on another GPU?
 
 At batch 24, fusion took 7.2% longer than direct reading for LPD on H20 and 18.0%
 less time on A100 PCIe. On both GPUs the same comparison favored fusion for RandAR.
 The [transfer protocol](experiments.md#other-models) specifies the workloads.
+The [tuning calculation](../src/mind_the_cache/results/README.md#when-does-a100-tuning-pay-for-itself)
+compares the cost of measuring all four readers on A100 with the saving on later requests.
 
 ![The effect of fusion across models and hardware, relative to direct reading on each workload](figures/reader_transfer.svg)
 

@@ -6,11 +6,15 @@ The analysis starts from two sets of measurements. The [first](data/) contains t
 reader and search records. The [second](studies/) covers sampler replay, prediction groups,
 step counts, model transfer and the additional controls. Each set has its own checksums.
 
-![Seven timings per reader at batch one and throughput versus time to a complete batch](../../../docs/figures/reader_batch.svg)
+![Seven paired differences for single images and throughput versus time to a complete batch](../../../docs/figures/reader_batch.svg)
 
-## From one row to Figure 8
+## From timing rounds to Figure 8
 
-[reader_sweep.csv](data/reader_sweep.csv) records one reader in one timing round. At each
+Each row of [reader_sweep.csv](data/reader_sweep.csv) records one reader in one timing round.
+For panel a, match PyTorch and fusion by round at batch one and subtract the fused time
+from the PyTorch time. A negative bar means that fusion took longer.
+
+For panel b, latency and throughput come from the same observation. At each
 batch size we take the median time per image over seven rounds. Multiplying the median
 by the batch size gives the time to return the batch. Dividing 1,000 by the median gives
 the number of images per second.
@@ -28,6 +32,34 @@ times = [
 assert len(times) == 7
 t = median(times)
 print(f"{64*t:.0f} ms to return the batch, {1000/t:.0f} images per second")
+```
+
+## When does A100 tuning pay for itself?
+
+One request can return many images. In the A100 study, a cycle of four requests contains
+1 + 16 + 24 + 64 = 105 images. The [held-out savings](studies/a100_reader_selection.csv)
+are times for entire batches relative to carrying the H20 rule over to A100.
+
+| Images in request | A100 | H20 rule | Tuned reader | Saving per request |
+| ---: | :--- | :--- | :--- | ---: |
+| 1 | SXM4 | Fused | PyTorch | 3.79 ms |
+| 16 | PCIe | Fused | Fused | 0.00 ms |
+| 24 | PCIe | Direct | Fused | 101.67 ms |
+| 64 | SXM4 | Direct | PyTorch | 40.58 ms |
+
+A cycle saves 146.04 ms. Dividing by four gives **36.51 ms per request**. Batch 24 alone
+accounts for 101.67 / 146.04, about 70% of the saving. With a one-time cost of 519.91 s,
+the estimate is 519,910 / 36.51 ≈ **14,200 requests**.
+
+The [study summary](studies/a100_tuning.json) supplies the tuning cost and the mean
+saving relative to PyTorch with range writes, **8.96 ms per request**. That mean applies
+to this particular mix. A different mix requires the corresponding per-batch measurements.
+
+```python
+from mind_the_cache.results.studies import tuning_cost
+
+print(tuning_cost()["approximate_requests"])
+# {'H20 rule': 14200, 'PyTorch': 58000}
 ```
 
 ## Where to look

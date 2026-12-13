@@ -2,7 +2,7 @@
 
 # Follow one patch through the cache
 
-How can changing two numbers in a memory write save time on a whole image?
+How much time can a generator save by replacing a list of addresses with a single range?
 In this tutorial you will trace one step of Locality-aware Parallel Decoding (LPD),
 reconstruct the comparison on a CPU and locate the code behind it.
 

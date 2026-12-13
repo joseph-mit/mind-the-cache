@@ -193,3 +193,28 @@ def test_spatial_disagreements_agree_with_saved_token_counts():
         assert samples["changed"].sum((1, 2)).tolist() == [0, 29, 9, 71]
     table = studies.table("paired_sample_agreement")
     assert len(table) == len({(r["class"], r["seed"], r["reader"]) for r in table}) == 9
+
+
+def test_tuning_cost_counts_requests_instead_of_images(results):
+    tune = results["a100"]
+    assert tune["savings_ms"]["H20 rule"] == pytest.approx(36.51)
+    assert tune["batch24_fraction"] == pytest.approx(101.67 / 146.04)
+    assert tune["approximate_requests"] == {"H20 rule": 14200, "PyTorch": 58000}
+    report = studies.report(results)
+    assert "| H20 rule | 36.51 ms | 14,200 |" in report
+    assert "| PyTorch | 8.96 ms | 58,000 |" in report
+
+
+def test_tuning_cost_rejects_duplicate_workload(monkeypatch):
+    rows = studies.table("a100_reader_selection")
+    monkeypatch.setattr(studies, "table", lambda _: rows[:-1] + rows[:1])
+    with pytest.raises(IntegrityError, match="duplicate A100"):
+        studies.tuning_cost()
+
+
+def test_tuning_cost_rejects_a_different_mix(monkeypatch):
+    record = studies.document("a100_tuning")
+    record["requests_per_batch_size"]["1"] = 2
+    monkeypatch.setattr(studies, "document", lambda _: record)
+    with pytest.raises(IntegrityError, match="one request per size"):
+        studies.tuning_cost()

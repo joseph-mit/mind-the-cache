@@ -231,6 +231,33 @@ def transfer():
     return result
 
 
+def tuning_cost():
+    """Recover the cost per request for the measured A100 mix in Table 3."""
+    summary = document("a100_tuning")
+    observations = table("a100_reader_selection")
+    gains = {int(r["batch"]): float(r["ms_saved_per_request"]) for r in observations}
+    # The PyTorch contrast was reported only for the equal mix.
+    mix = summary["requests_per_batch_size"]
+    sizes = {1, 16, 24, 64}
+    require(mix == {str(b): 1 for b in sizes}, "The reported PyTorch comparison needs one request per size")
+    require(len(observations) == len(sizes) and set(gains) == sizes, "Missing or duplicate A100 batch")
+    total = math.fsum(gains.values())
+    cost = summary["reported_tuning_seconds"]
+    contrasts = {
+        "H20 rule": total / len(gains),
+        "PyTorch": summary["reported_mean_saving_vs_pytorch_ms"],
+    }
+    require(math.isfinite(cost) and cost > 0, "Invalid tuning cost")
+    require(all(math.isfinite(v) and v > 0 for v in contrasts.values()), "No finite tuning break-even point")
+    return dict(
+        tuning_seconds=cost,
+        savings_ms=contrasts,
+        batch24_fraction=gains[24] / total,
+        # Inputs are rounded. Report estimates to the nearest hundred requests.
+        approximate_requests={k: int(round(cost * 1000 / v, -2)) for k, v in contrasts.items()},
+    )
+
+
 def frontier():
     """Compare completed, validated programs at the same elapsed time in each run."""
     records = table("h20_search_frontier")
@@ -305,6 +332,7 @@ def analyze():
         schedules=schedules(),
         sweep=step_sweep(),
         randar=transfer(),
+        a100=tuning_cost(),
         search=frontier(),
         reported_refinement=table("refinement"),
         layout_effect=layout_effect(),
@@ -435,6 +463,25 @@ def report(data):
             + " | ".join(f"{q['ms'][m]:.2f}" for m in READERS)
             + f" | {q['fused_wins']} | {q['reported_delta']:+.4f} [{q['reported_ci'][0]:+.4f}, {q['reported_ci'][1]:+.4f}] |"
         )
+    tune = data["a100"]
+    lines += [
+        "",
+        "## When does tuning on A100 recover its cost?",
+        "",
+        f"Tuning took {tune['tuning_seconds']:.2f} s for batches of 1, 16, 24 and 64. "
+        "Each request returns one batch. All four sizes occur equally often.",
+        "",
+        "| Starting policy | Saved per request | Approximate requests to break even |",
+        "| :--- | ---: | ---: |",
+    ]
+    for policy, ms in tune["savings_ms"].items():
+        lines.append(f"| {policy} | {ms:.2f} ms | {tune['approximate_requests'][policy]:,.0f} |")
+    lines += [
+        "",
+        f"Batch 24 accounts for {tune['batch24_fraction']:.0%} of the saving over the H20 rule. "
+        "We use the reported mean saving over PyTorch with range writes. "
+        "Break-even divides the one-time cost by the mean saving per request.",
+    ]
     err = data["key_error"]
     lines += [
         "",

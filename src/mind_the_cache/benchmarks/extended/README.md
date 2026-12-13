@@ -23,6 +23,13 @@ Each experiment fixes a different part of the generation process. The
 requests. [graph_summary.py](graph_summary.py) compares medians across campaigns.
 Profiling uses a separate process because tracing changes the cost of issuing work.
 
+### One image or a batch
+
+The [reader sweep](../readers.py) times PyTorch, direct reading and fusion on the same cache.
+In the [paired results](../../results/README.md#from-timing-rounds-to-figure-8), each pair
+of single-image timings uses the same input. At larger batch sizes, multiply
+milliseconds per image by the batch size to recover how long the caller waited.
+
 ### Prediction groups
 
 [schedules.py](schedules.py) constructs the controls. [schedule_eval.py](schedule_eval.py)

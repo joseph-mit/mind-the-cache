@@ -146,6 +146,11 @@ and counts on a CPU before launching a run.
 
 ## Step budget
 
+The released 20-step sampler took 216.98 ms in this experiment. The optimized sampler can
+fit 24 steps in that time. Among the settings within this budget, 20 steps still gave the
+lowest estimated Fréchet Inception Distance (FID). Each point uses a fresh timing comparison
+at the stated step count, with graph replay disabled.
+
 ![At 24 steps the range writer fits in the time released LPD takes for 20 steps](figures/step_budget.svg)
 
 ```bash

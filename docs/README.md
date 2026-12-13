@@ -2,7 +2,7 @@
 
 [Repository](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Notebook](../notebooks/reproduce.ipynb) · [Experiments](experiments.md)
 
-A position marker lasts one step. The patch that replaces it can influence every step
+In Locality-aware Parallel Decoding (LPD), a position marker lasts one step. The patch that replaces it can influence every step
 that follows. This difference explains why we can discard some rows, why we keep others
 and why moving a group boundary changes the image.
 
@@ -15,6 +15,7 @@ and why moving a group boundary changes the image.
 | Understand one prediction | [Follow a patch](tutorial.md) | How 18 scattered patches fit into one range of addresses |
 | Check a claim in the paper | [From measurements to figures](reproduce.md) | Which records, calculations and uncertainty estimates support the result |
 | Collect new measurements | [Experiment guide](experiments.md) | Hardware, checkpoints, commands and outputs for each study |
+| Estimate how many requests repay tuning | [A100 comparison](../src/mind_the_cache/results/README.md#when-does-a100-tuning-pay-for-itself) | How the request mix and starting policy affect the answer |
 | Inspect a kernel | [Masks and fusion](masks-and-fusion.md) | How three readers implement the same visibility rule |
 | Test a modification | [Measurement protocols](protocols.md) | Which numerical checks run before the timer starts |
 | Compare search strategies | [Program search](search.md) | Which edits transferred to new inputs and a second GPU |
