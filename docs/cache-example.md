@@ -1,4 +1,4 @@
-[Mind the Cache](../README.md) · [Guides](README.md) · [Paper](../paper/mind-the-cache.pdf) · [Experiments](experiments.md)
+[Mind the Cache](../README.md) · [Guides](README.md) · [Experiments](experiments.md)
 
 # Which rows survive a decoding step?
 

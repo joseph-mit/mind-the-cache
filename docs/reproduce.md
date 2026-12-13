@@ -1,4 +1,4 @@
-[Mind the Cache](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Experiments](experiments.md)
+[Mind the Cache](../README.md) · [Experiments](experiments.md)
 
 # From measurements to figures
 
@@ -82,7 +82,6 @@ illustrate the prediction order. The dog images are actual generations. The maps
 Figure 9 preserve the recorded spatial disagreements. Rebuilding that figure uses the
 saved maps and images. The [source records](../src/mind_the_cache/results/studies/) include the step of first divergence and final token agreement for three inputs.
 
-The wrapper also draws `request_times.svg` and `readers_by_batch.svg`. The
-[paper](../paper/mind-the-cache.pdf) contains the full set of illustrations.
+The wrapper also draws `request_times.svg` and `readers_by_batch.svg`.
 
 [Integrity checks](../src/mind_the_cache/results/integrity.py) · [Study analysis](../src/mind_the_cache/results/studies.py) · [Figure source](../src/mind_the_cache/results/figures.py) · [Tests](../tests/test_studies.py)

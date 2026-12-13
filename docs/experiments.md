@@ -1,4 +1,4 @@
-[Mind the Cache](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Tutorial](tutorial.md) · [Data guide](reproduce.md)
+[Mind the Cache](../README.md) · [Tutorial](tutorial.md) · [Data guide](reproduce.md)
 
 # Experiments
 

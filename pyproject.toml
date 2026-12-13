@@ -42,7 +42,6 @@ mind-the-cache = "mind_the_cache.cli:main"
 
 [project.urls]
 Repository = "https://github.com/joseph-mit/mind-the-cache"
-Paper = "https://github.com/joseph-mit/mind-the-cache/blob/main/paper/mind-the-cache.pdf"
 "LPD paper" = "https://arxiv.org/abs/2507.01957"
 "LPD code" = "https://github.com/mit-han-lab/lpd"
 

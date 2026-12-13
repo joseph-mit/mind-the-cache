@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="paper/mind-the-cache.pdf"><b>Paper</b></a>&emsp;·&emsp;
+  <a href="#results">Results</a>&emsp;·&emsp;
   <a href="#reproduce">Reproduce</a>&emsp;·&emsp;
   <a href="docs/README.md">Guides</a>&emsp;·&emsp;
   <a href="docs/tutorial.md">Tutorial</a>&emsp;·&emsp;
@@ -20,9 +20,64 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
 </p>
 
+<p align="center">
+  To rebuild the figures and tables, run <code>./reproduce.sh</code>.
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-speed.svg" width="100%" alt="The revised LPD-L cache reduced generation time by 33% and matched the original Fréchet Inception Distance (FID). Released LPD 242.49 ms, index-list writes 194.31 ms, range writes 162.27 ms.">
+</p>
+
+<p align="center"><a href="#results">Results&nbsp;›</a>&emsp;&emsp;<a href="#reproduce">Reproduce&nbsp;›</a></p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-step.svg" width="100%" alt="Inside one step. Saving keys and values cost more than attention itself. Each layer saves the keys and values of every sampled token so later steps can reuse them. This store is the key–value (KV) cache. In released LPD, GPU time per image summed over 24 layers and 20 steps was 19.67 ms for computing queries, keys and values, 29.21 ms for writing the KV cache, 25.02 ms for attention and 3.69 ms for projecting the output. Each layer turns its inputs into queries, keys and values. Attention uses the saved keys and values to predict tokens for the new positions. The new tokens feed the next step, 20 steps in all.">
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-layer.svg" width="100%" alt="Where keys and values go inside a layer. Sampled tokens from the last step and the positions to fill in this step go into the layer, which computes a query, key and value for each. The sampled tokens' keys and values are written to the KV cache after those saved from earlier steps. The temporary keys and values for positions to fill are discarded after the step. Attention gives outputs for the sampled tokens and for the positions to fill. Only the positions read the keys used once. After the last of the 24 layers, tokens are picked for the positions, and they become sampled tokens for the next step.">
+</p>
+
+<p align="center"><a href="docs/masks-and-fusion.md">Masks and fusion&nbsp;›</a></p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-cache.svg" width="100%" alt="How it works. LPD picks the order before it starts, so before each step we know which cache rows it will fill. Rows 0 to 7 are already in the cache; a step adds rows 8 and 9, which are kept, and query rows 10 and 11, which are dropped after the step. With an index list, each row carries its own destination and the GPU runs a scatter. The GPU can instead copy two slices, [8, 10) and [10, 12).">
+</p>
+
+<p align="center"><a href="docs/cache-example.md">Follow a cache write&nbsp;›</a></p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-search.svg" width="100%" alt="GPT-6.1 Sol edited three functions in the sampler. Our best hand-tuned version takes 158.98 ms. The model's best program takes 143.83 ms, 9.5 percent less. The edits include one combined write and a Python integer for the group size.">
+</p>
+
+<p align="center"><a href="docs/search.md">Program search&nbsp;›</a></p>
+
+<br>
+
+<p align="center">
+  <img src="docs/figures/tile-quality.svg" width="100%" alt="Image quality. Range writes matched released LPD on all token scores and every cache row checked in the 20- and 32-step replays. In a separate test, all 2,048 Inception features matched for each of 50,000 image pairs. Both FID scores were 2.3664.">
+</p>
+
+<p align="center"><a href="docs/protocols.md">Experiment protocols&nbsp;›</a></p>
+
+<br>
+
+## Results
+
 **One image in 59 ms.** On an NVIDIA H20, we cut the median time to a decoded image from
 **223.37 ms to 58.66 ms**, a **3.81× speedup** over eager PyTorch. The model weights, patch
-order and number of sampling steps stay the same.
+order and number of sampling steps stay the same. The 33% saving above measures the cache
+redesign alone. The 3.81× result includes preparing and replaying the sampler in a separate experiment.
 
 [Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) predicts distant patches
 together. They can lie on opposite sides of the image and still occupy consecutive slots in the
@@ -147,7 +202,7 @@ released RandAR. The [kernel guide](docs/masks-and-fusion.md) explains the opera
 </p>
 
 On A100, the time required to choose among four readers was **519.91 seconds**. How long
-until that investment pays for itself? In the [A100 comparison](paper/mind-the-cache.pdf),
+until that investment pays for itself? In the A100 experiment,
 each request returns one batch. Sizes 1, 16, 24 and 64 occur equally often.
 
 | Starting policy | Time saved per request | Approximate requests to break even |
@@ -199,10 +254,19 @@ The [data guide](docs/reproduce.md) distinguishes timings, saved resamples and p
 ## Citation
 
 Use [CITATION.cff](CITATION.cff) or the **Cite this repository** link on GitHub to
-export the software citation in BibTeX or APA format. The [paper](paper/mind-the-cache.pdf)
-describes the experiments. Please also cite
+export the software citation in BibTeX or APA format. Please also cite
 [Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) when building on
 the model or prediction schedule.
+
+## Measurement notes
+
+<p><sub>¹ Cache timings cover sampling through image decoding on one NVIDIA H20 at batch one, with 20 steps, bfloat16 arithmetic and guidance 4.8. Each median covers seven shuffled rounds after two warmups.</sub></p>
+
+<p><sub>² The PyTorch profile of released LPD sums GPU time for each operation across all 24 layers and 20 steps of one image.</sub></p>
+
+<p><sub>³ Search times are medians of three runs with a budget of 180 GPU seconds each. GPT-6.1 Sol proposed edits. We evaluated the selected programs on batches of four new inputs.</sub></p>
+
+<p><sub>⁴ We checked token scores and selected cache rows at every step in one 20-step replay and two 32-step replays. The separate image-quality test used 50,000 pairs at batch 16 and the ImageNet 256 reference statistics.</sub></p>
 
 ## License
 

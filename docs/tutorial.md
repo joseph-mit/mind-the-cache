@@ -1,4 +1,4 @@
-[Mind the Cache](../README.md) · [Paper](../paper/mind-the-cache.pdf) · [Experiments](experiments.md)
+[Mind the Cache](../README.md) · [Experiments](experiments.md)
 
 # Follow one patch through the cache
 

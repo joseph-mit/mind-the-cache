@@ -1,4 +1,4 @@
-[Mind the Cache](../README.md) · [Guides](README.md) · [Paper](../paper/mind-the-cache.pdf)
+[Mind the Cache](../README.md) · [Guides](README.md)
 
 # Which changes save time on new inputs?
 
@@ -55,8 +55,7 @@ The [reported medians](../src/mind_the_cache/results/studies/refinement.csv) sum
 five runs per method at batch one, 20 steps, on H20. The original comparison above has
 [trial histories](../src/mind_the_cache/results/studies/h20_search_frontier.csv)
 and [held-out measurements](../src/mind_the_cache/results/data/search_heldout.csv).
-Appendix G of the [paper](../paper/mind-the-cache.pdf) also describes a pilot in which
-Astra ranked a fixed menu of proposals.
+In a separate pilot, Astra ranked a fixed menu of proposals.
 
 ## What each winner changed
 
