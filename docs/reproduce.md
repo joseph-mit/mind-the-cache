@@ -29,7 +29,11 @@ computing a speedup. [Table source](../src/mind_the_cache/results/report.py)
 
 ## Which records support each comparison?
 
-Table 1 combines the 20-step observations from Figures 1, 5, 7 and 8.
+`table1.csv` collects nine results across the cache, replay, image quality, RandAR and
+search experiments. `table4.csv` divides each extra setup cost by the measured saving
+per request. Four H20 rows count single images. The two A100 estimates use a mix of
+four batch sizes and round to the nearest hundred requests. `latency.csv` contains
+the eight timing contrasts with their paired intervals.
 File names below are relative to the two linked directories. Every timing comparison
 uses records from the same experiment on both sides.
 
@@ -42,8 +46,12 @@ uses records from the same experiment on both sides.
 | Figure 6 | `schedules.json`, `schedule_blocks.csv`, `schedule_draws.csv` | Rebuild the attention counts, compare 30 paired timings and take quantiles of saved paired FID differences |
 | Figure 7 | `step_blocks.csv`, `step_quality.csv` | Recompute timings at each guidance setting and join the reported quality estimates |
 | Figure 8 | `reader_sweep.csv`, `projection_pair.csv` | Compare readers at each batch size, then hold the context projection fixed |
+| Section 7, Appendix D | `tile_blocks.json` | Recompute the median paired saving across 11 blocks per shape and check the projection and attention heights |
+| Figure 16 | `paired_grid.json` | Read the recorded token and pixel checks. Use [a GPU](experiments.md#check-the-image-grid) for a new comparison |
 | Section 8 | `environments.json`, `paired_sample_agreement.csv`, `paired_outputs.npz` | Report the paired feature check and sample agreement |
-| Section 9 | `search_runs.csv`, `search_heldout.csv`, `h20_search_frontier.csv`, `refinement.csv` | Check the selected programs, compare held-out medians and truncate each search at the enumeration deadline. Follow-up medians are reported separately |
+| Section 9 | `search_runs.csv`, `search_heldout.csv`, `h20_search_frontier.csv`, `equal_budget.csv` | Check the selected programs, compare held-out medians and truncate each search at the enumeration deadline |
+| Figure 11, Appendix G | `refinement_runs.csv`, `candidates.json`, `source_changes.json`, `confirmation.csv` | Reconstruct each program, verify the winner, pair fresh timings and count later proposals that passed |
+| Appendix G | `feedback_runs.csv`, `matched_trials.csv`, `matched_timing.csv`, `transfer_checks.json` | Compare timing feedback at equal numbers of valid choices and inspect fallback rules |
 | Section 10 | `reader_transfer_batch16.csv`, `reader_transfer_batch24.csv`, `scaling.csv` | Compare the two custom readers across devices and tabulate native model timings |
 | Section 10, Appendix F.1.1 | `a100_reader_selection.csv`, `a100_tuning.json` | Average four per-request savings, compare with the reported PyTorch contrast and divide tuning time by each saving |
 | Section 10, Appendix F | `randar.csv`, `randar_quality.json`, `randar_saved_key.csv` | Recompute latencies from 72 rounds per batch, read quality and memory summaries and measure the effect of restoring earlier keys |
@@ -78,10 +86,12 @@ After the default run, activate the environment in the same checkout.
 
 ```bash
 source .venv/bin/activate
-mind-the-cache verify-results
-mind-the-cache results
+export PYTHONPATH="$PWD/src"
+python -m mind_the_cache verify-results
+python -m mind_the_cache results
 python -m mind_the_cache.results.studies --out runs/analysis
 python -m mind_the_cache.results.figures --out runs/figures --formats pdf svg
+python -m mind_the_cache.results.web --data runs/analysis/studies.json --out runs/figures/web
 ```
 
 Open a figure by selecting its filename below. The PDF and SVG versions share a filename stem.
@@ -99,6 +109,8 @@ Open a figure by selecting its filename below. The PDF and SVG versions share a 
 | [`figure6_golden_retriever`](figures/figure6_golden_retriever.svg) | 9 · When token sequences diverge | All four saved outputs and nine comparisons over three inputs |
 | [`randar_saved_key`](figures/randar_saved_key.svg) | 10 · Full and selective fusion | H20 prediction errors and 72 timing rounds per batch |
 | [`program_edits`](figures/program_edits.svg) | 11 · Time saved by each edit | H20 search events, H20 ranges and L40S ablations of the same programs |
+| [`panels/tile_boundary`](figures/panels/tile_boundary.svg) | 8 · Packing across the tile boundary | Twelve layer shapes, 11 paired blocks each |
+| [`panels/feedback`](figures/panels/feedback.svg) | 11 · Later proposals passing validation | Three feedback conditions for two proposal models |
 | [`reader_transfer`](figures/reader_transfer.svg) | 12 · Changing the GPU or model | Per-reader timings from H20 and two A100 variants |
 
 The numbered figures are written as PDF and SVG. The tiger is a photograph used to
@@ -106,7 +118,9 @@ illustrate the prediction order. The dog images are actual generations. The maps
 Figure 9 preserve the recorded spatial disagreements. Rebuilding that figure uses the
 saved maps and images. The [source records](../src/mind_the_cache/results/studies/) include the step of first divergence and final token agreement for three inputs.
 
-The wrapper also draws `request_times.svg`, `readers_by_batch.svg`, [`payback.svg`](figures/payback.svg)
+The two panels appear beside the corresponding comparisons in the paper.
+The [web graphics](figures/web/) use the same measurements with larger type and
+direct labels for GitHub. The wrapper also draws `request_times.svg`, `readers_by_batch.svg`, [`payback.svg`](figures/payback.svg)
 and [`request_costs.svg`](figures/request_costs.svg).
 The [setup calculation](../src/mind_the_cache/results/README.md#when-does-replay-pay-for-itself)
 uses the six campaign medians and shows how many runs favor replay after setup.

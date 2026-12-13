@@ -9,6 +9,8 @@
 #   ./reproduce.sh --profile        add Nsight Systems traces to --graphs
 #   ./reproduce.sh --readers        check and time three readers at seven batch sizes
 #   ./reproduce.sh --regroup        compare the two schedules with equal attention counts
+#   ./reproduce.sh --tiles          measure one layer at 31, 32, 33 and 40 active rows
+#   ./reproduce.sh --grid           compare the 16 paired token grids and decoded images
 #   ./reproduce.sh --steps          measure 16, 20, 24 and 32 steps
 #
 # GPU experiments can be combined. --fid adds quality tests to --gpu, --regroup
@@ -19,7 +21,7 @@
 
 set -euo pipefail
 cd "$(dirname "$0")"
-pairs=0 gpu=0 fid=0 graphs=0 profile=0 readers=0 regroup=0 steps=0 install=1 out=""
+pairs=0 gpu=0 fid=0 graphs=0 profile=0 tiles=0 grid=0 readers=0 regroup=0 steps=0 install=1 out=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --gpu) gpu=1 ;;
@@ -31,6 +33,8 @@ while [[ $# -gt 0 ]]; do
             fi
             pairs="$2"; shift ;;
         --profile) graphs=1; profile=1 ;;
+        --tiles) tiles=1 ;;
+        --grid) grid=1 ;;
         --readers) readers=1 ;;
         --regroup) regroup=1 ;;
         --steps) steps=1 ;;
@@ -42,7 +46,7 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
-measure=$((gpu + graphs + readers + regroup + steps + pairs))
+measure=$((gpu + graphs + readers + regroup + steps + pairs + tiles + grid))
 if (( fid && ! (gpu || regroup || steps) )); then
     echo "--fid needs --gpu, --regroup or --steps" >&2
     exit 2
@@ -71,12 +75,19 @@ extras="plots"
 if (( regroup || steps )); then extras="plots,assets,schedules"; fi
 [[ $fid -eq 1 ]] && extras="plots,assets,quality"
 if [[ $install -eq 1 ]]; then
-    step "Installing mind-the-cache[$extras] into .venv"
+    step "Preparing the Python environment in .venv"
     [[ -d .venv ]] || "$python" -m venv .venv
     python=".venv/bin/python"
     "$python" -m pip install --quiet --upgrade pip
-    "$python" -m pip install --quiet ".[$extras]"
+    if (( measure )); then
+        "$python" -m pip install --quiet ".[$extras]"
+    else
+        # The analysis runs directly from src. Avoid downloading PyTorch or CUDA on a CPU.
+        "$python" -m pip install --quiet "numpy>=1.24" "matplotlib>=3.7" "pillow>=9"
+    fi
 fi
+# Always analyze this checkout, including with an existing environment.
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 mtc() { "$python" -m mind_the_cache "$@"; }
 mkdir -p "$out"
 
@@ -95,6 +106,7 @@ step "Drawing the charts"
 mtc plots --out "$out/figures"
 
 "$python" -m mind_the_cache.results.figures --out "$out/figures"
+"$python" -m mind_the_cache.results.web --data "$out/studies.json" --out "$out/figures/web"
 cat "$out/studies.md"
 
 if [[ $measure -eq 0 ]]; then
@@ -115,11 +127,22 @@ if torch.cuda.device_count() != 1 or torch.version.hip is not None or not torch.
 print(torch.cuda.get_device_name(0))
 EOF
 
-step "Downloading and verifying the checkpoint, tokenizer and decoding orders"
-if [[ $fid -eq 1 ]]; then mtc prepare --with-fid-stats; else mtc prepare; fi
-
 runs="$out/runs"
 mkdir -p "$runs"
+if (( tiles )); then
+    step "Timing the marker projection on both sides of the 32-row boundary"
+    "$python" -m mind_the_cache.benchmarks.extended.tiles --out "$runs/tiles"
+    if (( measure == 1 )); then
+        step "Done. Results are in $out"
+        exit 0
+    fi
+fi
+step "Downloading and verifying the checkpoint, tokenizer and decoding orders"
+if [[ $fid -eq 1 ]]; then mtc prepare --with-fid-stats; else mtc prepare; fi
+if (( grid )); then
+    step "Matching the tokens and pixels in the 16-image grid"
+    "$python" -m mind_the_cache.benchmarks.extended.grid --out "$runs/grid"
+fi
 launch() { "$python" -m mind_the_cache.benchmarks.extended.launch "$@"; }
 if (( pairs )); then
     step "Checking tokens and decoded pixels for $pairs paired images"

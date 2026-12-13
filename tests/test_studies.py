@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from mind_the_cache.benchmarks.extended import launch
-from mind_the_cache.results import studies
+from mind_the_cache.results import experiments, studies
 from mind_the_cache.results.integrity import IntegrityError
 
 
@@ -137,11 +137,76 @@ def test_schedule_inputs_and_guidance(commands, tmp_path, quality):
     assert ("--timing-only" in commands[-1][0]) != quality
 
 
-def test_refinement_preserves_unreported_cells(results):
-    reported = results["reported_refinement"]
-    available = [r for r in reported if r["fresh_ms"]]
-    assert len(reported) == 5 and len(available) == 3
-    assert min(available, key=lambda x: float(x["fresh_ms"]))["method"] == "Conventional tuning"
+def test_search_feedback_and_paired_savings(results):
+    ref = results["refinement"]
+    assert ref["counts"] == {
+        "blind": [[10, 20], [7, 20], [9, 20], [16, 40]],
+        "correctness": [[8, 18], [19, 20], [19, 20], [38, 40]],
+        "feedback": [[9, 20], [20, 20], [20, 20], [40, 40]],
+    }
+    assert ref["chosen"] == {"decode": 21, "start": 8, "off": 1}
+    assert [ref["totals"][k] for k in ("api_completed", "input_tokens", "output_tokens")] == [60, 137926, 41176]
+    assert len(ref["rows"]) == 8
+    references = studies.table("refinement")
+    for actual, reference in zip(ref["rows"], references, strict=True):
+        assert actual["method"] == reference["method"]
+        for key in ("selection_ms", "fresh_ms", "paired_gain_ms", "batch4_20_ms", "batch4_32_ms"):
+            rounded = "" if actual[key] is None else f"{actual[key]:.2f}"
+            assert rounded == reference[key]
+    best_time = min(ref["rows"], key=lambda r: r["fresh_ms"])
+    best_gain = max(ref["rows"], key=lambda r: r["paired_gain_ms"])
+    assert best_time["method"] == "GPT-6.1 Sol, no feedback"
+    assert round(best_time["fresh_ms"], 2) == 142.40
+    assert best_gain["method"] == "Conventional tuning"
+    assert round(best_gain["paired_gain_ms"], 2) == 1.63
+
+
+def test_break_even_and_headline_tables(results):
+    assert [r["requests"] for r in experiments.payback(results)] == [4, 2110, 1408, 7471, 14200, 58000]
+    contrasts = experiments.highlights(results)
+    assert len(contrasts) == 9
+    assert [row[4] for row in contrasts[:3]] == ["-16.5%", "-33.1%", "-73.7%"]
+
+
+def test_packing_reverses_at_the_tile_boundary(results):
+    batch = {r["total_rows"]: r for r in results["tiles"] if r["batch"] == 24}
+    assert [round(batch[n]["paired_saving_pct"], 1) for n in (32, 33, 40)] == [14.8, -14.9, -15.9]
+    assert sum(r["faster_blocks"] for r in results["tiles"] if r["total_rows"] > 32) == 1
+    records = studies.document("tile_blocks")
+    records[0]["gate"]["committed_context_kv_exact"] = False
+    with pytest.raises(IntegrityError, match="parity"):
+        experiments.projection(records)
+
+
+def test_grid_checks_tokens_and_raw_pixels_independently():
+    import hashlib
+
+    import numpy as np
+    from mind_the_cache.benchmarks.extended.grid import compare
+
+    ids = np.zeros((16, 256), dtype=np.int64)
+    rgb = np.zeros((16, 256, 256, 3), dtype=np.uint8)
+    assert compare((ids, rgb), (ids, rgb)) == hashlib.sha256(rgb.tobytes()).hexdigest()
+    for i in range(2):
+        candidate = (ids.copy(), rgb.copy())
+        candidate[i][5].flat[0] = 1
+        with pytest.raises(ValueError, match=r"indices \[5\]"):
+            compare((ids, rgb), candidate)
+
+
+def test_readme_graphics_are_reproducible(results, tmp_path):
+    from xml.etree import ElementTree
+
+    pytest.importorskip("matplotlib")
+    from mind_the_cache.results import web
+
+    web.build(results, tmp_path)
+    expected = {"overview", "replay", "regroup", "batches", "boundary", "transfer", "feedback", "cpu", "gpu"}
+    assert {p.stem for p in tmp_path.glob("*.svg")} == expected
+    for path in tmp_path.glob("*.svg"):
+        svg = ElementTree.parse(path)
+        assert svg.findtext("{http://www.w3.org/2000/svg}title")
+        assert svg.findtext("{http://www.w3.org/2000/svg}desc")
 
 
 def test_all_paper_figures_are_drawn_from_installed_records(tmp_path, monkeypatch):
@@ -167,6 +232,7 @@ def test_all_paper_figures_are_drawn_from_installed_records(tmp_path, monkeypatc
         "reader_transfer",
     }
     assert {p.stem for p in tmp_path.glob("*.pdf")} == names
+    assert {p.stem for p in (tmp_path / "panels").glob("*.pdf")} == {"feedback", "tile_boundary"}
     for name in names:
         assert (tmp_path / f"{name}.pdf").read_bytes().startswith(b"%PDF-")
 

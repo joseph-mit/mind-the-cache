@@ -36,6 +36,20 @@ In the [paired results](../../results/README.md#from-timing-rounds-to-figure-8),
 of single-image timings uses the same input. At larger batch sizes, multiply
 milliseconds per image by the batch size to recover how long the caller waited.
 
+### The tile boundary
+
+[tiles.py](tiles.py) runs the [projection kernel](tile_kernel.py) with its original
+row placement and with the markers packed into 32 rows. Run `./reproduce.sh --tiles`
+to time all twelve shapes. [The measurements](../../../../docs/masks-and-fusion.md#the-32-row-boundary)
+separate changes in row placement from changes in tile height.
+
+### Token and pixel agreement
+
+[grid.py](grid.py) uses independent random streams for the 16 images in the
+[paired grid](../../../../docs/experiments.md#check-the-image-grid). Run
+`./reproduce.sh --grid` to compare indexed and consecutive writes. The replay
+check above compares execution modes. The two tests isolate different changes.
+
 ### Prediction groups
 
 [schedules.py](schedules.py) constructs the controls. [schedule_eval.py](schedule_eval.py)
@@ -63,4 +77,4 @@ RandAR can retain information about earlier position queries. Compare the
 [selective fusion](randar_selective.py). The [transfer instructions](../../../../docs/experiments.md#other-models)
 list the additional assets and the RandAR revision.
 
-![Full fusion versus selective fusion on RandAR. Preserving the original keys halves the mean absolute error in scores and costs about 70 percent more time.](../../../../docs/figures/randar_saved_key.svg)
+![A retained position key affects a later prediction on RandAR. At batch 24 on H20, selective fusion halves mean score error and costs 34.8 ms per image.](../../../../docs/figures/randar_saved_key.svg)

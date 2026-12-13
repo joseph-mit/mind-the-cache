@@ -37,7 +37,7 @@ cd mind-the-cache
 ```
 
 You need Bash and Python 3.10 or later. The script creates `.venv` and installs the
-package. It checks the data before computing the tables. Choose a new output path
+plotting dependencies. It checks the data before computing the tables. Choose a new output path
 on each run, or omit `--out` for a timestamped directory.
 
 | Open under `reproduction/first/` | What to look for |
@@ -73,7 +73,7 @@ The two reductions describe the same final implementation with different startin
 Run this from the repository root. It reads the released group sizes without loading any weights.
 
 ```bash
-.venv/bin/python - <<'PY'
+PYTHONPATH=src .venv/bin/python - <<'PY'
 from mind_the_cache.cache.schedule import load_groups, steps
 
 plan = steps(load_groups(256, 20))
@@ -92,21 +92,21 @@ an empty patch. Its replacement supplies the content of that patch to later pred
 In the [index-list control](../src/mind_the_cache/cache/harness.py), each destination
 has its own entry in a tensor. The [range writer](../src/mind_the_cache/cache/layouts.py)
 uses the endpoints directly. For a group occupying rows 8 through 11, the difference
-looks like this in PyTorch.
+can be checked directly with NumPy in the CPU environment. The GPU kernels use the same indices.
 
 ```python
-import torch
+import numpy as np
 
 # One image, two attention heads, twelve slots, three values per slot
-indexed = torch.zeros(1, 2, 12, 3)
-ranged = torch.zeros_like(indexed)
-source = torch.arange(24, dtype=indexed.dtype).reshape(1, 2, 4, 3)
+indexed = np.zeros((1, 2, 12, 3))
+ranged = np.zeros_like(indexed)
+source = np.arange(24, dtype=indexed.dtype).reshape(1, 2, 4, 3)
 
-indices = torch.tensor([8, 9, 10, 11])
+indices = np.array([8, 9, 10, 11])
 indexed[:, :, indices] = source
 ranged[:, :, 8:12] = source
 
-assert torch.equal(indexed, ranged)
+assert np.array_equal(indexed, ranged)
 ```
 
 [One step in detail](cache-example.md) gives the visibility rules for these rows.

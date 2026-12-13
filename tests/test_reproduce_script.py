@@ -17,7 +17,7 @@ def test_script_parses():
 def test_help_lists_the_modes():
     result = run("--help")
     assert result.returncode == 0
-    for mode in ("./reproduce.sh --gpu", "--fid", "--no-install", "--out"):
+    for mode in ("./reproduce.sh --gpu", "--grid", "--tiles", "--fid", "--no-install", "--out"):
         assert mode in result.stdout
 
 

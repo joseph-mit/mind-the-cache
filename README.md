@@ -21,16 +21,19 @@
 </p>
 
 <p align="center">
-  <a href="#reproduce"><code>./reproduce.sh</code></a> &nbsp; Rebuild the results on a CPU
-  &emsp;·&emsp;
-  <a href="#collect-new-measurements"><code>./reproduce.sh --gpu</code></a> &nbsp; Run the cache experiments on a GPU
+  <a href="#reproduce"><img src="docs/figures/web/cpu.svg" width="48%" alt="Rebuild results on a CPU"></a>&nbsp;
+  <a href="#collect-new-measurements"><img src="docs/figures/web/gpu.svg" width="48%" alt="Run experiments on a GPU"></a>
 </p>
 
 ## Results
 
-A preview that refreshes ten times a second has **100 ms** to generate and display an image.
-On one NVIDIA H20, we cut the median time to generate a decoded 256 × 256 image from
-**223.37 ms to 58.66 ms**. That leaves about 41 ms for the rest of the preview.
+An autoregressive image generator draws a few patches at a time. Each prediction depends on
+what the model has drawn so far. **Where the next patches go is already known.** Planning
+those writes in advance and replaying the GPU work for each step cut the time to generate
+a 256 × 256 image from **223.37 ms to 58.66 ms** on one NVIDIA H20.
+
+For a preview that refreshes ten times a second, the entire frame has to fit in 100 ms.
+At the measured median, generation leaves **41 ms** for the rest of the application.
 
 The red outlines above mark patches the model draws together.
 [Locality-aware Parallel Decoding](https://arxiv.org/abs/2507.01957) (LPD) groups distant
@@ -38,10 +41,11 @@ patches so that each can use its neighbors from earlier steps. The red strip und
 shows where the model stores information for later use in its key–value (KV) cache.
 Patches on opposite sides of the image occupy adjacent slots in memory.
 
-We know the addresses before we know what the patches will contain. We use that fact twice.
-We plan the cache writes, then record the GPU operations for each step and replay them with
-fresh inputs. The **3.81× speedup** compares this sampler with eager PyTorch after warmup.
-Both use standard PyTorch attention, the same weights and the same 20-step schedule.
+With preparation and step replay, the sampler runs **3.81× as fast** as eager PyTorch
+after warmup. Both use standard PyTorch attention, the same weights and the same 20 prediction
+steps. We time the full request through conversion of the sampled tokens to pixels.
+
+[How replay works](#where-the-rest-of-the-time-goes) &nbsp;·&nbsp; [Why one row matters](#why-one-row-matters) &nbsp;·&nbsp; [Which edits pass](#what-does-feedback-change)
 
 <p align="center">
   <img src="docs/figures/payback.svg" width="100%" alt="Recording and preparing the sampler takes 0.63 seconds. With one image per request, the estimated total time falls below eager PyTorch at image four. Eight images take 1.10 seconds with replay versus 1.79 seconds in eager mode.">
@@ -109,15 +113,19 @@ cd mind-the-cache
 
 With Bash and Python 3.10 or later, the script creates a virtual environment, installs dependencies,
 checks the saved measurements and recomputes the timing comparisons. A CPU is enough.
-The first run needs internet access. Model weights are only needed for [new GPU runs](#collect-new-measurements).
+The first run downloads NumPy, Matplotlib and Pillow. You can rebuild the results without
+PyTorch, model weights or an API key.
 
 Each run creates a folder under `reproduction/`. Start with **`results.md`**.
 
 | Output | What to check |
 | :--- | :--- |
 | `results.md` | Timing tables, uncertainty intervals and image-quality comparisons |
+| `table1.csv` and `table4.csv` | Nine headline comparisons and the six estimates of when setup pays off |
+| `latency.csv` | Eight paired timing comparisons with uncertainty intervals |
+| `refinement.csv` and `winners.csv` | Follow-up search results and the program selected in each run |
 | `controls.csv` | [Five comparisons](docs/reproduce.md#why-do-the-starting-times-differ) with their reference times, alternatives and source files |
-| `figures/` | [All 12 main figures](docs/reproduce.md#rebuild-individual-outputs) in PDF and SVG, plus four summary charts |
+| `figures/` | [All 12 main figures](docs/reproduce.md#rebuild-individual-outputs) in PDF and SVG, two experiment panels, four charts and nine README graphics |
 | `results.json` and `studies.json` | Machine-readable results, including the six process medians behind each replay estimate |
 | `verify.txt` | Integrity checks for the measurements and selected programs |
 
@@ -141,7 +149,7 @@ information. Once the model samples a token, it knows **what** it drew. The next
 about that token in the marker's old slot.
 
 <p align="center">
-  <img src="docs/figures/overview.svg" width="100%" alt="Slot 149 holds a marker at step 15 and a sampled token at step 16. Two separate kernel experiments avoid a copy or skip masked pairs. With standard PyTorch attention, preparation cuts time per image from 223.37 to 151.31 ms and replay to 58.66 ms.">
+  <img src="docs/figures/web/overview.svg" width="100%" alt="At step 15 the red marker in slot 149 specifies where to draw. At step 16 the blue token in the same slot supplies context for later predictions.">
 </p>
 
 In a profile of the [released generator](https://github.com/mit-han-lab/lpd), updating the
@@ -162,6 +170,11 @@ In the quality test we used a combined range write and batches of 16. An Incepti
 describes each image with 2,048 numbers. All 2,048 matched in every one of the 50,000 image pairs
 generated with the original and revised writes. [Quality checks →](docs/protocols.md#quality)
 
+Do the pixels agree too? In a separate [16-image comparison](docs/experiments.md#check-the-image-grid)
+beginning with a golden retriever, both writers produced the same **4,096 tokens** and
+identical decoded pixels. The command `./reproduce.sh --grid` checks both arrays before
+assembling the images.
+
 ## Where the rest of the time goes
 
 In eager execution the CPU sends work to the GPU one operation at a time. If the GPU finishes
@@ -171,7 +184,7 @@ for each step as a CUDA Graph. Replaying those graphs with fresh inputs brings i
 **58.66 ms**, including the decoder that turns tokens into pixels.
 
 <p align="center">
-  <img src="docs/figures/replay.svg" width="100%" alt="The prepared sampler ran 13,230 kernels, with 7,615 gaps longer than ten microseconds. Replaying each step ran 13,270 kernels with just three such gaps. Separate unprofiled timings show all six execution modes and all process medians.">
+  <img src="docs/figures/web/replay.svg" width="100%" alt="Each strip follows one request. With step replay the median GPU active fraction rises from 26.4% to 86.4% and gaps longer than ten microseconds fall from 7,615 to three.">
 </p>
 
 | Comparison in the replay experiment | Speedup | Paired 95% interval |
@@ -210,7 +223,7 @@ while keeping the spatial order and the number of attention scores fixed. The sw
 **213 of 256** predictions.
 
 <p align="center">
-  <img src="docs/figures/regroup.svg" width="100%" alt="On the illustrated tiger, one patch can see 162 earlier patches with small groups first and 179 with large groups first. Of 256 predictions, 109 see more earlier tokens, 104 see fewer and 43 see the same tokens.">
+  <img src="docs/figures/web/regroup.svg" width="100%" alt="The red target patch can see 162 earlier patches with small groups first and 179 with large groups first. Blue outlines mark the extra 17 patches.">
 </p>
 
 The red square marks the same patch in both illustrations. The 17 blue outlines mark
@@ -220,20 +233,43 @@ To measure image quality, we generated 50,000 matched pairs. A classifier descri
 with a vector of numbers. Fréchet Inception Distance (FID) compares the means and covariances
 of these vectors for generated and real images. Lower is better. Putting the larger groups
 first raised FID from **3.510 to 3.913**, a change of +0.403 [0.328, 0.476]. The difference in latency
-was +0.54 ms [−0.51, 1.15]. [Derivation and measurements →](docs/experiments.md#group-boundaries)
+was +0.54 ms [−0.51, 1.15]. Counting attention scores predicts neither which patches
+supply context nor how well the generator will use them. [Derivation and measurements →](docs/experiments.md#group-boundaries)
 
 ## When does a specialized kernel help?
 
-Our fused attention kernel computes the temporary keys and values as it needs them. On H20, one
-image took a median of **189.56 ms** with fusion and **199.10 ms** with PyTorch. Fusion saved time
-in six of seven paired rounds. The 95% interval for the change ranged from 8.5% less time to
-1.4% more. At batches of 16 to 64, PyTorch was fastest in **all 42 rounds**.
+A **batch** is the set of images the GPU generates together. Batch size governs how long a
+caller waits and how many images the GPU can produce each second. With PyTorch, increasing
+the batch from 32 to 64 raised throughput from **71.8 to 81.0 images per second**. The wait
+for the batch grew from **445 to 790 ms**.
 
-A larger batch finishes more images per second but makes the caller wait longer. With PyTorch,
-doubling the batch from 32 to 64 raised throughput from **71.8 to 81.0 images per second**.
-The wait for the batch grew from **445 to 790 ms**.
+We tested three ways to read the cache. PyTorch uses its standard attention routine.
+Our direct reader takes temporary keys and values straight from a buffer. Our fused
+kernel computes them inside the attention operation, saving a trip to that buffer.
 
-![At batch one, six of seven paired rounds favor fusion. At batches from 16 to 64, PyTorch leads in throughput.](docs/figures/reader_batch.svg)
+**For one image**, fusion took **189.56 ms** versus **199.10 ms** with PyTorch on H20.
+Fusion took less time in six of seven matched rounds. The paired 95% interval extends
+from an 8.5% saving to a 1.4% increase. **For 16 to 64 images**, PyTorch was fastest
+in all 42 rounds.
+
+The two custom kernels change places between 16 and 24 images. We chose **24** for
+a closer look because it was the smallest batch we measured where direct reading
+beat fusion. Each bar below gives the percentage of direct reading time saved by fusion.
+
+![At batches 1 and 16, fusion saves 21.0% and 5.8% relative to direct reading. At 24 it takes 7.2% longer. Direct reading leads at all larger sizes tested.](docs/figures/web/batches.svg)
+
+### Why one row matters
+
+Batch size counts images. **Rows** count positions processed together within one image.
+The kernel works on rectangular blocks called tiles. To isolate the cost of arranging
+the rows, we timed one layer with 24 images and held the number of position markers at 20.
+
+![With 12 context rows and 20 markers the attention tile fits in 32 rows. One more row doubles its height to 64. Packing the marker projection changes from a 14.8% saving to a 14.9% penalty.](docs/figures/web/boundary.svg)
+
+Packing the markers together kept their projection in 32 rows. Once attention needed
+64 rows, the GPU had to rearrange the results. At 33 and 40 rows the packed version
+took longer in **65 of 66** timing blocks across three batch sizes.
+[Inspect the counters](docs/masks-and-fusion.md#the-32-row-boundary) · [Repeat the sweep](docs/experiments.md#measure-one-layer)
 
 ### Does the choice transfer?
 
@@ -243,7 +279,7 @@ A second generator, [RandAR](https://arxiv.org/abs/2412.01827), retains some pos
 later steps. Fusion beat direct reading in all four RandAR comparisons below.
 
 <p align="center">
-  <img src="docs/figures/reader_transfer.svg" width="58%" alt="Time per image with fusion relative to direct reading. The LPD batch of 24 takes 7.2% longer on H20 and 18% less time on A100 PCIe. RandAR takes less time with fusion in every comparison.">
+  <img src="docs/figures/web/transfer.svg" width="100%" alt="Relative to direct reading, fusion takes 7.2% longer for 24 LPD images on H20 and saves 18.0% on A100 PCIe. It saves time in all four RandAR comparisons.">
 </p>
 
 **Memory and speed on RandAR.** At batch 24 on H20, full fusion cut time per decoded image
@@ -267,21 +303,31 @@ The [analysis](src/mind_the_cache/results/README.md) shows why batch 24 accounts
 
 Each search had a budget of 180 GPU seconds. A search over the full sampler found two changes
 in every run. Each program combined adjacent writes and kept group sizes on the CPU.
-On L40S, keeping those sizes on the CPU cut the number of times it waited for a value from the
-GPU from **259 to one** per image. On new H20 inputs the programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
+On L40S, the CPU used to wait **259 times** for a value from the GPU while generating
+one image. With the sizes available locally, it waited **once**. On new H20 inputs the programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
 the best of eight handwritten choices.
 
-In a second search starting from an optimized sampler, GPT-6.1 Sol led during selection.
-On fresh inputs conventional tuning led at **142.97 ms**, followed by Sol at 143.70 ms
-and GPT-6 Astra at 144.52 ms. The three medians span just **1.55 ms**.
+### What does feedback change?
+
+Starting from a program the first search had already optimized, we gave two models
+three rounds to propose edits. After each round we returned either no information,
+the results of the correctness checks, or those checks and the measured times.
+
+![Of 40 edits in rounds two and three, 16 passed without feedback, 38 with validation alone and 40 with validation and timing feedback.](docs/figures/web/feedback.svg)
+
+The checks helped both models propose valid programs. The timing data had a less
+consistent effect. On a fresh sampling seed, GPT-6.1 Sol without feedback had the
+lowest median (**142.40 ms**). Conventional tuning saved the most time relative to
+the starting program within each repeat (**1.63 ms** median saving). It beat Sol without feedback in three of
+five repeats and tied in one.
 
 [Compare the search strategies](docs/search.md) · [Inspect the selected programs](src/mind_the_cache/search/winners.py)
 
 ## Collect new measurements
 
-Use Linux and one visible NVIDIA GPU with CUDA and bfloat16 support. The script downloads and
-verifies the LPD-L weights, tokenizer and position orders. To run the main timing experiments
-together, use one command.
+Use Linux and one visible NVIDIA GPU with CUDA and bfloat16 support. The script downloads
+and verifies the LPD-L weights, tokenizer and position orders for image generation.
+To run the cache, replay, reader, schedule and step-count experiments together, use one command.
 
 ```bash
 ./reproduce.sh --gpu --graphs --readers --regroup --steps
@@ -295,6 +341,8 @@ For a single experiment, choose the corresponding option.
 ./reproduce.sh --check-replay 8  # compare tokens and decoded pixels in eight new image pairs
 ./reproduce.sh --profile     # the graph study plus separate Nsight Systems traces
 ./reproduce.sh --readers     # compare PyTorch, direct reading and fusion at seven batch sizes
+./reproduce.sh --tiles       # time one layer at 31, 32, 33 and 40 rows, without model weights
+./reproduce.sh --grid        # compare the 16 token grids and every decoded pixel
 ./reproduce.sh --regroup     # swap groups at fixed attention counts
 ./reproduce.sh --steps       # 16, 20, 24 and 32 steps
 ```
@@ -317,6 +365,10 @@ The [data guide](docs/reproduce.md) distinguishes timings, saved resamples and p
 | Which keys can a prediction read? | [Masks and fusion](docs/masks-and-fusion.md) | [Attention kernels](src/mind_the_cache/attention/) |
 | Which edits saved time on unseen inputs? | [Program search](docs/search.md) | [Frozen programs](src/mind_the_cache/search/frozen/) |
 | How are the numbers checked? | [Measurement protocols](docs/protocols.md) | [Analysis](src/mind_the_cache/results/) · [Tests](tests/) |
+
+### Detailed figures
+
+[Cache and attention](docs/figures/overview.svg) · [GPU traces](docs/figures/replay.svg) · [Patch visibility](docs/figures/regroup.svg) · [Batch timings](docs/figures/reader_batch.svg) · [Transfer](docs/figures/reader_transfer.svg) · [All figures and data](docs/reproduce.md#rebuild-individual-outputs)
 
 ## Citation
 

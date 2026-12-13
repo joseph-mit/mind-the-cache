@@ -15,13 +15,15 @@ into pixels unless a table explicitly measures one layer or one operation.
 | Can equal attention counts give different images? | Section 6, Appendix A | `./reproduce.sh --regroup --fid` |
 | Do extra steps buy better images? | Figure 7, Appendix C | `./reproduce.sh --steps --fid` |
 | When does fusion help? | Sections 7–8, Appendices D–E | `./reproduce.sh --readers` |
+| Does packing help across the 32-row boundary? | Section 7, Appendix D | [`./reproduce.sh --tiles`](#measure-one-layer) |
+| Do the two writers return identical images? | Figure 16 | [`./reproduce.sh --grid`](#check-the-image-grid) |
 | Which edits transfer to new inputs? | Section 9, Appendix G | [Run selected programs](search.md#run-them) |
 | Does a kernel transfer to another generator? | Section 10, Appendix F | [Native LPD and RandAR](#other-models) |
 
-Run the five main timing experiments with one command on a suitable GPU.
+Collect the five timing studies, tile sweep and image check together on a suitable GPU.
 
 ```bash
-./reproduce.sh --gpu --graphs --readers --regroup --steps
+./reproduce.sh --gpu --graphs --readers --regroup --steps --tiles --grid
 ```
 
 The script sets up one environment, verifies the assets and writes the new measurements
@@ -223,6 +225,53 @@ each reader. The largest batch includes two guidance branches per image. To run 
 subset or isolate the projection, see the [reader protocol](protocols.md#reader-sweep).
 
 [How the kernels work](masks-and-fusion.md) · [Reader benchmark](../src/mind_the_cache/benchmarks/readers.py)
+
+## Measure one layer
+
+```bash
+./reproduce.sh --tiles
+```
+
+This run needs a CUDA GPU and Triton. It uses synthetic inputs, so it skips the
+checkpoint download when run alone. The [driver](../src/mind_the_cache/benchmarks/extended/tiles.py)
+times one attention layer on 12 shapes. The batch sizes are 16, 24 and 32 images.
+For each size, 20 position markers share the step with 11, 12, 13 or 20 context rows.
+Classifier-free guidance evaluates two streams per image.
+
+Before timing, the driver requires identical committed keys and values and a relative
+output error of at most 0.005 in the Euclidean norm. Each implementation gets 12 warmups.
+Each of 11 blocks shuffles the two versions and times 32 calls per version. The files in
+`runs/tiles/` give the block times in microseconds, the resources used by each kernel and the median
+percentage saved by packing. A negative saving means the packed version took longer.
+
+To profile a single variant, use the GPU environment from the wrapper and select the
+`measure` range in NVIDIA Nsight Compute. Repeat with `--profile current` and a fresh
+output directory for the original kernel.
+
+```bash
+.venv/bin/python -m mind_the_cache.benchmarks.extended.tiles \
+  --batch 24 --rows 33 --profile compact --out runs/packed-33
+```
+
+[Interpret the counters](masks-and-fusion.md#the-32-row-boundary) · [Projection kernel](../src/mind_the_cache/benchmarks/extended/tile_kernel.py)
+
+## Check the image grid
+
+```bash
+./reproduce.sh --grid
+```
+
+This compares indexed and consecutive writes on the [16 selected classes](../src/mind_the_cache/results/studies/paired_grid.json),
+beginning with a golden retriever. Each writer uses the first 16 position orders, in two
+batches of eight, with 20 steps and guidance 4.8. Independent random streams give each
+image the same draws under both implementations.
+
+The [driver](../src/mind_the_cache/benchmarks/extended/grid.py) checks all 4,096 token
+IDs and every decoded RGB value. A disagreement stops the run and identifies the images
+that differ. On success, `runs/grid/` contains `tokens.npy`, `grid.png` and `verification.json`.
+The original run reported a SHA-256 prefix of `383f073cbe2d` for the uncompressed pixel
+arrays in image order. The script reports agreement between writers and agreement with
+that archived prefix separately. The PNG file has its own encoding and checksum.
 
 ## Other models
 

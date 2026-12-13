@@ -32,6 +32,7 @@ class Plate:
     """Lay out vector elements in points at the final print width."""
 
     def __init__(self, height, width=WIDTH):
+        self.offset = 0
         self.fig = plt.figure(figsize=(width / 72, height / 72), facecolor=WHITE)
         self.ax = self.fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(height, 0))
         self.ax.set_axis_off()
@@ -57,7 +58,7 @@ class Plate:
             size = fallback_size if fallback_size is not None else 0.90 * size
         self.ax.text(
             x,
-            y,
+            y + self.offset,
             s,
             fontsize=size,
             color=color,
@@ -70,7 +71,7 @@ class Plate:
     def line(self, x, y, x2, y2, color=GRID, lw=0.7, ls="-"):
         self.ax.plot(
             [x, x2],
-            [y, y2],
+            [y + self.offset, y2 + self.offset],
             linewidth=lw,
             color=color,
             ls=ls,
@@ -81,8 +82,8 @@ class Plate:
     def arrow(self, x, y, x2, y2, color=GRAY):
         self.ax.add_patch(
             FancyArrowPatch(
-                (x, y),
-                (x2, y2),
+                (x, y + self.offset),
+                (x2, y2 + self.offset),
                 arrowstyle="-|>",
                 linewidth=0.95,
                 mutation_scale=8,
@@ -94,17 +95,17 @@ class Plate:
 
     def box(self, x, y, w, h, color=FOG, edge="none", lw=0.5):
         self.ax.add_patch(
-            Rectangle((x, y), w, h, facecolor=color, edgecolor=edge, lw=lw)
+            Rectangle((x, y + self.offset), w, h, facecolor=color, edgecolor=edge, lw=lw)
         )
 
     def title(self, x, y, n, title):
-        self.ax.add_patch(Circle((x + 5.7, y), 5.7, facecolor=INK))
+        self.ax.add_patch(Circle((x + 5.7, y + self.offset), 5.7, facecolor=INK))
         self.text(x + 5.7, y, n, 8.5, WHITE, True, "center")
         self.text(x + 15, y, title, 10.1, INK, True)
 
     def dot(self, x, y, r, color=INK, edge=WHITE):
         self.ax.add_patch(
-            Circle((x, y), r, facecolor=color, edgecolor=edge, lw=0.5, zorder=2)
+            Circle((x, y + self.offset), r, facecolor=color, edgecolor=edge, lw=0.5, zorder=2)
         )
 
     def tile(self, x, y, w, h, label, bg=FOG, fg=INK, bold=False, size=9):
@@ -136,7 +137,7 @@ class Plate:
 
 def overview(data):
     """Follow a position in the released order as its cache row changes roles."""
-    p = Plate(315)
+    p = Plate(339)
     order = document("illustration")
     rank = np.argsort(order["spatial_order"]).reshape(16, 16)
     sizes = order["group_sizes"]
@@ -171,9 +172,14 @@ def overview(data):
     p.text(198, 98, "Tokens record what was drawn", 9, BLUE, True, "center")
     p.arrow(76, 36, 105, 36, RED)
     p.arrow(290, 84, 319, 84, BLUE)
-    p.line(1, 109, 395, 109)
-    p.title(1, 121, 2, "Reuse the cache in each of 24 layers")
-    p.text(395, 121, "Follow slot 149", 8.8, GRAY, False, "right")
+    for x, bg, label in [(2, LIGHT, "Stored context"), (105, BLUE, "New token"),
+                         (200, RED, "Position marker"), (311, FOG, "Unfilled slot")]:
+        p.box(x, 108, 9, 9, bg, GRID, .45)
+        p.text(x + 13, 112.5, label, 9.1, INK, True)
+    p.line(1, 123, 395, 123)
+    p.offset = 14
+    p.title(1, 121, 2, "Replace each marker with its token in all 24 layers")
+    p.text(395, 121, "Outlined slot 149", 8.8, GRAY, False, "right")
     for j, (x, w, slots) in enumerate(
         (
             (49, 94, "0–122"),
@@ -200,34 +206,51 @@ def overview(data):
         p.text(1, 149.5 + 17 * i, f"Step {15 + i}", 8.9, INK, True)
     p.box(230, 141, 82, 34, "none", INK, 0.9)
     p.line(1, 181, 395, 181)
-    p.tile(
-        1,
-        186,
-        394,
-        14,
-        "Two alternative attention kernels, tested separately",
-        FOG,
-        INK,
-        True,
-        9.5,
-    )
-    p.line(200, 205, 200, 254)
-    p.title(1, 211, 3, "Fuse projection and attention")
+    p.title(1, 194, 3, "Prepare the writes and replay all 20 steps")
+    p.text(395, 194, "PyTorch attention  ·  H20", 8.95, GRAY, False, "right")
+    times = data["execution"]["modes"]
+    base = times["ordinary_normal"]["ms"]
+    prepared = times["prepared"]["ms"]
+    replay = times["step_graph"]["ms"]
+    scale = 392 / base
+    parts = [
+        (replay, BLUE, WHITE, "Generation", f"{replay:.2f} ms"),
+        (prepared - replay, LIGHT, INK, "Saved by replay", f"{prepared - replay:.1f} ms"),
+        (base - prepared, FOG, INK, "Saved by preparation", f"{base - prepared:.1f} ms"),
+    ]
+    x = 2
+    for time, color, ink, top, bottom in parts:
+        w = scale * time
+        p.box(x,206,w-1,28,color)
+        p.text(x+w/2,213,top,8.85,ink,True,"center")
+        p.text(x+w/2,226,bottom,10,ink,True,"center")
+        x += w
+    p.text(2,244,f"{base:.2f} ms eager",9.1,INK,True)
+    p.arrow(82,244,108,244)
+    p.text(117,244,f"{prepared:.2f} ms prepared",9.1,INK,True)
+    p.arrow(212,244,238,244)
+    p.text(246,244,f"{replay:.2f} ms with replay",9.1,BLUE,True)
+    p.text(394,244,f"{base/replay:.2f}×",11,BLUE,True,"right")
+    p.line(1, 254, 395, 254)
+    p.text(198,264,"Two alternatives to PyTorch attention, evaluated separately",9.45,GRAY,True,"center")
+
+    p.line(200, 275, 200, 324)
+    p.title(1, 281, 4, "Fuse projection and attention")
     for x, w, lab, bg, fg in [
         (2, 46, "Project", LIGHT, INK),
         (65, 56, "Copy", ROSE, RED),
         (138, 53, "Attend", LIGHT, INK),
     ]:
-        p.box(x, 222, w, 13, bg)
-        p.text(x + w / 2, 228.5, lab, 8.7, fg, True, "center")
-    p.arrow(50, 228, 63, 228)
-    p.arrow(123, 228, 136, 228)
-    p.box(2, 239, 189, 14, BLUE)
-    p.text(96.5, 246, "Project and attend in one kernel", 8.7, WHITE, True, "center")
-    p.title(210, 211, 4, "Skip masked pairs")
+        p.box(x, 292, w, 13, bg)
+        p.text(x + w / 2, 298.5, lab, 8.7, fg, True, "center")
+    p.arrow(50, 298, 63, 298)
+    p.arrow(123, 298, 136, 298)
+    p.box(2, 309, 189, 14, BLUE)
+    p.text(96.5, 316, "Project and attend in one kernel", 8.7, WHITE, True, "center")
+    p.title(210, 281, 5, "Skip masked pairs")
     for r in range(4):
         for c in range(7):
-            x, y = 210 + 7.1 * c, 222 + 8 * r
+            x, y = 210 + 7.1 * c, 292 + 8 * r
             skip = r < 2 and c >= 5
             p.box(
                 x,
@@ -239,36 +262,9 @@ def overview(data):
             )
             if skip:
                 p.line(x + 1, y + 6, x + 6, y + 1, GRAY, 0.7)
-    p.text(267, 226, "Tokens see known content.", 8.6, INK, True)
-    p.text(267, 238, "Markers can also see other", 8.6)
-    p.text(267, 249, "markers in their group.", 8.6)
-    p.line(1, 260, 395, 260)
-    p.title(1, 271, 5, "Replay 20 steps with standard PyTorch attention")
-    p.text(395, 271, "One image on H20", 8.9, GRAY, False, "right")
-    times = data["execution"]["modes"]
-    reference = times["ordinary_normal"]["ms"]
-    for i, (mode, label, color) in enumerate(
-        (
-            ("ordinary_normal", "Eager", GRAY),
-            ("prepared", "Prepared", MID),
-            ("step_graph", "Prepared + replay", BLUE),
-        )
-    ):
-        y = 285 + 12 * i
-        p.text(1, y, label, 9.0, INK, True)
-        latency = times[mode]["ms"]
-        w = 200 * latency / reference
-        p.box(93, y - 3.7, w, 7.4, color)
-        p.text(301, y, f"{latency:.2f} ms", 9.4, INK, i == 2)
-        p.text(
-            395,
-            y,
-            "Baseline" if i == 0 else f"{reference / latency:.2f}×",
-            8.7 if i == 0 else 10.1 if i == 1 else 12.4,
-            GRAY if i == 0 else BLUE,
-            i > 0,
-            "right",
-        )
+    p.text(267, 296, "Tokens see known content.", 8.6, INK, True)
+    p.text(267, 308, "Markers can also see other", 8.6)
+    p.text(267, 319, "markers in their group.", 8.6)
     return p
 
 
@@ -455,7 +451,7 @@ def readers(data):
 
 def layouts(data):
     """Separate the cost of a layout conversion from the effect of changing reuse."""
-    p = Plate(199)
+    p = Plate(189)
     p.title(1, 7, "a", "How far apart are two keys for one head?")
     p.text(395, 7, "Time per image on H20", 9, INK, True, "right")
     times = {
@@ -489,48 +485,40 @@ def layouts(data):
                 True,
                 8.9,
             )
-    p.text(1, 79, "Blue blocks mark the same two keys in memory.", 8.9, BLUE, True)
-    p.text(395, 79, "Pink cells include a layout conversion.", 8.9, RED, True, "right")
-    p.line(1, 89, 395, 89)
-    p.title(1, 101, "b", "How often can later steps reuse a row?")
-    p.dot(230, 101, 3, WHITE, INK)
-    p.text(237, 101, "New patch", 8.4, GRAY)
-    p.box(291, 98, 7, 6, BLUE)
-    p.text(303, 101, "Earlier row available", 8.4, GRAY)
+    p.text(1, 75, "Blue marks the keys of tokens 0 and 1.", 9.2, BLUE, True)
+    p.text(395, 75, "Pink indicates a copy between layouts.", 9.2, RED, True, "right")
+    p.line(1, 84, 395, 84)
+    p.title(1, 94, "b", "How does moving a pair earlier change the cache at step 4?")
+    p.dot(6, 109, 3.35, WHITE, INK)
+    p.text(15, 109, "Patch predicted now", 9.25, INK, True)
+    p.box(123, 105.6, 12, 6.8, BLUE)
+    p.text(140, 109, "Row already in cache", 9.25, BLUE, True)
+    p.box(254, 105.6, 12, 6.8, RED)
+    p.text(271, 109, "Extra row at step 4", 9.25, RED, True)
     for i, groups in enumerate(((1, 1, 2, 1), (1, 2, 1, 1))):
-        x = i * 124 + 1
-        p.text(
-            x, 119, ["Pair drawn at step 3", "Pair drawn at step 2"][i], 9.2, INK, True
-        )
-        p.text(x, 133, "Step", 8.5, GRAY)
-        p.line(x + 26, 157, x + 110, 157)
-        plan = steps(groups)
-        for j, step in enumerate(plan):
+        x = 1 + i * 126
+        p.text(x, 124, f"Pair at step {3 - i}", 9.35, INK, True)
+        p.text(x, 138, "Step", 8.8, GRAY)
+        p.line(x + 25, 160, x + 112, 160)
+        for j, step in enumerate(steps(groups)):
             col = x + 36 + 21 * j
-            p.text(col, 133, str(j + 1), 8.5, GRAY, False, "center")
+            p.text(col, 138, str(j + 1), 8.8, INK, True, "center")
             for k in range(step.queries):
-                p.dot(col, 151 - k * 7, 2.65, WHITE, INK)
+                p.dot(col, 154 - k * 7.4, 3.1, WHITE, INK)
             for k in range(step.past):
                 special = i == 1 and j == 3 and k == 3
-                p.box(col - 6, 161 + 6 * k, 12, 5, RED if special else BLUE)
-        s = counts(groups)
-        p.text(x, 191, f"{s['visits']} visits", 9.6, BLUE, True)
-        p.text(x + 42, 191, f"{s['allowed']} pairs", 8.7, GRAY)
-    p.line(243, 112, 243, 198)
+                p.box(col - 6, 164 + 6 * k, 12, 5, RED if special else BLUE)
+        total = counts(groups)
+        p.text(x, 169, str(total["visits"]), 10, BLUE, True)
+        p.text(x, 181, "visits", 8.55, BLUE)
+        p.text(x + 71, 124, f'{total["allowed"]} pairs', 8.6, GRAY)
+    p.line(245, 117, 245, 187)
     a, b = data["schedules"]["reuse"]["arms"]
-    p.text(255, 119, "Across 20 steps", 9.6, INK, True)
-    p.text(255, 136, f"{a['visits']:,} to {b['visits']:,} visits", 11.2, BLUE, True)
-    p.text(
-        255,
-        152,
-        f"{(b['visits'] / a['visits'] - 1):.0%} more opportunities",
-        9.2,
-        BLUE,
-        True,
-    )
-    p.text(255, 164, "to reuse earlier rows", 9.2, BLUE, True)
-    p.text(255, 179, f"{a['allowed']:,} attention pairs", 8.8, GRAY)
-    p.text(255, 191, "in either schedule", 8.8, GRAY)
+    p.text(255, 124, "Full 20-step schedules", 9.45, INK, True)
+    p.text(255, 141, f"{a['visits']:,} to {b['visits']:,} visits", 11.2, BLUE, True)
+    p.text(255, 155, f"{b['visits'] / a['visits'] - 1:.0%} more chances for reuse", 9.3, BLUE, True)
+    p.text(255, 171, f"{a['allowed']:,} attention pairs", 9, GRAY)
+    p.text(255, 183, "in either schedule", 9, GRAY)
     return p
 
 
@@ -891,12 +879,12 @@ def examples(data):
     obs = table("paired_sample_agreement")
     dog = {r["reader"]: r for r in obs if r["class"] == "207" and r["seed"] == "0"}
     p.title(1, 7, "a", "One input, four readers")
-    p.title(245, 7, "b", "All nine comparisons")
+    p.title(245, 7, "b", "The same three kernels")
     p.line(238, 1, 238, 146)
     methods = [
         ("PyTorch", None),
         ("Fixed tiles", "fixed_tiles"),
-        ("Autotuned", "autotuned_tiles"),
+        ("Tuned", "autotuned_tiles"),
         ("Two kernels", "two_kernel"),
     ]
     for i, (name, key) in enumerate(methods):
@@ -919,280 +907,251 @@ def examples(data):
                 RED if mask[i, r, c] else "#DFE9F4",
             )
         p.text(x, 142, f"{count} of 256", 8.65, RED if count else GRAY, True, "center")
-    p.text(245, 22, "Final tokens matching PyTorch", 8.7, GRAY)
-
-    def point(step, pct):
-        return 272 + (step - 6) * 13.0, 119 - (pct - 50) * 1.65
-
-    for pct in (50, 60, 70, 80, 90, 100):
-        x, y = point(6, pct)
-        p.text(x - 5, y, f"{pct}%", 8.15, GRAY, False, "right")
-        p.line(x, y, 395, y, GRID, 0.5)
-    for n in (6, 8, 10, 12, 14, 15):
-        x, y = point(n, 50)
-        p.text(x, y + 9, str(n), 8.3, GRAY, False, "center")
-    p.text(329, 142, "First differing step", 8.9, INK, True, "center")
-    eight = sorted(
-        int(t["matching_final_tokens_percent"])
-        for t in obs
-        if t["first_different_step"] == "8"
-    )
-    for t in obs:
-        step = int(t["first_different_step"])
-        pct = int(t["matching_final_tokens_percent"])
-        x, y = point(step, pct)
-        if step == 8:
-            x += (eight.index(pct) - 1.5) * 4.9
-        p.dot(x, y, 2.8, RED if t["class"] == "207" else BLUE)
-    p.text(314, 96, "4 pairs at step 8", 8.3, INK, True)
-    p.arrow(314, 92, 305, 84, GRAY)
+    p.text(245, 22, "First difference and token match", 8.8, GRAY)
+    groups = [(207, "Dog"), (360, "Otter"), (388, "Panda")]
+    for j, label in enumerate(["Fixed", "Tuned", "2 kern."]):
+        p.text(298 + j * 39, 36, label, 8.7, GRAY, True, "center")
+    for i, (cls, label) in enumerate(groups):
+        y = 44 + 27.5 * i
+        p.text(245, y+12.5, label, 8.55, INK, True)
+        for j, (_, key) in enumerate(methods[1:]):
+            (r,) = [x for x in obs if x["reader"] == key and int(x["class"]) == cls]
+            pct = int(r["matching_final_tokens_percent"])
+            x = 279 + 39 * j
+            bg,ink = (ROSE,RED) if pct <= 55 else (BLUE,WHITE) if pct >= 85 else (LIGHT,INK) if pct >= 75 else (FOG,INK)
+            p.box(x,y,37.8,26,bg)
+            p.text(x+19,y+7.2, f"Step {r['first_different_step']}",8.25, ink, False, "center")
+            p.text(x+19,y+19.5, f"{pct}%",9.75,ink,True,"center")
+    p.text(245,134,"All three diverge at step 8",8.8,BLUE,True)
+    p.text(245,144,"on the otter, with 69–71% agreement.",8.5,INK)
     return p
 
 
 def retained(data):
-    """Trace the cost of protecting rows that later RandAR steps can still read."""
-    p = Plate(104)
+    """Follow a stored key through reuse and compare two ways of computing it."""
+    p = Plate(111)
+    (k,) = table("randar_saved_key")
     q = document("randar_quality")
-    p.title(1, 7, "a", "Which rows use fusion?")
-    p.title(184, 7, "b", "Cost of preserving the cache")
-    p.line(176, 1, 176, 103)
-    for x, name in [(78, "Retained"), (140, "Temporary")]:
-        p.text(x, 26, name, 8.9, GRAY, True, "center")
-    for i, name in enumerate(["Full", "Selective"]):
-        top = 35 + i * 22
-        p.text(1, top + 9, name, 9.15, RED if not i else BLUE, True)
-        p.tile(
-            48,
-            top,
-            60,
-            18,
-            "Fused" if not i else "Original",
-            LIGHT if not i else BLUE,
-            BLUE if not i else WHITE,
-            True,
-        )
-        p.tile(110, top, 60, 18, "Fused", LIGHT, BLUE, True)
-    count = q["16"]["replay"]["selective_fused"]["cache_rows_compared"]
-    p.text(1, 87, "With selective fusion, all", 8.95, GRAY)
-    p.text(1, 98, f"{count} checked rows matched exactly.", 8.95, INK, True)
-    p.text(184, 22, "Mean absolute error in token scores", 9, GRAY)
-
-    def point(t, e):
-        return 212 + (t - 42) * 2.14, 81 - (e - 0.02) * 1235
-
-    for score in [0.02, 0.03, 0.04, 0.05]:
-        a, b = point(42, score)
-        p.text(a - 5, b, f"{score:.2f}", 8.6, GRAY, False, "right")
-        p.line(a, b, 394, b, GRID, 0.5)
-    for t in (50, 70, 90, 110):
-        p.text(point(t, 0)[0], 88, str(t), 8.45, GRAY, False, "center")
-    p.text(300, 99, "Time per image (ms)", 9, INK, True, "center")
-    for n in ["24", "16"]:
-        values = data["randar"][n]["ms"]
-        pairs = [
-            point(values[k], q[n]["replay"][k]["logit_mean_err"])
-            for k in ("fused", "selective_fused")
-        ]
-        (x, y), (a, b) = pairs
-        p.ax.add_patch(
-            FancyArrowPatch(
-                (x, y),
-                (a, b),
-                arrowstyle="-|>",
-                color=GRAY,
-                shrinkA=4,
-                shrinkB=4,
-                lw=1.25,
-                mutation_scale=9,
-                zorder=2,
-            )
-        )
-        p.ax.plot(x, y, marker="s", ms=5.8, mfc=RED, mec=WHITE, mew=0.4, zorder=3)
-        p.dot(a, b, 3.25, BLUE)
-        p.text(
-            x + (-3 if n == "24" else 5), 33, f"Batch {n}", 8.65, RED, True, "center"
-        )
-        delta = values["selective_fused"] - values["fused"]
-        p.text(
-            (x + a) / 2 + (-14 if n == "24" else 19),
-            (y + b) / 2 + (8 if n == "24" else -8),
-            f"+{delta:.1f} ms",
-            8.8,
-            INK,
-            True,
-            "center",
-            bbox=dict(facecolor=WHITE, edgecolor="none", pad=0.55),
-        )
+    p.title(1, 7, "a", "A rounding difference persists")
+    p.text(1,21, "A100   /   layer 0   /   batch 16",8.75, GRAY)
+    for x, label in [(83, f"Step {k['write_step']}"), (154, f"Step {k['read_step']}")]:
+        p.text(x,35,label,8.65,INK,True,"center")
+    for i, (label, key, bg, ink) in enumerate([
+        ("Released","released_key",LIGHT,BLUE),("Fused","fused_key",ROSE,RED)
+    ]):
+        y = 49 + i * 17
+        p.text(1,y,label,8.75,INK,True)
+        for x in [83,154]:
+            p.tile(x-18,y-7.5,36,15,k[key],bg,ink,True,10.1)
+        p.arrow(103,y,134,y,ink)
+    p.text(1, 84, "Replace the 22 earlier keys at step 12",8.7,INK,True)
+    p.text(1, 100, "Error",8.75,GRAY,True)
+    p.text(29,100,f"{float(k['rmse_fused_keys']):.6f}",8.95,RED,True)
+    p.arrow(69,100,83,100)
+    p.text(87,100,f"{float(k['rmse_released_keys']):.8f}",8.95,BLUE,True)
+    p.text(180,100,f"÷ {data['key_error']['factor']:.0f}",10.1,BLUE,True,"right")
+    p.line(188,1,188,110)
+    p.title(195, 7, "b", "What does preserving the keys cost?")
+    p.text(195,21,"H20   /   batch 24   /   time per decoded image",8.6,GRAY)
+    p.text(195,35,"Fusion",8.7,INK,True)
+    for x,label in [(270,"Full"),(325,"Selective"),(379,"Change")]:
+        p.text(x,35,label,8.6,INK,True,"center")
+    ms = data["randar"]["24"]["ms"]
+    scores = q["24"]["replay"]
+    for i,(label, a, b, spec) in enumerate([
+        ("Cache error",scores["fused"]["cache_mean_err"],scores["selective_fused"]["cache_mean_err"],".4f"),
+        ("Score error",scores["fused"]["logit_mean_err"],scores["selective_fused"]["logit_mean_err"],".4f"),
+        ("Time (ms)",ms["fused"],ms["selective_fused"],".2f"),
+    ]):
+        y = 49+i*17
+        p.text(195,y,label,8.7,INK,True)
+        for x,v in [(270,a),(325,b)]:
+            p.text(x,y,format(v,spec) if v else "0",9,INK,False,"center")
+        p.tile(360,y-7,35,14,f"{(b/a-1)*100:+.0f}%".replace("-","−"), LIGHT if b<a else ROSE, BLUE if b<a else RED,True,8.8)
+    p.line(195,41,395,41)
+    p.text(195,101,"All 506 stored rows match with selective fusion.",8.44,BLUE,True)
     return p
 
 
+
 def edits(data):
-    """Compare the time to find a useful program with the time its two edits save."""
-    p = Plate(157)
-    p.title(1, 7, "a", "When do gains appear?")
-    p.title(203, 7, "b", "Which edit saves more time?")
-    p.line(195, 1, 195, 156)
-    p.text(1, 23, "Latency saved vs. enumeration (%)", 8.9, GRAY)
-    events = table("h20_search_frontier")
-    runs = data["search"]["runs"]
-    traces = []
-    for run in runs:
-        trace = [
-            (float(r["elapsed_s"]), float(r["best_correct_ms"]))
-            for r in events
-            if r["policy"] == "whole"
-            and int(r["seed"]) == run["seed"]
-            and r["best_correct_ms"]
-        ]
-        traces.append(sorted(trace))
-    first = max(r[0][0] for r in traces)
-    times = sorted({t for r in traces for t, _ in r if t >= first})
-    control = data["search"]["enumeration_ms"]
-    cut = np.median([run["cutoff_s"] for run in runs])
-    saving = [
-        100
-        * (
-            1
-            - np.median([min(ms for t, ms in r if t <= now) for r in traces]) / control
-        )
-        for now in times
-    ]
+    """Recover what each optimization contributes and compare at equal elapsed time."""
+    p = Plate(119)
+    p.title(1,7,"a","Two edits in all three winners")
+    p.text(1,23,"Combine adjacent writes",8.95,INK,True)
+    p.text(1,37,"Step 15",8.65,GRAY)
+    p.tile(42,30,63,14,"18 tokens",LIGHT,INK,True,8.6)
+    p.tile(107,30,68,14,"18 markers",ROSE,RED,True,8.6)
+    p.tile(42,46,133,14,"One write for 36 rows",BLUE,WHITE,True,8.8)
+    p.text(1,76,"Keep group sizes on the CPU",8.95,INK,True)
+    p.text(1,89,"Waits for a GPU value per image on L40S",8.6,GRAY)
+    p.text(1,107,"Before",8.9,INK,True)
+    p.text(43,107,"259",11.7,RED,True)
+    p.arrow(68,107,109,107)
+    p.text(118,107,"After",8.9,INK,True)
+    p.text(150,107,"1",11.7,BLUE,True)
+    p.line(184,15,184,117)
+    p.title(191,7,"b","Time saved by each edit")
+    p.text(191,22,"Milliseconds per decoded image",8.7,GRAY)
+    for x,name in [(192,"Schedule"),(282,"Separate writes"),(357,"One write")]:
+        p.text(x,36,name,8.65,INK,True,"left" if x==192 else "center")
+    h20={r["edit"]:r for r in table("h20_edit_ablations")}
+    l40=table("l40s_ablation")
+    for i,(gpu,name,edit,field) in enumerate([
+        ("H20","GPU", "cache write","write_ms"),
+        ("H20","CPU","both","both_ms"),
+        ("L40S","GPU","cache write","write_ms"),
+        ("L40S","CPU","both","both_ms"),
+    ]):
+        y = 51 + i*17 + (4 if i>1 else 0)
+        if i in (0,2):
+            p.line(191,y-9.5,395,y-9.5)
+            p.text(191,y+8.5,gpu,8.4,INK,True)
+        p.text(221,y,name,8.6,GRAY,False)
+        for j in range(2):
+            desc="Reference"
+            if j or i%2:
+                key = edit if j else "CPU scheduling"
+                col = field if j else "scheduling_ms"
+                if gpu=="H20":
+                    a,b=[float(h20[key][f"{v}_ms_saved"]) for v in ("min","max")]
+                else:
+                    a,b=min(float(r[col]) for r in l40),max(float(r[col]) for r in l40)
+                desc=f"{a:.2f}–{b:.2f}"
+            ink,fill = [(GRAY,FOG),(INK,LIGHT),(WHITE,BLUE)][j+i%2]
+            p.tile(246+75*j,y-7.7,73.5,15.4,desc,fill,ink,True,8.9)
+    return p
 
-    def x(time):
-        return 18 + time * 0.73
 
-    def y(rate):
-        return 123 - 8.5 * rate
-
-    xs = [x(t) for t in times]
-    ys = [y(s) for s in saving]
-    p.ax.fill_between(xs, ys, y(0), step="post", color=LIGHT, lw=0)
-    for v in (0, 5, 10):
-        p.text(13, y(v), str(v), 8.6, GRAY, False, "right")
-        p.line(
-            18,
-            y(v),
-            x(cut) - 15 if v == 10 else x(cut) - 40 if v == 5 else 189,
-            y(v),
-            GRID,
-            0.55,
-        )
-        if v:
-            p.line(x(cut) + (15 if v == 10 else 0), y(v), 189, y(v), GRID, 0.55)
-    p.ax.step(xs, ys, where="post", lw=1.7, color=BLUE)
-    p.line(x(cut), 33, x(cut), 123, RED, 1.0, "--")
-    p.text(x(cut) - 4, 75, "All eight", 8.6, RED, True, "right")
-    p.text(x(cut) - 4, 86, "timed", 8.6, RED, True, "right")
-    p.text(x(cut) - 4, 97, f"({cut:.0f} s)", 8.6, RED, False, "right")
-    for t, metric, dy, c in [
-        (cut, "equal_time_ms", -9, RED),
-        (times[-1], "final_ms", 12, BLUE),
-    ]:
-        val = 100 * (1 - data["search"][metric] / control)
-        p.dot(x(t), y(val), 3.1, c)
-        p.text(
-            x(t),
-            y(val) + dy,
-            f"{val:.1f}%",
-            9.25,
-            c,
-            True,
-            "center" if c == RED else "right",
-        )
-    for t in [0, 50, 100, 150, 200]:
-        p.text(x(t), 133, str(t), 8.5, GRAY, False, "center")
-    p.text(101, 150, "Elapsed search time (s)", 9, INK, True, "center")
-    p.text(203, 23, "Step 15", 8.7, GRAY, True)
-    p.text(325, 23, "Cache slots 123–158", 8.8, GRAY, False, "center")
-    p.text(203, 41, "Before", 8.85, INK, True)
-    p.tile(250, 32, 71, 18, "18 tokens", LIGHT, BLUE, True)
-    p.tile(324, 32, 71, 18, "18 markers", ROSE, RED, True)
-    p.text(203, 61, "After", 8.85, INK, True)
-    p.tile(250, 53, 145, 17, "One write for all 36 rows", BLUE, WHITE, True)
-    p.text(203, 84, "Saved per image", 8.9, INK, True)
-    for col, name in enumerate(["H20", "L40S"]):
-        p.text(300 + col * 63, 84, name + " (ms)", 8.6, GRAY, True, "center")
-    h20 = {r["edit"]: r for r in table("h20_edit_ablations")}
-    l40 = table("l40s_ablation")
-    for i, (edit, field, label) in enumerate(
-        [
-            ("cache write", "write_ms", "One write"),
-            ("CPU scheduling", "scheduling_ms", "CPU schedule"),
-            ("both", "both_ms", "Both edits"),
-        ]
-    ):
-        cy = 94 + i * 21
-        p.text(203, cy + 9, label, 8.95, INK, i == 2)
-        a, b = [float(h20[edit][f"{which}_ms_saved"]) for which in ("min", "max")]
-        v = [float(r[field]) for r in l40]
-        for j, (lo, hi) in enumerate([(a, b), (min(v), max(v))]):
-            p.tile(
-                269 + 63 * j,
-                cy,
-                61,
-                18,
-                f"{lo:.2f}–{hi:.2f}",
-                [LIGHT, FOG, BLUE][i],
-                WHITE if i == 2 else INK,
-                i == 2,
-                8.7,
-            )
+def feedback(data):
+    """Show how validation changed which proposals survived each round."""
+    p=Plate(87)
+    p.line(0,.5,396,.5)
+    p.title(1,11,"c","Which proposals passed?")
+    p.text(395,11,"Rounds 2 and 3 by model   /   blue passes",8.6,GRAY,False,"right")
+    for x, name in [(1,"Feedback"),(112,"Round 1"),(175,"Round 2"),(232,"Round 3"),(299,"Astra"),(361,"Sol")]:
+        p.text(x,27,name,8.6,GRAY,True,"left" if x==1 else "center")
+    p.line(1,33,395,33)
+    p.line(143,19,143,86)
+    p.line(267,19,267,86)
+    for i,(mode,name) in enumerate([("blind","None"),("correctness","Checks only"),("feedback","Checks and times")]):
+        y=42+i*17.7
+        p.text(1,y,name,8.6,INK,True)
+        runs=[[data["refinement"]["rounds"][mode][model][k] for k in range(5)] for model in ["astra","sol"]]
+        for a,x in enumerate([112,175,232]):
+            obs=[v for model in runs for calls in model for v in calls[a]]
+            fill,ink=(FOG,GRAY) if a==0 else ((ROSE,RED) if sum(obs)<15 else (LIGHT,INK) if not all(obs) else (BLUE,WHITE))
+            p.tile(x-27,y-8,54,16,f"{sum(obs)}/{len(obs)}",fill,ink,a>0,9.3)
+        for j, model in enumerate(runs):
+            obs=[v for calls in model for v in calls[1]+calls[2]]
+            x=276+j*62
+            for idx,ok in enumerate(obs):
+                xx,yy=x+4.65*(idx%10),y-5+(idx//10)*5.4
+                p.box(xx,yy,4.05,4.7,BLUE if ok else ROSE)
+                if not ok:p.line(xx+.5,yy+4,xx+3.55,yy+.5,RED,.8)
     return p
 
 
 def transfer(data):
-    """Compare the same two readers across both models on H20 and two A100 variants."""
-    p = Plate(103, width=187)
+    """Measure the effect of fusing projection at matched model and batch size."""
+    p = Plate(121)
     trials = table("reader_transfer_batch16") + rows("reader_transfer_batch24.csv")
     times = {
-        (r["generator"], r["gpu"], int(r["batch"])): (
-            float(r["direct_ms"]),
-            float(r["fused_ms"]),
-        )
+        (r["generator"], r["gpu"], int(r["batch"])): (float(r["direct_ms"]), float(r["fused_ms"]))
         for r in trials
     }
-    for n, t in data["randar"].items():
-        times["RandAR", "H20", int(n)] = (t["ms"]["direct"], t["ms"]["fused"])
-    p.text(1, 6, "Time with fusion vs. direct reading", 9.75, INK, True)
-    for x, label in [(1, "Model"), (40, "GPU"), (115, "Batch 16"), (163, "Batch 24")]:
-        p.text(x, 22, label, 8.7, GRAY, True, "left" if x < 90 else "center")
-    for i, (model, gpu) in enumerate(
-        [
-            ("LPD", "H20"),
-            ("LPD", "A100 PCIe"),
-            ("RandAR", "H20"),
-            ("RandAR", "A100 SXM4"),
-        ]
-    ):
-        y = 38 + i * 17.2 + (3 if i > 1 else 0)
+    for size, t in data["randar"].items():
+        times["RandAR", "H20", int(size)] = (t["ms"]["direct"], t["ms"]["fused"])
+    p.text(1, 6, "Time saved by fusion over direct reading", 10.2, INK, True)
+    p.text(395, 6, "Blue saves time. Red adds time.", 9.3, INK, False, "right")
+    zero, scale = 67, 1.03
+    for v in (0, 20, 40):
+        y = zero - v * scale
+        p.text(26, y, f"{v}%", 8.5, GRAY, False, "right")
+        p.line(30, y, 395, y, GRID if v else INK, .5 if v else .9)
+    p.line(213, 17, 213, 113)
+    for i, (model, gpu) in enumerate([
+        ("LPD", "H20"), ("LPD", "A100 PCIe"), ("RandAR", "H20"), ("RandAR", "A100 SXM4")
+    ]):
+        x = 76 + 91 * i
+        for j, size in enumerate([16, 24]):
+            direct, fused = times[model, gpu, size]
+            saving = 100 * (1 - fused / direct)
+            mid = x + (j - .5) * 38
+            fill = RED if saving < 0 else (MID if j == 0 else BLUE)
+            p.box(mid - 14, zero, 28, -saving * scale, fill)
+            label = f"{saving:+.1f}%".replace("-", "−")
+            p.text(mid, zero - saving * scale + (-6 if saving > 0 else 6), label,
+                   8.9, RED if saving < 0 else INK, True, "center")
+            p.text(mid, 90, str(size), 8.8, GRAY, True, "center")
+        p.text(x, 101, gpu, 8.6, INK, False, "center")
         if i % 2 == 0:
-            p.text(1, y + 8.5, model, 8.95, INK, True)
-        p.text(40, y, gpu, 8.45, INK)
-        for x, n in [(115, 16), (163, 24)]:
-            a, b = times[model, gpu, n]
-            change = 100 * (b / a - 1)
-            color = (
-                ROSE
-                if change > 0
-                else FOG
-                if change > -10
-                else LIGHT
-                if change > -25
-                else BLUE
-            )
-            fg = RED if change > 0 else WHITE if color == BLUE else INK
-            p.tile(
-                x - 23,
-                y - 7.7,
-                46,
-                15.4,
-                f"{change:+.1f}%".replace("-", "−"),
-                color,
-                fg,
-                True,
-                9.4,
-            )
-    p.line(1, 65.3, 186, 65.3)
+            p.tile(x - 45, 107, 180, 13, model, FOG, INK, True, 8.95)
+    p.text(1, 90, "Batch", 8.7, GRAY, True)
+    return p
+
+
+def tile_boundary(data):
+    """Show where the marker projection stops fitting the attention tile."""
+    rows = {(r["batch"], r["total_rows"]): r for r in data["tiles"]}
+    p = Plate(89)
+    p.line(0, 0.6, 396, 0.6)
+    p.title(0.5, 10, "c", "Projecting 20 markers")
+    for x, label, bg in [(1,"Context",LIGHT),(47,"Marker",RED),(87,"Pad",FOG)]:
+        p.box(x, 19.5, 7, 7, bg, GRID, .3)
+        p.text(x + 9.5, 23, label, 8.3, GRAY)
+    for y, label, n in [(38, "32 rows", 32), (54, "33 rows", 33), (74, "Compact", None)]:
+        r = rows[24, n or 33]
+        version = "current" if n else "compact"
+        width = r["resources"][version]["projection_tile_rows"]
+        start = (n or r["queries"]) - r["queries"]
+        p.text(1, y, label, 8.65, INK, True)
+        x, scale = 41, 1.15
+        p.box(x, y - 5.4, width * scale, 10.8, FOG, GRID)
+        if start:
+            p.box(x, y - 5.4, start * scale, 10.8, LIGHT)
+        p.box(x + start * scale, y - 5.4, r["queries"] * scale, 10.8, RED)
+        for j in range(4, width, 4):
+            p.line(x + j * scale, y - 5.4, x + j * scale, y + 5.4, WHITE, 0.42)
+        p.text(x + width * scale + 3, y, str(width), 8.65, INK, True)
+    p.line(1, 63, 127, 63)
+    p.line(133, 6, 133, 87)
+    p.title(139, 10, "d", "Layer time saved (%)")
+    for j, label in enumerate(["Rows", "B16", "B24", "B32"]):
+        p.text([150, 180, 214, 248][j], 23, label, 8.5, GRAY, True, "center")
+    for i, n in enumerate([31, 32, 33, 40]):
+        y = 35 + 14 * i + (3 if i > 1 else 0)
+        p.text(150, y, str(n), 9, INK, True, "center")
+        for j, b in enumerate([16, 24, 32]):
+            v = rows[b, n]["paired_saving_pct"]
+            label = f"{v:+.1f}".replace("-", "−") if abs(v) >= .05 else "0.0"
+            fill = FOG if abs(v) < 1 else (BLUE if v > 12 else LIGHT) if v > 0 else ROSE
+            fg = WHITE if fill == BLUE else RED if v < -1 else INK
+            p.tile(163.7 + j * 34, y - 6.6, 32.6, 13.2, label, fill, fg, True, 9)
+    p.line(139, 57.5, 264, 57.5, INK, .8)
+    p.line(270, 6, 270, 87)
+    p.title(276, 10, "e", "33 rows, batch 24")
+    p.text(276, 23, "Tile rows", 8.25, GRAY, True)
+    p.text(352, 23, "Full", 8.25, GRAY, True, "right")
+    p.text(395, 23, "Compact", 8.25, GRAY, True, "right")
+    r = rows[24, 33]
+    for i, (label, key) in enumerate([
+        ("Projection", "projection_tile_rows"),
+        ("Attention", "attention_tile_rows"),
+        ("Reg./thread", "registers_per_thread"),
+        ("Shared KiB", "shared_memory_bytes"),
+        ("Tensor instr.", "tensor_pipe_instructions"),
+    ]):
+        y = 35 + i * 11.4
+        p.text(276, y, label, 8.45)
+        for kind, x in [("current", 352), ("compact", 395)]:
+            if key == "tensor_pipe_instructions":
+                value = f"{r['fused_kernel_ncu'][kind][key] / 1e6:.2f}M"
+            else:
+                v = r["resources"][kind][key]
+                value = str(v // 1024 if key == "shared_memory_bytes" else v)
+            color = INK if kind == "current" or i == 1 else BLUE if i == 0 else RED
+            p.text(x, y, value, 8.65, color, kind == "compact", "right")
     return p
 
 
@@ -1229,6 +1188,10 @@ def main():
             ("reader_transfer", transfer),
         ]:
             draw(data).save(args.out, name, args.formats)
+        details = args.out / "panels"
+        details.mkdir(exist_ok=True)
+        tile_boundary(data).save(details, "tile_boundary", args.formats)
+        feedback(data).save(details, "feedback", args.formats)
 
 
 if __name__ == "__main__":

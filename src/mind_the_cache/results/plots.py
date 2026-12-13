@@ -19,7 +19,7 @@ def _style(plt, theme):
     t = THEMES[theme]
     plt.rcParams.update({
         "font.family": "sans-serif", "font.sans-serif": list(FONTS), "font.size": 11,
-        "svg.fonttype": "path", "axes.edgecolor": t["grid"], "axes.labelcolor": t["soft"],
+        "svg.fonttype": "path", "svg.hashsalt": "mind-the-cache", "axes.edgecolor": t["grid"], "axes.labelcolor": t["soft"],
         "xtick.color": t["soft"], "ytick.color": t["soft"], "text.color": t["ink"],
         "figure.facecolor": "none", "axes.facecolor": "none", "savefig.facecolor": "none",
         "savefig.transparent": True, "xtick.major.size": 0, "ytick.major.size": 0,
@@ -32,7 +32,7 @@ def _finish(fig, ax, t, path, grid_axis):
     ax.grid(axis=grid_axis, color=t["grid"], linewidth=0.8)
     ax.set_axisbelow(True)
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, metadata={"Date": None})
 
 
 def request_times(path: Path, theme: str):

@@ -217,7 +217,8 @@ class LPD(nn.Module):
                       teacher_tokens: Optional[torch.Tensor] = None,
                       step_hook: Optional[Callable] = None,
                       trace_callback: Optional[Callable] = None,
-                      cache_hook: Optional[Callable] = None):
+                      cache_hook: Optional[Callable] = None,
+                      draw_tokens: Optional[Callable] = None):
         """Generate ``bsz`` token grids in raster order.
 
         ``orders`` holds one raster permutation per image, ``[bsz, seq_len]``. ``attn_mask``
@@ -226,6 +227,9 @@ class LPD(nn.Module):
         Replay inputs, in raster order, replace sampling at every step:
         ``forced_tokens`` and ``teacher_tokens`` behave the same way and are mutually
         exclusive. They are gathered into decoding order once, before the first step.
+
+        For paired experiments, draw_tokens maps guided scores of shape [batch, group, vocabulary]
+        to token IDs of shape [batch, group]. It owns the random streams and sampling distribution.
 
         Observation hooks run after guidance at every step:
         ``step_hook(step, guided_logits, raw_logits)`` and
@@ -333,6 +337,11 @@ class LPD(nn.Module):
                 lo, hi = offsets[i + 1] - 1, offsets[i + 2] - 1
                 if replay is not None:
                     tokens[:, lo:hi] = replay[:, lo:hi]
+                elif draw_tokens is not None:
+                    drawn = draw_tokens(logits)
+                    if drawn.shape != (B, N) or drawn.dtype != torch.long or drawn.device != logits.device:
+                        raise ValueError("draw_tokens must return int64 IDs on the input device, one per prediction")
+                    tokens[:, lo:hi] = drawn
                 else:
                     sampled = sample(logits.reshape(B * N, 1, C), temperature=temperature,
                                      top_k=top_k, top_p=top_p)[0]

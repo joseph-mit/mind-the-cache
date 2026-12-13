@@ -66,3 +66,12 @@ def test_front_page_embeds_all_animations_and_diagrams():
         graphic = ET.parse(FIGURES / f"{name}.svg")
         if name in animated:
             assert graphic.find(f".//{SVG}animate") is not None, f"No animation in {name}"
+
+
+def test_cpu_and_gpu_cards_and_all_web_panels_are_linked():
+    readme = (FIGURES.parents[1] / "README.md").read_text(encoding="utf8")
+    for name, target in [("cpu", "reproduce"), ("gpu", "collect-new-measurements")]:
+        assert f'<a href="#{target}"><img src="docs/figures/web/{name}.svg"' in readme
+    for path in (FIGURES / "web").glob("*.svg"):
+        assert f"docs/figures/web/{path.name}" in readme
+        ET.parse(path)

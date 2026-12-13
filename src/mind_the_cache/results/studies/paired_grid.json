@@ -1,0 +1,79 @@
+{
+  "image_size": 256,
+  "classes": [
+    [
+      207,
+      "Golden retriever"
+    ],
+    [
+      292,
+      "Tiger"
+    ],
+    [
+      817,
+      "Sports car"
+    ],
+    [
+      96,
+      "Toucan"
+    ],
+    [
+      437,
+      "Beacon / lighthouse"
+    ],
+    [
+      88,
+      "Macaw"
+    ],
+    [
+      258,
+      "Samoyed"
+    ],
+    [
+      107,
+      "Jellyfish"
+    ],
+    [
+      84,
+      "Peacock"
+    ],
+    [
+      145,
+      "King penguin"
+    ],
+    [
+      277,
+      "Red fox"
+    ],
+    [
+      323,
+      "Monarch butterfly"
+    ],
+    [
+      393,
+      "Clownfish"
+    ],
+    [
+      130,
+      "Flamingo"
+    ],
+    [
+      33,
+      "Loggerhead turtle"
+    ],
+    [
+      94,
+      "Hummingbird"
+    ]
+  ],
+  "order_offset": 0,
+  "seed": 101,
+  "batch": 8,
+  "cfg": 4.8,
+  "steps": 20,
+  "reported": {
+    "tokens_equal": true,
+    "pixels_equal": true,
+    "pixel_sha256_prefix": "383f073cbe2d"
+  }
+}

@@ -84,6 +84,11 @@ shape to a policy chosen offline. Run them with `mind-the-cache fusion-stages`.
 
 ## How does batch size affect the choice?
 
+A batch contains independent images. Its size sets the amount of parallel work available
+to the GPU. Within each image, the schedule sets how many patches the model predicts in
+the same step. These are separate quantities. For example, 24 images can each have 20
+positions waiting for predictions.
+
 On the same range-written cache at batch 1, the PyTorch reader took 199.10 ms per image and
 the fused kernel 189.56 ms. The fused kernel was faster in 6 of 7 blocks, but the 95% block
 interval includes no change. At batches 16, 24, 32, 40, 48 and 64 the PyTorch reader was
@@ -91,7 +96,40 @@ fastest in all 42 blocks. At batch 64 the median time for the whole batch was 79
 
 ![Each bar shows PyTorch time minus fused time for one matched pair. The curve follows PyTorch through six larger batches.](figures/reader_batch.svg)
 
-### What changes on another GPU?
+## The 32-row boundary
+
+The direct reader first led the fused reader at 24 images in the H20 sweep.
+We used that batch to test one proposed explanation of fusion's cost. In the last
+step, 20 of the 40 rows already have keys and values. Can projecting just the 20
+markers in a smaller tile save time?
+
+The original kernel puts the marker results in their final rows. The packed version
+projects into rows 0 through 19 and gathers the results back into place. The attention
+operation keeps its original shape in both versions. With 20 markers fixed, adding
+one context row changes the required attention tile from 32 to 64 rows.
+
+![Packing the marker rows saves time at 31 and 32 rows and costs time at 33 and 40.](figures/panels/tile_boundary.svg)
+
+| Active rows | Projection rows, original → packed | Original (µs) | Packed (µs) | Paired saving | Blocks faster with packing |
+| ---: | :---: | ---: | ---: | ---: | ---: |
+| 31 | 32 → 32 | 418.55 | 353.29 | 15.6% | 11 / 11 |
+| 32 | 32 → 32 | 416.35 | 354.82 | 14.8% | 11 / 11 |
+| 33 | 64 → 32 | 439.85 | 505.85 | −14.9% | 0 / 11 |
+| 40 | 64 → 32 | 482.14 | 558.80 | −15.9% | 0 / 11 |
+
+The two time columns are medians. We compute the percentage within each shuffled block
+before taking its median. At 31 and 32 rows, packing changes the row mapping even though
+both projections have the same height. At 33 rows the smaller projection used **218
+registers per thread** versus **173**, and **36 KiB** of shared memory per block versus
+**24 KiB**. Tensor instructions more than tripled. A smaller projection can make the
+complete layer slower once its outputs have to move into a larger attention tile.
+
+These times cover one layer. The 31–33 row inputs isolate the tile boundary with a
+192-row prefix. The 40-row input reproduces the last step's shape with a 217-row prefix.
+Across batches 16, 24 and 32, packing took longer in 65 of 66 blocks above 32 rows.
+[Run the experiment](experiments.md#measure-one-layer) · [Inspect the measurements](../src/mind_the_cache/results/studies/tile_blocks.json)
+
+## What changes on another GPU or generator?
 
 At batch 24, fusion took 7.2% longer than direct reading for LPD on H20 and 18.0%
 less time on A100 PCIe. On both GPUs the same comparison favored fusion for RandAR.
@@ -109,7 +147,7 @@ Selective fusion leaves the original computation in place for rows that later st
 can still see. On H20 this halved the mean absolute error in prediction scores and
 took 70–74% longer per image than full fusion.
 
-![Error in prediction scores and decoded time for two fusion policies at batches 16 and 24](figures/randar_saved_key.svg)
+![How a key retained from step 8 affects step 12 on A100 and the cost of preserving keys at batch 24 on H20](figures/randar_saved_key.svg)
 
 ## Check it
 

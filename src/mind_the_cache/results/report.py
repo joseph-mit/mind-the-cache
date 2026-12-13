@@ -62,6 +62,19 @@ def summary(groups, studies, rows):
     lines = [
         "# Mind the Cache",
         "",
+        "## Main results on H20",
+        "",
+        "Each row uses its own baseline. Intervals are paired 95% intervals. The last four rows count "
+        "paired runs in which the method was faster.",
+        "",
+        "| Comparison | Unit | Before | After | Change | Evidence |",
+        "| :--- | :--- | ---: | ---: | ---: | ---: |",
+    ]
+    for method, unit, before, after, delta, evidence in studies["highlights"]:
+        precision = 4 if unit == "FID" else 2
+        lines.append(f"| {method} | {unit} | {before:.{precision}f} | {after:.{precision}f} | {delta} | {evidence} |")
+    lines += [
+        "",
         "## Timing controls on H20",
         "",
         "Median milliseconds for one decoded image at 20 steps. Compare across each row. "
@@ -81,6 +94,22 @@ def summary(groups, studies, rows):
             f"After preparation, replay accounted for {min(limits):.0%}–{max(limits):.0%} of the total time "
             "saved across the six campaigns. All three stages used standard PyTorch attention.",
         ]
+    lines += [
+        "",
+        "## When does setup pay off?",
+        "",
+        "Each H20 request returns one image. The A100 estimates average requests of 1, 16, 24 and "
+        "64 images with equal weight. The two search rows count the same experiment on different clocks.",
+        "",
+        "| Method | Reference | Setup (s) | Saved per request (ms) | Break-even requests |",
+        "| :--- | :--- | ---: | ---: | ---: |",
+    ]
+    for row in studies["payback"]:
+        qualifier = "≈" if row["approximate"] else ""
+        lines.append(
+            f"| {row['method']} | {row['baseline']} | {row['cost_s']:.3f} | {row['saving_ms']:.2f} | "
+            f"{qualifier}{row['requests']:,} |"
+        )
     lines += [
         "",
         "## Paired comparisons",

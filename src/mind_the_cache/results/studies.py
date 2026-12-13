@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from mind_the_cache.cache.schedule import steps
+from mind_the_cache.results import experiments
 from mind_the_cache.results.integrity import require
 
 DATA = files("mind_the_cache.results").joinpath("studies")
@@ -282,7 +283,7 @@ def transfer():
 
 
 def tuning_cost():
-    """Recover the cost per request for the measured A100 mix in Table 3."""
+    """Recover the cost per request for the measured A100 mix in Table 4."""
     summary = document("a100_tuning")
     observations = table("a100_reader_selection")
     gains = {int(r["batch"]): float(r["ms_saved_per_request"]) for r in observations}
@@ -374,7 +375,7 @@ def analyze():
     profiles = {
         m: {k: float(np.median([r[k] for r in rows])) for k in rows[0] if k != "trace"} for m, rows in traces.items()
     }
-    return dict(
+    data = dict(
         files=n,
         execution=execution(),
         profiles=profiles,
@@ -384,12 +385,18 @@ def analyze():
         randar=transfer(),
         a100=tuning_cost(),
         search=frontier(),
-        reported_refinement=table("refinement"),
+        refinement=experiments.refinement(table, document),
+        tiles=experiments.projection(document("tile_blocks")),
+        latency=experiments.latency(table),
+        grid=document("paired_grid"),
         layout_effect=layout_effect(),
         key_error=key_error(),
         native_models=table("scaling"),
         variants=document("variants"),
     )
+    data["highlights"] = experiments.highlights(data)
+    data["payback"] = experiments.payback(data)
+    return data
 
 
 def report(data):
@@ -514,15 +521,55 @@ def report(data):
         "",
         "### A second search from an optimized sampler",
         "",
-        "Reported medians over five repeats on one H20, in milliseconds per decoded image. "
-        "A dash means the summary gives no fresh-input result for that method.",
+        "Five repeats per strategy. Times are median ms per decoded image. Gain is the median of five "
+        "paired savings against the starting program. The last two columns force the selected program "
+        "on a batch of four new classes and orders.",
         "",
-        "| Method | Selection | Fresh inputs |",
-        "| :--- | ---: | ---: |",
+        "| Strategy | Search | New seed | Gain (ms) | Batch 4, 20 steps | Batch 4, 32 steps |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for row in data["reported_refinement"]:
-        lines.append(f"| {row['method']} | {row['selection_ms']} | {row['fresh_ms'] or '—'} |")
+    ref = data["refinement"]
+    for r in ref["rows"]:
+        values = ["—" if value is None else f"{value:.2f}" for k, value in r.items() if k != "method"]
+        lines.append(f"| {r['method']} | " + " | ".join(values) + " |")
     lines += [
+        "",
+        "### Which proposals passed?",
+        "",
+        "| Feedback | Round 1 | Round 2 | Round 3 | Later proposals |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+    ]
+    for mode, label in zip(experiments.MODES, ("None", "Checks only", "Checks and times")):
+        cells = [f"{n}/{d}" for n, d in ref["counts"][mode]]
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    cost = ref["totals"]
+    lines += [
+        "",
+        f"The 35 main runs used {cost['gpu_s']:,.2f} GPU-side seconds and "
+        f"{cost['search_wall_s']:,.2f} summed elapsed seconds, including {cost['api_completed']:.0f} calls "
+        f"with {cost['input_tokens']:,.0f} input and {cost['output_tokens']:,.0f} output tokens. "
+        "The ten checks-only runs are separate.",
+        "",
+        "### Projecting 20 markers in one attention layer",
+        "",
+        "Medians of eleven timing blocks on H20. Saving is the median percentage saved within a block. "
+        "Each block times 32 calls. Equal outputs refer to this synthetic input.",
+        "",
+        "| Batch | Rows | Original (µs) | Compact (µs) | Saving | Faster blocks | Equal outputs |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
+    ]
+    for r in data["tiles"]:
+        t = r["median_gpu_us"]
+        lines.append(f"| {r['batch']} | {r['total_rows']} | {t['current']:.2f} | {t['compact']:.2f} | "
+                     f"{r['paired_saving_pct']:+.2f}% | {r['faster_blocks']}/11 | "
+                     f"{'Yes' if r['gate']['output_bitwise_equal'] else 'No'} |")
+    lines += [
+        "",
+        "### The 16-image grid",
+        "",
+        "The recorded run matched all 4,096 token IDs and all decoded pixels. The SHA-256 prefix for "
+        f"the raw pixels was `{data['grid']['reported']['pixel_sha256_prefix']}`. "
+        "Use `./reproduce.sh --grid` to run the comparison on a GPU.",
         "",
         "## RandAR",
         "",
@@ -614,6 +661,17 @@ def main():
     args = p.parse_args()
     data = analyze()
     args.out.mkdir(parents=True, exist_ok=True)
+    for name, records in [("table4", data["payback"]),
+                          ("latency", [dict(method=k, **v) for k, v in data["latency"].items()]),
+                          ("refinement", data["refinement"]["rows"]), ("winners", data["refinement"]["winners"])]:
+        with (args.out / f"{name}.csv").open("w", newline="", encoding="utf8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(records[0]))
+            writer.writeheader()
+            writer.writerows(records)
+    with (args.out / "table1.csv").open("w", newline="", encoding="utf8") as stream:
+        table1 = csv.writer(stream)
+        table1.writerow(["comparison", "unit", "before", "after", "change", "evidence"])
+        table1.writerows(data["highlights"])
     (args.out / "studies.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf8")
     (args.out / "studies.md").write_text(report(data), encoding="utf8")
     print(f"Verified {data['files']} study files. Results in {args.out / 'studies.md'}")

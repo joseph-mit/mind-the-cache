@@ -28,6 +28,9 @@ includes the cost of preparing those buffers.
 | Check whether replay changes a sample | [Compare paired images](experiments.md#compare-eager-and-replayed-images) | How to compare both the model’s tokens and the decoder’s pixels |
 | Collect new measurements | [Experiment guide](experiments.md) | Hardware, checkpoints, commands and outputs for each study |
 | Estimate how many requests repay tuning | [A100 comparison](../src/mind_the_cache/results/README.md#when-does-a100-tuning-pay-for-itself) | How the request mix and starting policy affect the answer |
+| Check all 16 images | [Image grid](experiments.md#check-the-image-grid) | How to compare the cache writers before and after image decoding |
+| Explain the reversal at 33 rows | [One-layer sweep](masks-and-fusion.md#the-32-row-boundary) | Why the smaller projection can cost more |
+| Evaluate feedback | [Five repeated searches](search.md#five-repeats-on-h20) | How to distinguish valid edits from faster programs |
 | Inspect a kernel | [Masks and fusion](masks-and-fusion.md) | How three readers implement the same visibility rule |
 | Test a modification | [Measurement protocols](protocols.md) | Which numerical checks run before the timer starts |
 | Compare search strategies | [Program search](search.md) | Which edits transferred to new inputs and a second GPU |
@@ -38,7 +41,7 @@ The [worked example](cache-example.md) counts visible keys in a seven-row cache.
 model, step 15 writes temporary markers to slots 141 through 158, then step 16 fills those
 slots with the tokens just sampled. Layers share the same schedule.
 
-![The patch in slot 149 across two steps, two alternative attention kernels and the time to a decoded image with PyTorch attention](figures/overview.svg)
+![In slot 149 a temporary marker at step 15 becomes context at step 16.](figures/web/overview.svg)
 
 ## Rebuild the results
 

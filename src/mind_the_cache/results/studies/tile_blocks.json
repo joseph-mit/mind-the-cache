@@ -1,0 +1,1106 @@
+[
+  {
+    "device": "NVIDIA H20",
+    "batch": 16,
+    "total_rows": 31,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 0.0,
+      "max_abs": 0.0,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": true
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 149,
+        "spill_slots": 0,
+        "shared_memory_bytes": 8192,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 11904,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 128,
+        "spill_slots": 0,
+        "shared_memory_bytes": 14336,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 11904,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        326.5500068664551,
+        320.9739923477173,
+        322.860985994339,
+        320.91599702835083,
+        322.1780061721802,
+        321.8129873275757,
+        321.3840126991272,
+        320.44899463653564,
+        320.9860026836395,
+        321.48998975753784,
+        322.62301445007324
+      ],
+      "compact": [
+        323.1379985809326,
+        323.2769966125488,
+        321.7869997024536,
+        321.5459883213043,
+        321.2679922580719,
+        323.41501116752625,
+        321.93100452423096,
+        321.3469982147217,
+        321.6249942779541,
+        322.0289945602417,
+        321.1340010166168
+      ]
+    },
+    "median_gpu_us": {
+      "current": 321.48998975753784,
+      "compact": 321.7869997024536
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 16,
+    "total_rows": 32,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 0.0,
+      "max_abs": 0.0,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": true
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 155,
+        "spill_slots": 0,
+        "shared_memory_bytes": 8192,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12288,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 128,
+        "spill_slots": 0,
+        "shared_memory_bytes": 14336,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12288,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        329.70499992370605,
+        326.92500948905945,
+        324.3409991264343,
+        323.5740065574646,
+        325.6230056285858,
+        323.58500361442566,
+        323.168009519577,
+        324.6519863605499,
+        324.15100932121277,
+        326.5739977359772,
+        323.0850100517273
+      ],
+      "compact": [
+        339.72299098968506,
+        325.0040113925934,
+        324.05799627304077,
+        323.64600896835327,
+        322.1159875392914,
+        323.7859904766083,
+        323.8219916820526,
+        323.02701473236084,
+        324.45499300956726,
+        322.9289948940277,
+        324.6380090713501
+      ]
+    },
+    "median_gpu_us": {
+      "current": 324.3409991264343,
+      "compact": 323.8219916820526
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 16,
+    "total_rows": 33,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 6.591840065084398e-05,
+      "max_abs": 0.0009765625,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": false
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 64,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 173,
+        "spill_slots": 0,
+        "shared_memory_bytes": 24576,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12672,
+        "projection_input_tile_logical_bytes": 4096,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 49152,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 218,
+        "spill_slots": 0,
+        "shared_memory_bytes": 36864,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12672,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        342.58800745010376,
+        341.50999784469604,
+        340.5520021915436,
+        346.42601013183594,
+        340.0700092315674,
+        340.4799997806549,
+        339.2840027809143,
+        339.7670090198517,
+        408.9379906654358,
+        339.3220007419586,
+        340.30601382255554
+      ],
+      "compact": [
+        403.670996427536,
+        405.07999062538147,
+        402.9659926891327,
+        404.7110080718994,
+        405.22199869155884,
+        403.2619893550873,
+        403.22399139404297,
+        404.3700098991394,
+        402.9960036277771,
+        403.3620059490204,
+        403.4079909324646
+      ]
+    },
+    "median_gpu_us": {
+      "current": 340.4799997806549,
+      "compact": 403.4079909324646
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 16,
+    "total_rows": 40,
+    "queries": 20,
+    "prefix": 217,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 5.8808745961869135e-05,
+      "max_abs": 0.0009765625,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": false
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 64,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 182,
+        "spill_slots": 0,
+        "shared_memory_bytes": 24576,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 15360,
+        "projection_input_tile_logical_bytes": 4096,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 49152,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 210,
+        "spill_slots": 0,
+        "shared_memory_bytes": 36864,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 15360,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        371.91399931907654,
+        372.11498618125916,
+        371.3090121746063,
+        371.9030022621155,
+        371.849000453949,
+        370.94101309776306,
+        370.46200037002563,
+        370.61700224876404,
+        371.0480034351349,
+        371.64199352264404,
+        371.6380000114441
+      ],
+      "compact": [
+        437.8949999809265,
+        438.2399916648865,
+        438.5960102081299,
+        439.3860101699829,
+        437.9970133304596,
+        437.8319978713989,
+        439.1300082206726,
+        437.42498755455017,
+        436.9159936904907,
+        438.7190043926239,
+        437.61900067329407
+      ]
+    },
+    "median_gpu_us": {
+      "current": 371.6380000114441,
+      "compact": 437.9970133304596
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 24,
+    "total_rows": 31,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 0.0,
+      "max_abs": 0.0,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": true
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 149,
+        "spill_slots": 0,
+        "shared_memory_bytes": 8192,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 11904,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 128,
+        "spill_slots": 0,
+        "shared_memory_bytes": 14336,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 11904,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        419.25299167633057,
+        418.46999526023865,
+        418.9020097255707,
+        417.7910089492798,
+        418.55400800704956,
+        418.11999678611755,
+        418.60300302505493,
+        418.9470112323761,
+        419.05298829078674,
+        418.31400990486145,
+        418.503999710083
+      ],
+      "compact": [
+        353.67700457572937,
+        353.24299335479736,
+        353.520005941391,
+        353.29100489616394,
+        352.93298959732056,
+        352.6670038700104,
+        352.865993976593,
+        352.83899307250977,
+        353.63999009132385,
+        353.7830114364624,
+        353.7139892578125
+      ]
+    },
+    "median_gpu_us": {
+      "current": 418.55400800704956,
+      "compact": 353.29100489616394
+    },
+    "fused_kernel_ncu": {
+      "current": {
+        "registers_per_thread": 149.0,
+        "achieved_occupancy_pct": 17.34,
+        "tensor_pipe_instructions": 2703360.0,
+        "fp_add_thread_instructions": 23789568.0,
+        "fp_fma_thread_instructions": 6193152.0,
+        "fp_mul_thread_instructions": 29242368.0
+      },
+      "compact": {
+        "registers_per_thread": 128.0,
+        "achieved_occupancy_pct": 21.07,
+        "tensor_pipe_instructions": 2703360.0,
+        "fp_add_thread_instructions": 23789568.0,
+        "fp_fma_thread_instructions": 6193152.0,
+        "fp_mul_thread_instructions": 29242368.0
+      }
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 24,
+    "total_rows": 32,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 0.0,
+      "max_abs": 0.0,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": true
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 155,
+        "spill_slots": 0,
+        "shared_memory_bytes": 8192,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12288,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 128,
+        "spill_slots": 0,
+        "shared_memory_bytes": 14336,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12288,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        416.9510006904602,
+        416.03198647499084,
+        416.4330065250397,
+        416.33298993110657,
+        416.3439869880676,
+        416.702002286911,
+        416.9119894504547,
+        416.49800539016724,
+        415.82798957824707,
+        416.04000329971313,
+        416.3540005683899
+      ],
+      "compact": [
+        354.68700528144836,
+        354.13798689842224,
+        354.8249900341034,
+        353.4339964389801,
+        355.1129996776581,
+        354.91400957107544,
+        355.58000206947327,
+        354.84999418258667,
+        353.93500328063965,
+        354.779988527298,
+        354.92199659347534
+      ]
+    },
+    "median_gpu_us": {
+      "current": 416.3540005683899,
+      "compact": 354.8249900341034
+    },
+    "fused_kernel_ncu": {
+      "current": {
+        "registers_per_thread": 155.0,
+        "achieved_occupancy_pct": 17.02,
+        "tensor_pipe_instructions": 2703360.0,
+        "fp_add_thread_instructions": 23789568.0,
+        "fp_fma_thread_instructions": 6193152.0,
+        "fp_mul_thread_instructions": 28360704.0
+      },
+      "compact": {
+        "registers_per_thread": 128.0,
+        "achieved_occupancy_pct": 20.98,
+        "tensor_pipe_instructions": 2703360.0,
+        "fp_add_thread_instructions": 23789568.0,
+        "fp_fma_thread_instructions": 6193152.0,
+        "fp_mul_thread_instructions": 28360704.0
+      }
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 24,
+    "total_rows": 33,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 4.037557664560154e-05,
+      "max_abs": 0.00048828125,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": false
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 64,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 173,
+        "spill_slots": 0,
+        "shared_memory_bytes": 24576,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12672,
+        "projection_input_tile_logical_bytes": 4096,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 49152,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 218,
+        "spill_slots": 0,
+        "shared_memory_bytes": 36864,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12672,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        440.54698944091797,
+        440.9869909286499,
+        439.6879971027374,
+        440.667986869812,
+        440.2570128440857,
+        439.8539960384369,
+        439.47699666023254,
+        439.64698910713196,
+        439.3090009689331,
+        439.6139979362488,
+        441.23101234436035
+      ],
+      "compact": [
+        506.0340166091919,
+        506.86800479888916,
+        505.4450035095215,
+        506.28697872161865,
+        505.9030055999756,
+        505.8460235595703,
+        504.89097833633423,
+        505.61201572418213,
+        505.092978477478,
+        505.1329731941223,
+        506.1749815940857
+      ]
+    },
+    "median_gpu_us": {
+      "current": 439.8539960384369,
+      "compact": 505.8460235595703
+    },
+    "fused_kernel_ncu": {
+      "current": {
+        "registers_per_thread": 173.0,
+        "achieved_occupancy_pct": 12.35,
+        "tensor_pipe_instructions": 724992.0,
+        "fp_add_thread_instructions": 46792704.0,
+        "fp_fma_thread_instructions": 13959168.0,
+        "fp_mul_thread_instructions": 76546560.0
+      },
+      "compact": {
+        "registers_per_thread": 218.0,
+        "achieved_occupancy_pct": 12.08,
+        "tensor_pipe_instructions": 2494464.0,
+        "fp_add_thread_instructions": 85721088.0,
+        "fp_fma_thread_instructions": 22216704.0,
+        "fp_mul_thread_instructions": 94222848.0
+      }
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 24,
+    "total_rows": 40,
+    "queries": 20,
+    "prefix": 217,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 5.402122042141855e-05,
+      "max_abs": 0.00048828125,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": false
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 64,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 182,
+        "spill_slots": 0,
+        "shared_memory_bytes": 24576,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 15360,
+        "projection_input_tile_logical_bytes": 4096,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 49152,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 210,
+        "spill_slots": 0,
+        "shared_memory_bytes": 36864,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 15360,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        482.7899932861328,
+        482.3240041732788,
+        481.18698596954346,
+        482.13401436805725,
+        482.19001293182373,
+        482.3499917984009,
+        481.83101415634155,
+        482.2790026664734,
+        482.14399814605713,
+        481.76801204681396,
+        482.1150004863739
+      ],
+      "compact": [
+        559.4260096549988,
+        559.6129894256592,
+        558.4560036659241,
+        557.3970079421997,
+        558.588981628418,
+        560.608983039856,
+        558.4970116615295,
+        559.8369836807251,
+        558.7970018386841,
+        558.8880181312561,
+        558.7400197982788
+      ]
+    },
+    "median_gpu_us": {
+      "current": 482.14399814605713,
+      "compact": 558.7970018386841
+    },
+    "fused_kernel_ncu": {
+      "current": {
+        "registers_per_thread": 182.0,
+        "achieved_occupancy_pct": 12.21,
+        "tensor_pipe_instructions": 743424.0,
+        "fp_add_thread_instructions": 51904512.0,
+        "fp_fma_thread_instructions": 15728640.0,
+        "fp_mul_thread_instructions": 81444864.0
+      },
+      "compact": {
+        "registers_per_thread": 210.0,
+        "achieved_occupancy_pct": 12.09,
+        "tensor_pipe_instructions": 2512896.0,
+        "fp_add_thread_instructions": 98304000.0,
+        "fp_fma_thread_instructions": 25362432.0,
+        "fp_mul_thread_instructions": 100024320.0
+      }
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 32,
+    "total_rows": 31,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 0.0,
+      "max_abs": 0.0,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": true
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 149,
+        "spill_slots": 0,
+        "shared_memory_bytes": 8192,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 11904,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 128,
+        "spill_slots": 0,
+        "shared_memory_bytes": 14336,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 11904,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        519.1010236740112,
+        517.5979733467102,
+        517.1110033988953,
+        518.6920166015625,
+        518.0709958076477,
+        519.0759897232056,
+        517.084002494812,
+        517.6699757575989,
+        518.0580019950867,
+        516.405999660492,
+        518.796980381012
+      ],
+      "compact": [
+        460.01899242401123,
+        459.28698778152466,
+        459.91000533103943,
+        459.31801199913025,
+        460.7810080051422,
+        461.4900052547455,
+        460.90298891067505,
+        460.76700091362,
+        459.7960114479065,
+        459.8560035228729,
+        460.9290063381195
+      ]
+    },
+    "median_gpu_us": {
+      "current": 518.0580019950867,
+      "compact": 460.01899242401123
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 32,
+    "total_rows": 32,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 0.0,
+      "max_abs": 0.0,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": true
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 155,
+        "spill_slots": 0,
+        "shared_memory_bytes": 8192,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12288,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 32,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 128,
+        "spill_slots": 0,
+        "shared_memory_bytes": 14336,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12288,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 256,
+        "score_tile_logical_bytes": 4096,
+        "output_accumulator_logical_bytes": 8192
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        522.8980183601379,
+        520.2530026435852,
+        521.5409994125366,
+        521.3930010795593,
+        521.8240022659302,
+        520.9959745407104,
+        521.2630033493042,
+        521.5299725532532,
+        522.1689939498901,
+        521.8489766120911,
+        520.9199786186218
+      ],
+      "compact": [
+        469.6899950504303,
+        469.4429934024811,
+        469.7439968585968,
+        469.0290093421936,
+        469.4089889526367,
+        469.78598833084106,
+        470.22899985313416,
+        470.35500407218933,
+        470.4970121383667,
+        470.89099884033203,
+        469.39799189567566
+      ]
+    },
+    "median_gpu_us": {
+      "current": 521.5299725532532,
+      "compact": 469.7439968585968
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 32,
+    "total_rows": 33,
+    "queries": 20,
+    "prefix": 192,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 3.3495627576485276e-05,
+      "max_abs": 0.00048828125,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": false
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 64,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 173,
+        "spill_slots": 0,
+        "shared_memory_bytes": 24576,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12672,
+        "projection_input_tile_logical_bytes": 4096,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 49152,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 218,
+        "spill_slots": 0,
+        "shared_memory_bytes": 36864,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 12672,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        580.365002155304,
+        578.4760117530823,
+        578.665018081665,
+        580.3030133247375,
+        580.810010433197,
+        578.9160132408142,
+        579.0550112724304,
+        579.1149735450745,
+        580.0150036811829,
+        580.1609754562378,
+        579.8829793930054
+      ],
+      "compact": [
+        656.8520069122314,
+        656.9690108299255,
+        656.1530232429504,
+        656.906008720398,
+        657.5270295143127,
+        656.4310193061829,
+        656.9089889526367,
+        656.8419933319092,
+        656.3699841499329,
+        657.6070189476013,
+        656.9830179214478
+      ]
+    },
+    "median_gpu_us": {
+      "current": 579.8829793930054,
+      "compact": 656.906008720398
+    }
+  },
+  {
+    "device": "NVIDIA H20",
+    "batch": 32,
+    "total_rows": 40,
+    "queries": 20,
+    "prefix": 217,
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "gate": {
+      "relative_l2": 3.399186971364543e-05,
+      "max_abs": 0.00048828125,
+      "committed_context_kv_exact": true,
+      "output_bitwise_equal": false
+    },
+    "resources": {
+      "current": {
+        "precise_attention": false,
+        "projection_tile_rows": 64,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 182,
+        "spill_slots": 0,
+        "shared_memory_bytes": 24576,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 15360,
+        "projection_input_tile_logical_bytes": 4096,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 49152,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      },
+      "compact": {
+        "precise_attention": false,
+        "projection_tile_rows": 32,
+        "attention_tile_rows": 64,
+        "context_tile": 32,
+        "num_warps": 4,
+        "registers_per_thread": 210,
+        "spill_slots": 0,
+        "shared_memory_bytes": 36864,
+        "query_kv_logical_bytes": 5120,
+        "current_qkv_logical_bytes": 15360,
+        "projection_input_tile_logical_bytes": 2048,
+        "projection_weight_tiles_logical_bytes": 12288,
+        "projection_accumulators_logical_bytes": 24576,
+        "softmax_reductions_logical_bytes": 512,
+        "score_tile_logical_bytes": 16384,
+        "output_accumulator_logical_bytes": 16384
+      }
+    },
+    "profile": null,
+    "timed_gpu_us": {
+      "current": [
+        633.8629722595215,
+        633.1499814987183,
+        631.8709850311279,
+        633.2769989967346,
+        633.7689757347107,
+        632.6640248298645,
+        633.0230236053467,
+        633.4689855575562,
+        633.1629753112793,
+        633.6309909820557,
+        633.1009864807129
+      ],
+      "compact": [
+        721.4909791946411,
+        720.6730246543884,
+        720.5039858818054,
+        722.1590280532837,
+        721.4800119400024,
+        720.999002456665,
+        721.3230133056641,
+        721.0929989814758,
+        720.6119894981384,
+        719.4889783859253,
+        720.9659814834595
+      ]
+    },
+    "median_gpu_us": {
+      "current": 633.1629753112793,
+      "compact": 720.999002456665
+    }
+  }
+]

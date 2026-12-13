@@ -115,10 +115,26 @@ print(tuning_cost()["approximate_requests"])
 | [integrity.py](integrity.py) | Check file hashes, coverage and consistency with the frozen programs |
 | [analysis.py](analysis.py) | Form matched timing comparisons and exact small-sample bootstrap intervals |
 | [studies.py](studies.py) | Verify study records, merge overlapping GPU events and compute schedule, transfer and search results |
+| [experiments.py](experiments.py) | Reconstruct candidate programs, validate paired timings and compute the comparisons in Tables 1 and 4 |
+| [web.py](web.py) | Draw the README diagrams and CPU and GPU links |
 | [report.py](report.py) | Pair each change with its reference and export the five comparisons to `controls.csv` |
 | [figures.py](figures.py) | Draw the twelve main figures from their records |
 | [plots.py](plots.py) · [payback.py](payback.py) | Draw the four summary charts, including the animated setup comparison |
 
 The quality comparisons use saved summaries or paired resampling draws, as documented in
-the [record index](../../../docs/reproduce.md). The follow-up search medians come from
-[refinement.csv](studies/refinement.csv). Empty cells denote unreported measurements.
+the [record index](../../../docs/reproduce.md).
+
+## How to verify the follow-up searches
+
+[Selection records](studies/refinement_runs.csv) give the winning trial and costs
+of each main run. [Candidate histories](studies/candidates.json) preserve the trial
+order and validity checks. To recover the source, apply the zero-based replacements
+in [source_changes.json](studies/source_changes.json) to the
+[starting program](../search/frozen/whole-seed-43.txt). The offline verifier checks
+the SHA-256 digest of every reconstructed version.
+
+[Confirmation times](studies/confirmation.csv) retain the three requests behind each
+median and identify shared timings. The [validation-only runs](studies/feedback_runs.csv)
+supply a separate control. The script regenerates [the eight-row comparison](studies/refinement.csv)
+from the records and writes it to the output directory at full precision.
+[Interpret the paired gains](../../../docs/search.md#five-repeats-on-h20)
