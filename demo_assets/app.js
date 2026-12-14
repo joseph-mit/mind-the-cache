@@ -29,18 +29,18 @@ function pauseTour(){
   document.body.classList.remove("touring");
   if($("pauseTour"))$("pauseTour").innerHTML=ico("play")+"Resume tour";
 }
-function resumeTour(){
+function resumeTour(carry=0){
   if(chapter<0 || !chapterFrame || playing)return;
   stop();
   playing=true;
   document.body.classList.add("touring");
   $("pauseTour").innerHTML=ico("pause")+"Pause tour";
-  const start=performance.now()-elapsed*1000;
+  const start=performance.now()-elapsed*1000-carry;
   let lastSecond=-1;
   function tick(now){
     if(!playing)return;
     elapsed=clamp((now-start)/1000,0,chapterLength);
-    if(elapsed>=chapterLength){openChapter(chapter+1);return}
+    if(elapsed>=chapterLength){openChapter(chapter+1,false,start+1000*chapterLength);return}
     const second=Math.floor(elapsed);
     if(second!==lastSecond){
       const left=chapterLength*(chapters.length-chapter)-second;
@@ -53,30 +53,30 @@ function resumeTour(){
   }
   tick(performance.now());
 }
-function openChapter(index,paused=false){
+function openChapter(index,paused=false,due=null){
   if(index<0){go("home");return}
   if(index>=chapters.length){go("results");return}
-  if(!record || sourceMode!=="recorded")useRecording();
+  if(sourceMode!=="recorded")useRecording();
   if(index===0)compareID=null;
   if(chapters[index][0]==="difference"){useLast=false;reading="fused_reader"}
   go(chapters[index][0],false,index);
   if(paused)chapterFrame(chapterLength);
-  else resumeTour();
+  else resumeTour(due===null?0:Math.min(500,performance.now()-due));
 }
 function startTour(){
-  explicitChoice=true;
   useRecording();
   openChapter(0);
 }
 function go(next,auto=false,index=-1) {
-  if(!Object.hasOwn(pages,next))next="home";
+  showingStudy=next==="study";
+  if(!showingStudy && !Object.hasOwn(pages,next))next="home";
   const continuing=chapter>=0 && (index>=0 || next==="results");
   pauseTour();
   if($("modal").open)closePop();
   stop();
   currentDraw=null;chapterFrame=null;chapter=index;elapsed=0;
   goAuto=auto;
-  page=next;
+  page=showingStudy?"race":next;
   section=sections.findIndex(([,items])=>items.some(([k])=>k===page));
   $("main").className=page;
   document.body.className=page==="home"?"cover":"";
@@ -158,7 +158,7 @@ function enableLive(){
   button.innerHTML=ico("chip")+"Generate live";
   button.onclick=()=>{
     settings.cid=cidFor(subject);settings.seed=defaultSeed(settings.cid);
-    sourceMode="live";explicitChoice=true;runGPU(false);
+    runGPU(false);
   };
 }
 function home() {
@@ -199,22 +199,20 @@ function home() {
   animate();
 }
 function selectSubject(k) {
-  explicitChoice=true;
   subject=k;
   settings.cid=cidFor(k);
   settings.seed=defaultSeed(settings.cid);
-  sourceMode=sourceMode==="import"?"recorded":sourceMode;
-  if(sourceMode==="recorded")useRecording();else record=null;
+  useRecording();
   go("home");
 }
 function gallery() {
   const nineWay=page==="nine";
-  pop("Recorded races",`<p>Choose a subject to play ${nineWay?"all nine methods":"the three-way race"}. These are the actual GPU outputs. The cover illustrates how patches appear.</p>
+  pop("Saved runs",`<p>Choose a GPU recording to play ${nineWay?"all nine methods":"the three-way race"}. These are the actual GPU outputs. The cover illustrates how patches appear.</p>
     <div class="gallery">${featured.map(k=>`<button data-pick="${k}"><img src="${recordings.get(cidFor(k)).rows[0].images[0]}" alt="">${names[k]}</button>`).join("")}</div>
     <div class="row">${link("proof","Check pixel matches","quiet")}${btn("savedRuns","Open or save a run","quiet")}</div>`,true);
   $("savedRuns").onclick=sourceDialog;
   all("[data-pick]").forEach(b=>b.onclick=()=>{
-    subject=b.dataset.pick;explicitChoice=true;
+    subject=b.dataset.pick;
     settings.cid=cidFor(subject);settings.seed=defaultSeed(settings.cid);
     useRecording();go(nineWay?"nine":"race",true);
   });
@@ -286,8 +284,8 @@ function about(){
 }
 function fullscreen(){
   if(document.fullscreenElement)document.exitFullscreen();
-  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>pop("Full screen", "<p>Use the fullscreen command in your browser’s View menu.</p>"));
-  else pop("Full screen", "<p>Use the fullscreen command in your browser’s View menu.</p>");
+  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>pop("Full screen", "<p>Choose Full Screen in your browser’s View menu, or press Control + ⌘ + F on Mac or F11 on Windows.</p>"));
+  else pop("Full screen", "<p>Choose Full Screen in your browser’s View menu, or press Control + ⌘ + F on Mac or F11 on Windows.</p>");
 }
 function labelFullScreen(){
   const name=document.fullscreenElement?"Exit full screen":"Full screen";
@@ -299,7 +297,7 @@ $("full").onclick=fullscreen;
 $("help").onclick=about;
 $("help").innerHTML=ico("info")+"How it works";
 $("source").onclick=gallery;
-$("source").innerHTML=ico("stack")+"Recordings";
+$("source").innerHTML=ico("stack")+"Saved runs";
 $("index").innerHTML=ico("grid")+"All experiments";
 $("gpu").innerHTML=ico("chip")+"Live GPU";
 $("gpu").onclick=()=>openSettings(false);
@@ -319,7 +317,7 @@ document.addEventListener("click",e=>{
 function takeControl(e){
   if(playing && e.isTrusted && e.target.closest("main button:not([data-chapter]), main canvas, main input, main select, [data-slot]"))pauseTour();
 }
-for(const event of ["pointerdown","click","input","keydown"])document.addEventListener(event,takeControl,true);
+for(const event of ["click","input","change"])document.addEventListener(event,takeControl,true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseTour();stop()}});
 document.addEventListener("keydown",e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||$("modal").open||e.target.closest("input,select,textarea,canvas"))return;

@@ -6,8 +6,8 @@ function cache() {
   const image=fromRun?ref().images[sampleIndex]:coverPhoto(subject);
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
-  screen("Far apart in the image, side by side in memory",
-    "The GPU stores clues from earlier patches in a cache. Even distant patches occupy consecutive slots, so we can write a whole group at once. Select a patch to find its slot.",
+  screen("One range writes a whole group of patches",
+    "The cache keeps information from earlier patches. We store patches in prediction order, so distant patches sit side by side in memory. Select a patch to find its address.",
     fromRun?runLabel():"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
@@ -15,7 +15,7 @@ function cache() {
         <div class="bar"><h3 id="slotLabel"></h3>${btn("follow","Follow patch","quiet")}</div>
         <div class="slots" id="slots" aria-label="Cache rows in generation order">${range(256).map(i=>`<i title="Slot ${i+1}" data-slot="${i+1}"></i>`).join("")}</div>
         ${key([["past","Stored"],["added","New context"],["active","Marker"],["target","Selected"]])}
-        <div class="codepair"><span>Index list</span><code id="list"></code><span>One range</span><code id="slice"></code></div>
+        <div class="codepair"><span>Baseline</span><code id="list"></code><span>Range writes</span><code id="slice"></code></div>
         <div id="slotInfo"></div>
       </div>
     </div>`+player(layout.n),btn("why","What is stored?","secondary"));
@@ -108,8 +108,8 @@ function activity() {
 }
 
 function payback() {
-  screen("When does replay pay for itself?",
-    "Batch size stays at one. Each request adds one more image. Step replay pays once to record GPU operations, then reuses them. The search winner in the race uses a different sampler.",
+  screen("Replay pays off after setup",
+    "Each request generates one image. Step replay pays once to record GPU operations. The race’s search winner (ML patch) plans cache writes and skips this recording step.",
     "H20 · Setup plus median warm latency × requests · Weights already loaded",`
     <div class="calculator">
       <div class="bar"><label>Requests in sequence <input type="number" id="requestCount" value="4" min="1" max="10000"></label>
@@ -124,9 +124,10 @@ function payback() {
     slide("requests",n<=20?(n-1)*20:380+620*Math.log(n/20)/Math.log(500),n+" requests");
     const modes=profile(n), min=Math.min(...modes.map(m=>m.total)),max=Math.max(...modes.map(m=>m.total));
     const winner=modes.find(x=>x.total===min);
-    $("costs").innerHTML=modes.map(m=>`<div class="cost ${m===winner?"best":""}"><div class="bar"><h3>${m.name}${m===winner?" · Fastest":""}</h3><b>${ms(m.total)}</b></div>
+    const explanations=["Launch each operation","Reuse buffers and masks","Replay recorded steps"];
+    $("costs").innerHTML=modes.map((m,i)=>`<div class="cost ${m===winner?"best":""}"><div class="bar"><h3>${m.name}${m===winner?" · Fastest":""}</h3><b>${ms(m.total)}</b></div>
       <div class="stackbar"><i style="width:${100*m.setup/max}%"></i><i style="width:${100*n*m.ms/max}%"></i></div>
-      <small>${number(m.setup)} ms setup + ${number(n)} × ${two(m.ms)} ms</small></div>`).join("");
+      <small>${explanations[i]} · ${number(m.setup)} ms setup + ${number(n)} × ${two(m.ms)} ms</small></div>`).join("");
     const win=modes[0].total-min;
     $("decision").innerHTML=result(winner.name+" is fastest.", win>0?`Save ${ms(win)} over eager execution. Replay overtakes eager at 4 images and preparation alone at 6.`:
       `Replay costs ${ms(modes[2].setup)} to set up. After that, each image takes just ${two(modes[2].ms)} ms.`);
@@ -193,7 +194,7 @@ function difference(){
       });
     }
     $("changeNote").innerHTML=result(!start?"Every token matched.":n<start?"Still identical.":n===start?"The first disagreement.":n===N?`${c} of 256 token positions differ.`:`${edges[n]-c} positions still match.`,
-      n===N?equality(get(reading),k,data):n===start?'Red marks the first changed patch.<span class="autoNote"> Playback resumes automatically.</span>' :"A token represents one patch. It can affect pixels beyond that patch.");
+      n===N&&start&&start<N?`The first change at step ${start} altered the context for later predictions.`:n===N?equality(get(reading),k,data):n===start?'Red marks the first changed patch.<span class="autoNote"> Playback resumes automatically.</span>' :"A token represents one patch. It can affect pixels beyond that patch.");
   },{pause:start,rate:184});
   all("[data-drift]").forEach(b=>b.onclick=()=>seek(+b.dataset.drift));
   $("first").onclick=()=>seek(start||N);$("end").onclick=()=>seek(N);

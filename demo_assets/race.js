@@ -3,9 +3,10 @@
 let compareID=null, methodIndex=4, reading="fused_reader";
 const gpuLabel=data=>esc(data.gpu.replace("NVIDIA ","").replace(" Workstation Edition",""));
 const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(names[data.cid]||cap(STUDY.classes[data.cid]))} · Batch ${data.batch} · ${data.groups.length} steps`;
-const liveData=()=>!!record;
+let showingStudy=false;
+const liveData=()=>!showingStudy && !!record;
 const fullRun=()=>record?.rows.length===9?record:recordings.get(cidFor(subject));
-function showStudy(){useRecording();record=null;go("race",true)}
+function showStudy(){go("study",true)}
 const rowFor=id=>record?.rows.find(x=>x.id===id);
 const ref=()=>rowFor("baseline");
 function equality(row,k,data=record) {
@@ -29,7 +30,7 @@ function race(){
   const pair=actual&&compareID&&rowFor(compareID);
   const records=actual?(pair?[ref(),pair]:overviewIDs.map(rowFor).filter(Boolean)):null;
   let rows=actual ? (records.length>1?records:record.rows.slice(0,3)).map(r=>({...r,name:methods[r.id][0],src:r.images[k],
-    desc:r.id==="baseline"?"List each address to write":r.id==="ml_patch"?"Merge writes and precompute offsets":r.id==="ranged_writes"?"Write one range of addresses":"Same class and seed"})) :
+    desc:r.id==="baseline"?"List each memory address":r.id==="ml_patch"?"ML patch · plan writes in advance":r.id==="ranged_writes"?"Write a range of addresses":"Same class and seed"})) :
     STUDY.write.map((x,i)=>({name:["Released LPD","Reused cache","Range writes"][i],
       desc:["New cache · index list","Same storage · index list","Same storage · one range"][i],
       total:x.total,src:coverPhoto(subject),marks:layout.groups.map((_,j)=>x.sample*(j+1)/layout.n)}));
@@ -37,9 +38,11 @@ function race(){
   const b=rows[0], delta=actual?rows.slice(1).map(x=>compareIDs(b.tokens[k],x.tokens[k],layout)):null;
   const stable=actual&&delta.every(x=>x&&!x.changed.length);
   const message=chapter>=0?
-    "The baseline lists each address. Range writes give just the endpoints. The search winner also plans the steps ahead. Watch the first finish in slow motion.":actual?
-    (scheduled?"Each method ran alone on the same GPU. The clock holds briefly at the first finish, then resumes. Select Same step to compare predictions.":"Each method drew the same subject on the same GPU. The clock briefly holds at the first finish, then resumes. Choose Same step to compare predictions."):
+    "The baseline lists each memory address. Range writes specify just the endpoints. The search winner also plans the writes ahead. All three start together on this clock.":actual?
+    (scheduled?"Each method ran separately on the same GPU. Compare progress at the same time, or choose Same step to check whether the predictions match.":"The clock shows each method’s progress. Choose Same step to compare predictions at the same point in generation."):
     "First reuse memory and prepare the attention masks. Then replace a list of addresses with a single range. The clock shows how much time each change saves.";
+  const more=chapter>=0||!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
+    backend?btn("raceMore","Run all nine","solid"):link("nine","Recorded nine","solid");
   screen(actual?"Who finishes first?":"Can better memory use shorten the wait?",message,
     actual?runLabel():"H20 · One image · 20 steps · 7 blocks · Median times include decoding",`
     <div class="racebox">
@@ -57,7 +60,7 @@ function race(){
       <div class="transport">${btn("play",ico("play")+"Play","solid")}${slider("clock",0,end,0,"Elapsed GPU time",0.001)}<b id="clockLabel"></b>${btn("finish","Finish","secondary")}</div>
       <div class="outcome" id="outcome" aria-live="polite"></div>
     </div>`,
-    `<div class="row">${chapter<0&&actual&&record.rows.length===9?link("nine","Race all nine","solid"):""}${btn("study",actual?"H20 study":"Recorded race","secondary")}${actual?btn("change",sourceMode==="recorded"?"Change subject":ico("tune")+"Settings","secondary"):""}</div>`);
+    `<div class="row">${more}${btn("study",actual?"H20 study":"Back to race","secondary")}${actual?btn("change",sourceMode==="recorded"?"Change subject":ico("tune")+"Settings","secondary"):""}</div>`);
   let time=0, byStep=false, target=2, lastMessage="";
   function selectPair(v){
     target=+v;
@@ -100,7 +103,7 @@ function race(){
     }else if(time>=goal-1e-5){
       const left=Math.max(0,b.total-time);
       const remaining=left>0?(baseLeft?`${baseLeft} patches and ${left.toFixed(1)} ms left for the baseline.`:`${left.toFixed(1)} ms left for the baseline.`):"The other runs are still finishing.";
-      msg=result(leader.name+" finished first.",remaining+(time===goal?'<span class="autoNote"> Resuming automatically…</span>':""));
+      msg=result(leader.name+" finished first.",remaining);
     }else msg=result(rows.length===2?"One clock, two methods.":"One clock, three methods.",
       actual?"The clock runs in slow motion. Each step reveals part of the final image.":"The recorded totals set the pace. The patches illustrate the prediction order.");
     if(lastMessage!==msg){$("outcome").innerHTML=msg;lastMessage=msg}
@@ -111,7 +114,7 @@ function race(){
     if(time>=limit-1e-5)time=0;
     play(time,limit,Math.max(320,(limit-time)/limit*5350),update,()=>{
       $("play").innerHTML=ico("again")+"Replay";
-    },$("play"),byStep?null:goal);
+    },$("play"));
   }
   $("play").onclick=toggle;
   $("finish").onclick=()=>{stop();update(byStep?layout.n:end);$("play").innerHTML=ico("again")+"Replay"};
@@ -127,11 +130,12 @@ function race(){
   });
   watch("clock",v=>{stop();update(v);$("play").innerHTML=ico("play")+"Play"});
   if($("saveRace"))$("saveRace").onclick=exportRun;
-  $("study").onclick=actual?showStudy:()=>{useRecording();go("race",true)};
+  $("study").onclick=actual?showStudy:()=>go("race",true);
+  if($("raceMore"))$("raceMore").onclick=()=>openSettings(true);
   if($("change"))$("change").onclick=sourceMode==="import"?sourceDialog:sourceMode==="recorded"?gallery:()=>openSettings(false);
   bindSample();currentDraw=()=>update(time);
   if(chapter>=0)chapterFrame=seconds=>{
-    const value=playbackValue(0,end,5350,seconds*1000,goal);
+    const value=playbackValue(0,end,6800,seconds*1000);
     if(byStep){$("alignment").querySelector('[data-opt="time"]').click()}
     if(value!==time)update(value);
   };
@@ -140,12 +144,12 @@ function race(){
 }
 function nine() {
   const data=fullRun(),fresh=data===record,k=fresh?sampleIndex:0;
-  const source=fresh?runLabel(data):"Nine-way recording · "+runLabel(data).replace(/^Recorded · /,"");
+  const source=fresh?runLabel(data):"Separate recording · "+runLabel(data).replace(/^Recorded · /,"");
   const layout=schedule(data.groups,data.order);
   const items=ids.map(id=>({id,ms:data.rows.find(r=>r.id===id).total}));
   const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
   const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
-  screen("Which change saves the most time?","We used the same inputs for all nine methods. Arrows show how the cache is written and read. Select a method to inspect its output.",
+  screen("Which change saves the most time?","Arrows show writer → reader. Head-major stores each head’s tokens together. Token-major stores each token’s heads together. Switching order requires a copy.",
     source,
     `<div class="ninebox" id="numbers"><div class="ranking"><div class="tableline tablehead"><span>Method</span><span>Time to image</span><span>Speedup</span></div>
     ${items.map((r,i)=>`<button data-method="${i}" class="tableline ${r===fastest?"champ":""}">

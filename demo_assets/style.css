@@ -198,8 +198,11 @@ select{appearance:none;padding-right:30px;cursor:pointer;background:#fff url("da
 .racebox{height:100%;grid-template-rows:auto 1fr auto auto}
 .lanes,.pairvisual,.twogrids,.twoPhotos{display:flex;justify-content:space-evenly;align-items:center;text-align:center;min-height:0;gap:3.2cqw}
 .lanes{height:100%;container-type:size}
-.lanes article{display:grid;gap:clamp(4px,1.7cqh,10px);text-align:left;min-width:0;width:31%;justify-items:stretch}
+.lanes article{display:grid;gap:clamp(4px,1.7cqh,10px);text-align:center;min-width:0;width:31%;justify-items:stretch}
 .lanes.two article{width:40%}
+.lanes .metrics,.lanes .runbar{width:min(100%,max(190px,calc(90cqh - 108px)));margin-inline:auto}
+.cost small{line-height:1.18}
+
 .lanes article>span,.lanes article>small{font-size:.87rem;color:var(--muted)}
 .capture{position:relative;max-width:100%;width:min(100%,calc(90cqh - 108px));margin:auto}
 .stamp{position:absolute;bottom:5%;right:5%;display:none;align-items:center;gap:6px;border-radius:32px;color:white;background:#0d429ccc;padding:5px 12px;font-size:.84rem;font-weight:600;backdrop-filter:blur(6px)}
