@@ -3,7 +3,7 @@
 let compareID=null, methodIndex=4, reading="fused_reader";
 const gpuLabel=data=>esc(data.gpu.replace("NVIDIA ","").replace(" Workstation Edition",""));
 const runSubject=data=>recordings.get(data.cid)===data?names[data.cid]:classLabel(data.cid);
-const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(runSubject(data))} · Batch ${data.batch} · ${data.groups.length} steps`;
+const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(runSubject(data))} · Batch ${data.batch}${data.batch>1?" · Image "+(sampleIndex+1):""} · ${data.groups.length} steps`;
 let showingStudy=false;
 const liveData=()=>!showingStudy && !!record;
 function showStudy(){go("study",true)}
@@ -52,7 +52,7 @@ function race(){
     "Each lane reveals its final image in prediction order. Compare GPU times or choose Same step to see which token IDs differ.":chapter>=0?
     "LPD predicts 256 patches in groups. We changed how the GPU stores each group for later steps. The photo shows the order of prediction.":actual?
     (scheduled?"The photo reveals patches as the GPU predicts them. Compare progress at the same time or token IDs at the same step.":"The photo shows confirmed patches. Counts give the possible range between measurements. Choose Same step to compare token IDs."):
-    "First reuse memory and prepare the attention masks. Then replace each list of addresses with a range. The photo illustrates progress between measured times.";
+    "First reuse memory and prepare the attention masks. Then replace each list of addresses with a range. The image illustrates progress between measured times.";
   const more=!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
     backend?btn("raceMore","Run all nine","solid"):link("nine","Compare methods","solid");
   screen(actual?"How quickly can the GPU draw "+(record.batch===1?"one image?":"a batch of "+record.batch+"?"):"Can better memory use shorten the wait?",message,
@@ -208,7 +208,7 @@ function nine() {
       <div><p>GPU results · ${equality(other,k,data)}</p>
       <div class="row">${i?btn("compare","Compare GPU tokens","solid"):""}${i?btn("pairRace","Race pair","secondary"):""}${link("guide","LPD & methods","quiet")}</div></div>`;
     const preview=$("methodPanel").querySelector("img");
-    if(!outputs)preview.dataset.subject=subject;
+    if(!outputs)preview.dataset.subject=record.cid;
     preview.src=runImage(other);
     if($("compare"))$("compare").onclick=()=>{reading=id;go("difference")};
     if($("pairRace"))$("pairRace").onclick=()=>chooseCompare(id);
