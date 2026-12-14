@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08172b">
-<meta name="description" content="Watch how a change to the attention cache speeds up parallel image generation. A captioned walkthrough of the GPU experiments in Mind the Cache.">
+<meta name="description" content="Watch how a change to the attention cache speeds up parallel image generation. A narrated walkthrough of the GPU experiments in Mind the Cache.">
 <title>Mind the Cache | Demo video</title>
 <style>
 *{box-sizing:border-box}
@@ -16,18 +16,38 @@ header,footer{color:#b4c9e5;font-size:clamp(.85rem,1.25vw,1rem)}
 h1,a{color:#fff}
 a{text-underline-offset:5px;text-decoration-color:#6797cd}
 a:hover,a:focus-visible{color:#b9d8ff;text-decoration-color:currentColor}
-video{display:block;width:100%;aspect-ratio:16/9;margin:15px 0;background:#020911;box-shadow:0 12px 32px #0003}
-@media(max-height:490px) and (orientation:landscape){main{width:min(100vw,177.7778dvh);min-width:0;padding:0}header,footer{display:none}video{margin:0}}
+.movie{position:relative;margin:15px 0;box-shadow:0 12px 32px #0003}
+video{display:block;width:100%;aspect-ratio:16/9;background:#020911}
+#play{position:absolute;right:7%;bottom:23%;color:#082242;background:#fff;padding:.9em 1.5em;font:650 clamp(.8rem,1.5vw,1.25rem)/1 system-ui,sans-serif;border:none;border-radius:2em;box-shadow:0 3px 22px #06142980;cursor:pointer}
+#play:hover,#play:focus-visible{color:white;background:#164fc6;outline:2px solid white}
+#play svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.52em}
+video::cue{font-weight:500;background:#061429f2;color:white}
+@media(max-height:490px) and (orientation:landscape){main{width:min(100vw,177.7778dvh);min-width:0;padding:0}header,footer{display:none}.movie{margin:0}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Mind the Cache</h1><span>Demo video &nbsp;·&nbsp; 1:24 &nbsp;·&nbsp; On-screen captions</span></header>
-<video controls muted autoplay playsinline preload="auto" aria-label="Mind the Cache. A silent, captioned walkthrough of parallel image generation on a GPU." src="demo.mp4">
-<a href="demo.mp4">Open the video</a>
+<header><h1>Mind the Cache</h1><span>Demo video &nbsp;·&nbsp; 1:48 &nbsp;·&nbsp; English audio and captions</span></header>
+<div class="movie">
+<video id="film" controls playsinline poster="cover.jpg" preload="metadata" aria-label="Mind the Cache. A narrated walkthrough of parallel image generation on a GPU." src="demo.mp4?v=2">
+<track kind="captions" src="narration.vtt" srclang="en" label="English">
+<a href="demo.mp4?v=2">Open the video</a>
 </video>
-<footer><nav aria-label="Experiments"><a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/">Run on MIT’s GPU</a><a href="./">Replay saved runs</a></nav>
-<nav aria-label="Resources"><a href="https://github.com/joseph-mit/mind-the-cache">Code and results</a><a href="demo.mp4">Open MP4</a></nav></footer>
+<button hidden type="button" id="play" aria-label="Play the narrated demo"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1l11 7-11 7z"/></svg>Play with sound</button>
+</div>
+<script>
+const film = document.querySelector("#film");
+const play = document.querySelector("#play");
+play.hidden = false;
+film.onplay = () => { play.hidden = true; };
+film.onended = () => { play.hidden = false; play.lastChild.nodeValue = "Replay video"; };
+play.onclick = () => {
+  film.muted = false;
+  film.play().then(() => film.focus()).catch(() => { play.hidden = true; });
+};
+</script>
+<footer><nav aria-label="Experiments"><a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/">Open live interactive demo</a><a href="./">Replay saved runs</a></nav>
+<nav aria-label="Resources"><a href="https://github.com/joseph-mit/mind-the-cache">Code and results</a><a href="demo.mp4?v=2">Open MP4</a></nav></footer>
 </main>
 </body>
 </html>
