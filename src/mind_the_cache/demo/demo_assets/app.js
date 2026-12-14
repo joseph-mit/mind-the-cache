@@ -110,16 +110,15 @@ function highlights(){
   const r=recordings.get(subject),b=r.rows[0],f=r.rows.find(x=>x.id==="fused_reader");
   const changed=compareIDs(b.tokens[0],f.tokens[0],schedule(r.groups,r.order)).changed.length;
   return `<div class="highlights">
-    ${btn("cacheStudy","<b>33.1%</b><span>less time vs. LPD<strong>Compare writes →</strong></span>")}
-    ${link("activity","<b>3.81×</b><span>vs. eager PyTorch<strong>Why it’s faster →</strong></span>")}
-    ${link("proof","<b>6/6</b><span>pixel matches<strong>Check pixels →</strong></span>")}
+    ${link("activity","<b>3.81×</b><span>vs. eager PyTorch<strong>See GPU replay →</strong></span>")}
+    ${link("search","<b>9.5%</b><span>less time vs. best of 8<strong>See code search →</strong></span>")}
+    ${link("proof","<b>50,000</b><span>image pairs tested<strong>Check quality →</strong></span>")}
     ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>With fusion →</strong></span>")}
   </div>`;
 }
 function footer(){
   if(page==="home"){
     $("foot").innerHTML=highlights();
-    $("cacheStudy").onclick=showStudy;
     return;
   }
   if(page==="findings"){
@@ -183,7 +182,7 @@ function results(){
   const title="What would you like to see?";
   const summary="Play the two demos in order, or choose a result below.";
   $("main").innerHTML=`<div class="screen catalog">
-    <div class="bar"><div><h1>${title}</h1><p>${summary}</p></div><div class="row tours">${btn("watchAgain",ico("play")+"How it works · 60 s","solid")}${btn("deeper",ico("play")+"Five results · 50 s","secondary")}</div></div>
+    <div class="bar"><div><h1>${title}</h1><p>${summary}</p></div><div class="row tours">${btn("watchAgain",ico("play")+"Watch the demo · 60 s","solid")}${btn("deeper",ico("play")+"GPUs &amp; batches · 50 s","secondary")}</div></div>
     <div class="collection">${sections.map(([heading,items],i)=>{
       const first=items[0][0];
       return `<section aria-label="${heading}">
@@ -228,7 +227,7 @@ function findings(){
         <div class="eyebrow"><i></i>${extras?"Hardware and workload":"Your race · "+names[subject]}</div>
         <h1>${extras?"The fastest method depends on the job.":speed+"× as fast. Every pixel matched."}</h1>
         <p>${extras?"At 24 images per batch, fusing attention saved time on the A100 and cost time on the H20. Benchmark both readers on the GPU you plan to use.":"The search winner cut the wait from "+two(base.total)+" to "+two(win.total)+" ms. A different change, fusing attention, altered "+diff.changed.length+" of 256 predictions."}</p>
-        <div class="row">${btn("continueDemo",ico("play")+(extras?"Replay the race · 60 s":"See five more results · 50 s"),"solid")}
+        <div class="row">${btn("continueDemo",ico("play")+(extras?"Replay the race · 60 s":"GPUs &amp; batches · 50 s"),"solid")}
         ${link("results","All experiments","secondary")}</div>
         <small>${extras?"One GPU at a time · Compare identical workloads within each experiment":"Recorded on "+gpuLabel(r)+" · 32 steps · One image per method"}</small>
       </div>
@@ -241,11 +240,11 @@ function findings(){
 function enableLive(){
   const button=$("quick");
   if(!button)return;
-  button.innerHTML=ico("chip")+"Generate live";
+  button.innerHTML=ico("chip")+"Race nine live";
   button.onclick=()=>{
     const {seed,cfg,temperature,top_k}=recordings.get(subject);
     settings={cid:subject,seed,cfg,temperature,top_k,batch_size:1,repeats:1};
-    runGPU(false);
+    runGPU(true);
   };
 }
 // The opening runs once per visit. Its two comparisons stay on Home.
@@ -317,28 +316,28 @@ function home() {
       <div class="eyebrow"><i></i>MIT TinyML · Image generation</div>
       <div class="opening">
       <div class="openingText">
-      <h1>We made LPD faster.<br><em>33.1% less time</em><br>per image.</h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. We found that they sit side by side in GPU memory. We write each group as a range and replay the GPU steps for new images.</p>
+      <h1>We made LPD faster.<br><em>33.1% less time per image.</em></h1>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. They sit side by side in GPU memory. We write each group as one range and replay the GPU steps for new images.</p>
+      <p class="discovery">We also built ${link("transfer","two attention kernels","evidenceLink")}. At 24 images per batch, switching GPUs reversed which one was faster.</p>
       <div class="scorecard">
         ${btn("originalScore",'<span>Released LPD → our cache</span><strong>242.49 → 162.27 ms</strong>')}
         ${link("activity",'<span>Eager PyTorch → our replay</span><strong>223.37 → 58.66 ms</strong>')}
       </div>
       <p class="condition">Two H20 experiments · One image · 20 steps after setup</p>
       </div></div>
-      <div class="beginDemo">
-      <div class="row start">
-        ${btn("begin",'<span class="playDisc">'+ico("play")+'</span>Watch the demo<span class="duration">60 s</span>',"bright",'aria-label="Watch the demo · 60 s"')}
-        ${link("results",'19 experiments <span class="navArrow" aria-hidden="true">→</span>',"glass catalogLink")}
-      </div>
-
+      <div class="beginDemo" role="group" aria-label="Watch or explore">
+        <div class="coverFilms">
+          ${btn("begin",'<span class="playDisc">'+ico("play")+'</span>Watch the demo<span class="duration">60 s</span>',"bright",'aria-label="Watch the demo · 60 s"')}
+          ${btn("deeper",ico("play")+'GPUs &amp; batches<span class="duration">50 s</span>',"",'aria-label="GPUs &amp; batches · 50 s"')}
+        </div>
+        <div class="coverLinks">
+          ${btn("quick",ico("stack")+"Race all nine")}
+          ${link("results",ico("grid")+route.length+" experiments")}
+          ${btn("replayIntro",ico("again")+"Replay intro")}
+        </div>
       </div>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
       <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
-    </div>
-    <div class="extraTour">
-      ${btn("replayIntro",ico("again")+"Replay intro")}
-      ${btn("quick","Race all nine")}
-      ${btn("deeper",ico("play")+"Part 2 · 50 s")}
     </div>
     </div>`;
   $("deeper").onclick=startFurther;
@@ -408,7 +407,7 @@ function proof() {
   const first=subject;
   let i=list.indexOf(first);
   screen("Range writes preserved every pixel",
-    "We replaced indexed writes with range writes. Each photo labels a test. We compared the generated images pixel by pixel, holding the random draws fixed.",
+    "We replaced indexed writes with range writes. All six recordings and a separate 16-image test matched pixel for pixel. Select Model output to inspect a generated image.",
     "Recorded · RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per request",`
     <div class="split proofview">
       <div class="contact" role="group" aria-label="Select a generated image">
@@ -426,7 +425,7 @@ function proof() {
             ${btn("nextImage","Next image","quiet")}
           </div>
         </div>
-        <p class="pairnote">A separate 20-step test gave the same result. All 16 image pairs matched across 1,048,576 pixels.</p>
+        <p class="pairnote"><strong>Quality at scale.</strong> In a separate test, all 2,048 numbers used to score image quality matched for each of 50,000 image pairs.</p>
       </div>
     </div>`,segment("proofSource",[["photo","Photo"],["output","Model output"]],"photo","Image source"));
   bindSegment("proofSource",v=>{photo=v==="photo";choose(i)});
@@ -439,7 +438,7 @@ function proof() {
     }
     $("proofImg").src=photo?PORTRAITS[list[i]]:checks[i].src;
     $("proofImg").dataset.subject=photo?list[i]:"";
-    document.querySelector(".proofview h2").textContent=photo?"All six generated pairs matched.":"Generated from the class and seed.";
+    document.querySelector(".proofview h2").textContent=photo?matched+" of "+list.length+" pairs matched exactly.":"Generated from the class and seed.";
     text("pixelCheck",checks[i].matches+" of 256 tokens match. "+(checks[i].same?"All 65,536 pixels match.":"The decoded pixels differ."));
     $("proofImg").alt=names[list[i]];
     text("proofName",names[list[i]]);

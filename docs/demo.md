@@ -16,7 +16,7 @@ The model predicts distant patches in groups. LPD already stores each group in c
 6. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
 7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 15. By step 32, 70 of 256 token positions differ.
 
-**Part 2** takes 50 seconds. It compares one image with 64, switches GPUs and shows how adding a single row doubles the space reserved for a calculation. The last two experiments change which patches can see one another and examine the edits found by program search.
+**GPUs & batches** takes 50 seconds. It compares one image with 64, switches GPUs and shows how adding a single row doubles the space reserved for a calculation. The last two experiments change which patches can see one another and examine the edits found by program search.
 
 The four sections stay visible as the demo plays. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** follows the selected image from its first differing token to a [close-up](https://joseph-mit.github.io/mind-the-cache/#pairs). A separate [golden retriever experiment](https://joseph-mit.github.io/mind-the-cache/#retriever) compares three versions of split attention. **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
 

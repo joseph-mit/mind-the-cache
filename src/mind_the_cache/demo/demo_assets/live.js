@@ -91,7 +91,7 @@ function openSettings(nineWay){
     ${field("Timed trials",options("reps","Timed trials",[[1,"1"],[3,"3"],[5,"5"]],settings.repeats))}
     </div>
     <p id="classInfo" role="status"></p>
-    <p>One batch generates several images together. A seed selects the random draws. Guidance strengthens the class signal. A higher temperature spreads probability across more choices. Top k keeps the most likely choices, with 0 allowing all.</p>
+    <p>The model draws a new image from the subject and seed. The photo on Home illustrates the order of the patches. Preview seeds to choose a sample, or increase the batch size to generate several images at once. Guidance strengthens the class signal. Higher temperatures spread probability across more choices. Top k keeps the most likely choices, with 0 allowing all.</p>
     <div class="row">${btn("preview","Preview seeds","quiet")}${btn("sweep","Compare settings","quiet")}</div>
     <div id="candidates"></div><p id="issue" role="status" class="error"></p>
     <div class="row">${btn("run3","Run three",nineWay?"secondary":"solid")}${btn("run9","Run all nine",nineWay?"solid":"secondary")}</div>`,true);
