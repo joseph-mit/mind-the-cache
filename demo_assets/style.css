@@ -507,10 +507,10 @@ kbd{display:inline-block;border:1px solid var(--rule);padding:1px 5px;border-rad
   .eyebrow i{width:18px}
   .subjects{width:100%;gap:3.7vw}
   .subjects button{width:min(11.5vw,6.1dvh)}
-  .highlights{height:79px;padding-inline:0}
+  .highlights{height:82px;padding-inline:0}
   .highlights button{flex-direction:column;text-align:center;gap:3px}
   .highlights b{font-size:21px}
-  .highlights span{font-size:.8rem}
+  .highlights span{font-size:.8rem;line-height:1.18;max-width:14ch}
   .start{width:100%}
   .bright,.glass{font-size:.91rem;padding-inline:10px;gap:5px;flex:auto}
   .choose{font-size:.85rem;margin-bottom:0}
@@ -646,4 +646,6 @@ body{overflow:hidden}
   .film canvas{max-width:92%;height:auto;max-height:calc(100% - 54px)}
 }
 
-.loading{height:100%;background:#0a1c34;color:#e2ecff;display:grid;place-content:center;font-size:1.04rem}
+.loading{height:100%;background:#0a1c34;display:grid;place-content:center;justify-items:center;gap:18px}
+.loading p{color:#e2ecff;padding:0 28px;text-align:center}
+.loading progress{height:6px;width:min(72vw,250px);accent-color:#c5dcff}

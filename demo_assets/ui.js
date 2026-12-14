@@ -9,7 +9,7 @@ const number = n => Math.round(n).toLocaleString("en-US");
 const ms = n => n>=10000 ? (n/1000).toFixed(2)+" s" : number(n)+" ms";
 const pct = n => (100*n).toFixed(1)+"%";
 const cap = name => name.charAt(0).toUpperCase()+name.slice(1);
-const photos = {...GALLERY,...MORE,...PAIRS};
+const photos = {...GALLERY,...PAIRS};
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 const artwork = new Map();
 const paths = {

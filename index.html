@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f9fbff">
   <title>Mind the Cache · Interactive image generation</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20144%20144%22%3E%3Crect%20width%3D%22144%22%20height%3D%22144%22%20rx%3D%2225%22%20fill%3D%22%230b1c34%22/%3E%3Cpath%20transform%3D%22translate%28-202%20-110%29%22%20fill%3D%22white%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20d%3D%22M232.54%20208.49L233.90%20142.12L237.30%20142.40L235.94%20208.49Q235.79%20215.56%20238.45%20218.96Q241.11%20222.36%20247.35%20222.36Q247.76%20222.36%20247.76%20223.19Q247.76%20224.00%20247.35%20224.00Q244.36%20224.00%20241.23%20223.87Q238.11%20223.72%20234.16%20223.72Q230.50%20223.72%20227.23%20223.87Q223.96%20224.00%20221.11%20224.00Q220.83%20224.00%20220.83%20223.19Q220.83%20222.36%20221.11%20222.36Q226.83%20222.36%20229.61%20218.96Q232.39%20215.56%20232.54%20208.49ZM327.74%20222.36Q328.00%20222.36%20328.00%20223.19Q328.00%20224.00%20327.74%20224.00Q324.34%20224.00%20320.11%20223.87Q315.91%20223.72%20311.15%20223.72Q306.66%20223.72%20302.71%20223.87Q298.76%20224.00%20295.63%20224.00Q295.23%20224.00%20295.23%20223.19Q295.23%20222.36%20295.63%20222.36Q302.31%20222.36%20304.20%20220.60Q306.11%20218.84%20305.71%20212.99L302.99%20148.92L308.28%20141.32L273.07%20223.04Q272.92%20223.60%20272.02%20223.60Q271.15%20223.60%20270.88%20223.04L235.39%20150.28Q230.63%20140.64%20222.07%20140.64Q221.79%20140.64%20221.79%20139.83Q221.79%20139.00%20222.07%20139.00Q224.51%20139.00%20227.17%20139.15Q229.82%20139.28%20231.71%20139.28Q234.31%20139.28%20236.41%20139.15Q238.51%20139.00%20239.60%20139.00Q241.51%20139.00%20242.59%20140.30Q243.68%20141.59%20245.87%20146.08L276.74%20208.76L271.71%20217.48L304.47%20142.40Q305.15%20140.76%20306.17%20139.89Q307.19%20139.00%20308.55%20139.00Q309.51%20139.00%20310.93%20139.15Q312.36%20139.28%20314.27%20139.28Q318.07%20139.28%20320.64%20139.15Q323.24%20139.00%20325.96%20139.00Q326.23%20139.00%20326.23%20139.83Q326.23%20140.64%20325.96%20140.64Q319.43%20140.64%20316.44%20142.74Q313.46%20144.84%20313.59%20150.43L316.44%20212.99Q316.71%20216.92%20317.52%20218.96Q318.35%20221.00%20320.67%20221.68Q322.98%20222.36%20327.74%20222.36Z%22/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="demo_assets/style.css">
+  <link rel="stylesheet" href="demo_assets/style.css?v=13de3c528d13">
 </head>
 <body>
   <div id="frame">
@@ -148,7 +148,11 @@
       </nav>
     </div>
   </header>
-  <main id="main" tabindex="-1"><div class="loading" role="status">Loading the six recorded comparisons…</div></main>
+  <main id="main" tabindex="-1"><div class="loading" role="status">
+    <p id="loadingText">Loading the recorded races…</p>
+    <progress id="loadingProgress" value="0" aria-label="Loading experiments"></progress>
+    <button id="reloadDemo" class="bright" hidden>Reload demo</button>
+  </div></main>
   <footer id="foot"></footer>
   </div>
   <dialog id="modal" aria-labelledby="modal-title">
@@ -156,24 +160,51 @@
     <div id="body"></div>
   </dialog>
   <noscript>Enable JavaScript to play the experiments and explore how an image is generated.</noscript>
-  <script>document.documentElement.classList.add("js");</script>
-  <script defer src="demo_assets/study.js"></script>
-  <script defer src="demo_assets/gallery.js"></script>
-  <script defer src="demo_assets/more.js"></script>
-  <script defer src="demo_assets/pairs.js"></script>
-  <script defer src="demo_assets/model.js"></script>
-  <script defer src="demo_assets/run-292.js"></script>
-  <script defer src="demo_assets/run-437.js"></script>
-  <script defer src="demo_assets/run-88.js"></script>
-  <script defer src="demo_assets/run-96.js"></script>
-  <script defer src="demo_assets/run-33.js"></script>
-  <script defer src="demo_assets/run-258.js"></script>
-  <script defer src="demo_assets/ui.js"></script>
-  <script defer src="demo_assets/live.js"></script>
-  <script defer src="demo_assets/race.js"></script>
-  <script defer src="demo_assets/experiments.js"></script>
-  <script defer src="demo_assets/explore.js"></script>
-  <script defer src="demo_assets/notes.js"></script>
-  <script defer src="demo_assets/app.js"></script>
+  <script>
+    // Keep a retry control available if a connection drops before the demo starts.
+    (function () {
+      const bar = document.getElementById("loadingProgress");
+      const retry = document.getElementById("reloadDemo");
+      const status = document.getElementById("loadingText");
+      function offerRetry(message) {
+        if (!bar.isConnected) return;
+        status.textContent = message;
+        retry.hidden = false;
+      }
+      retry.onclick = function () {
+        const url = new URL(location.href);
+        url.searchParams.set("reload", Date.now());
+        location.replace(url.href);
+      };
+      document.addEventListener("load", function (event) {
+        if (event.target.tagName !== "SCRIPT" || !bar.isConnected) return;
+        bar.max = document.querySelectorAll("script[defer]").length;
+        bar.value++;
+      }, true);
+      window.addEventListener("load", function () {
+        offerRetry("The demo could not load all its files. Please reload the page.");
+      });
+      setTimeout(function () {
+        if (retry.hidden) offerRetry("Still loading. You can wait or try again.");
+      }, 10000);
+    })();
+  </script>
+  <script defer src="demo_assets/study.js?v=b8ac83337557"></script>
+  <script defer src="demo_assets/gallery.js?v=05957eaea668"></script>
+  <script defer src="demo_assets/pairs.js?v=a80db7e8dfa5"></script>
+  <script defer src="demo_assets/model.js?v=f7656fa4f8bf"></script>
+  <script defer src="demo_assets/run-292.js?v=72a8ad24b298"></script>
+  <script defer src="demo_assets/run-437.js?v=7c9e99d4e760"></script>
+  <script defer src="demo_assets/run-88.js?v=ba227ca4f722"></script>
+  <script defer src="demo_assets/run-96.js?v=5b15bcd52c66"></script>
+  <script defer src="demo_assets/run-33.js?v=d4c76190e610"></script>
+  <script defer src="demo_assets/run-258.js?v=febc01088a4f"></script>
+  <script defer src="demo_assets/ui.js?v=ca41e9d85c6b"></script>
+  <script defer src="demo_assets/live.js?v=3944f6a8391e"></script>
+  <script defer src="demo_assets/race.js?v=379e088b28c1"></script>
+  <script defer src="demo_assets/experiments.js?v=d0aee3e09ab7"></script>
+  <script defer src="demo_assets/explore.js?v=7ed03c108a44"></script>
+  <script defer src="demo_assets/notes.js?v=92a1012ff1da"></script>
+  <script defer src="demo_assets/app.js?v=368cb97d7e65"></script>
 </body>
 </html>
