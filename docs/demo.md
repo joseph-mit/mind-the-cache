@@ -9,12 +9,12 @@
 The model predicts distant patches in groups. LPD already stores each group in consecutive slots. We use the start and end of each range. The tour advances automatically and runs through the finish. The final chart marks the first token that differs and tracks the number of differing tokens to the final step.
 
 1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner combines both ranges and prepares the positions for each step in advance.
-2. **All nine.** Watch the same input pass through nine implementations. Select a row to see its time and compare its output with the baseline.
+2. **All nine.** Watch the same input pass through nine implementations. Each card explains a change to the code. Select it to compare the time and the output with the baseline.
 3. **LPD.** Follow an image through four stages of Locality-aware Parallel Decoding and compare the nine implementations.
 4. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
 5. **GPU time.** Replaying a recorded sequence of operations closes gaps between launches. Warm image latency falls from 223.37 to 58.66 ms on the H20.
 6. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
-7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 15. By step 32, 117 of 256 token positions differ.
+7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 15. By step 32, 70 of 256 token positions differ.
 
 **Part 2** takes 50 seconds. It compares one image with 64, switches GPUs and shows how adding a single row doubles the space reserved for a calculation. The last two experiments change which patches can see one another and examine the edits found by program search.
 
@@ -33,7 +33,7 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | Throughput | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 | [Batch sizes](https://joseph-mit.github.io/mind-the-cache/#sweep) | H20, seven batch sizes, 20 steps | Time per decoded image for direct, fused and PyTorch attention. |
 
-Both races can use the opening photograph to illustrate the order in which the model predicts patches. The same photograph illustrates each experiment, including the maps of changed tokens. Choose **See generated image** to inspect the original model outputs. LPD takes a class and a random seed, so it draws a new instance of the subject. The photograph serves only as a reference for patch locations. The measurements come from six runs selected for visual clarity. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
+Both races can use the opening photograph to illustrate the order in which the model predicts patches. The same photograph illustrates each experiment, including the maps of changed tokens. Choose **Model output** to inspect the original model outputs. LPD takes a class and a random seed, so it draws a new instance of the subject. The photograph serves only as a reference for patch locations. The measurements come from six runs selected for visual clarity. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
 
 The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 

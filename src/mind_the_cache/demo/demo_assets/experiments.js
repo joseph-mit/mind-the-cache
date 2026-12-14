@@ -74,7 +74,7 @@ function activity() {
       </div>
       <div class="bar after">${btn("play",ico("play")+"Trace","solid")}<small>Blue intensity shows time busy. Gaps exceed 10 µs.</small></div>
       <div class="ribbon">${modes.map(m=>stat(two(m.ms)+" ms",m.name)).join("")}${stat("3.81×","warm speedup","accent")}</div>
-      ${result("GPU activity rose from 17% to 86%.","Replay is 2.58× as fast as the prepared sampler. Together, preparation and replay deliver 3.81× over eager execution.")}
+      ${result("The GPU was busy 17% of the time in eager mode and 86% with replay.","Preparation alone raised this to 26%. Replay then cut gaps longer than 10 µs from 7,615 to three.")}
     </div>`);
   let zoom="full", pos=1;
   function render(t){
@@ -175,7 +175,7 @@ function difference(photo=illustrated()){
       </div>
       ${player(N)}
       <div id="changeNote"></div>
-    </div>`,`<div class="row">${illustrated()?segment("pictureMode",[["photo","Photo map"],["output","See generated image"]],photo?"photo":"output","Image source"):""}${link("pairs",illustrated()?"Close-up":"GPU close-up","secondary")}</div>`);
+    </div>`,`<div class="row">${illustrated()?segment("pictureMode",[["photo","Photo map"],["output","Model output"]],photo?"photo":"output","Image source"):""}${link("pairs",illustrated()?"Close-up":"GPU close-up","secondary")}</div>`);
   $("reading").onchange=e=>{reading=e.target.value;stop();difference(photo)};
   bindSample();
   let lastDrawn=-1;
@@ -222,7 +222,7 @@ function pairSourceView(mapText,outputText){
   let photo=illustrated();
   function description(){return photo?mapText:outputText}
   function controls(next){
-    return photo?`<div class="row">${segment("pairSource",[["photo","Photo map"],["output","See generated image"]],"photo","Image source")}${next}</div>`:next;
+    return photo?`<div class="row">${segment("pairSource",[["photo","Photo map"],["output","Model output"]],"photo","Image source")}${next}</div>`:next;
   }
   function display(){
     $("pairB").parentElement.hidden=$("zoomB").hidden=photo;

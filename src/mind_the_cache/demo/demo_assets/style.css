@@ -777,9 +777,9 @@ body{overflow:hidden}
 .openingText,.firstView{grid-area:1/1;align-self:center}
 .openingText{display:grid;gap:clamp(11px,2dvh,24px)}
 .firstView{display:none;pointer-events:none}
-.premiere .firstView{display:block;animation:introOut 3.35s ease both}
-.premiere .openingText{animation:introIn 3.35s ease both}
-.heroNumber{font:400 clamp(86px,min(12.6vw,18dvh),214px)/1 Georgia,serif;letter-spacing:-.075em;color:#c1ddff}
+.premiere .firstView{display:block;animation:introOut 5.8s ease both}
+.premiere .openingText{animation:introIn 5.8s ease both}
+.heroNumber{font:400 clamp(80px,min(11vw,15dvh),148px)/1 Georgia,serif;letter-spacing:-.075em;color:#c1ddff}
 .firstView strong{font:400 clamp(24px,min(3.2vw,4.8dvh),50px)/1.15 Georgia,serif;letter-spacing:-.035em}
 .firstView p{margin-top:1.9dvh}
 @keyframes introOut{0%{opacity:0;transform:translateY(8px)}12%,81%{opacity:1;transform:none}94%,100%{opacity:0;transform:translateY(-8px)}}
@@ -908,7 +908,7 @@ body{overflow:hidden}
 /* The opening keeps the main result and both viewing paths in sight. */
 .extraTour{position:absolute;right:3.3%;top:5%;min-height:39px;padding:8px 15px;font-size:.92rem;
   color:white;background:#071b34db;border:1px solid #ffffff9e;border-radius:30px;box-shadow:0 4px 15px #07152830}
-.extraTour:hover{background:white;color:var(--ink)}
+.extraTour button:hover{color:white;text-decoration:underline;text-underline-offset:4px}
 .highlights{padding-inline:2vw}
 .highlights button{width:25%;margin:0}
 .highlights b{font-size:clamp(23px,2.42vw,41px)}
@@ -983,4 +983,114 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
   .signature{width:47%;top:10px}
   .indexName{display:none}.indexMini{display:inline}
   .intro{padding-bottom:1.6dvh}
+}
+
+/* The cover and its illustration share a center line at every aspect ratio. */
+.home{background:#071529}
+.hero{margin-inline:auto;width:min(100%,var(--scene-width,1650px))}
+.prelude{text-align:center;display:grid;gap:12px;color:#fff}
+.prelude b{font:400 clamp(34px,6vw,86px)/1.1 Georgia,serif;letter-spacing:-.04em}
+.prelude span{color:#b8d4ff;font-size:1.12rem}
+#begin{padding:7px 21px 7px 8px;gap:12px;min-height:52px;font-size:clamp(1.05rem,1.36vw,1.28rem)}
+#begin .playDisc{background:#134db0;border-radius:50%;width:2.28em;height:2.28em;display:grid;place-items:center}
+#begin svg{color:#fff;width:1em;height:1em;margin-left:.15em}
+#begin .duration{font-size:.84em;border-left:1px solid #bfcbdd;padding-left:12px;font-weight:550}
+.catalogLink{border:0;padding:0 4px;font-size:.98rem;gap:9px;color:#e0edff}
+.catalogLink:hover{background:transparent;text-decoration:underline;text-underline-offset:5px}
+.catalogLink .navArrow{font-size:1.45em;line-height:1}
+.extraTour{display:flex;padding:0;gap:0;align-items:center;font-weight:500;backdrop-filter:blur(12px)}
+.extraTour button{padding:9px 14px;min-height:36px;gap:6px;white-space:nowrap}
+.extraTour button+button{border-left:1px solid #ffffff47}
+.extraTour button:first-child{border-radius:40px 0 0 40px}
+.extraTour button:last-child{border-radius:0 40px 40px 0}
+.intro .openingText p{max-width:min(40vw,506px)}
+.intro h1{font-size:clamp(38px,min(5.2vw,8.3dvh),81px)}
+.openingTimes{width:min(38vw,415px);display:grid;gap:.75em;margin:1.2em 0 .75em}
+.openingTimes div{display:flex;justify-content:space-between;align-items:center;position:relative;padding-bottom:9px;font-size:clamp(.9rem,1.25vw,1.13rem)}
+.openingTimes div:after{content:"";width:100%;height:4px;position:absolute;bottom:0;left:0;border-radius:5px;background:#adc3df;transform-origin:left}
+.openingTimes div+div:after{width:26.26%;background:#ff867a}
+.openingTimes div+div b{color:#ffa99e}
+.firstView small{color:#c3d8f3}
+@media(prefers-reduced-motion:no-preference){
+  .openingTimes div:after{animation:timeBar 2.03s .65s cubic-bezier(.2,.6,.3,1) both}
+  .openingTimes div+div:after{animation-duration:.535s}
+  @keyframes timeBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@media(prefers-reduced-motion:reduce){
+  .premiere .openingText{visibility:hidden}
+}
+.rowCue,.film .filmCue{font-weight:420;font-size:clamp(.79rem,1.05cqw,.92rem);color:#485e79;line-height:1.18}
+.rowCue{display:block;margin-top:1px}
+.nine .tableline{grid-template-columns:38% minmax(0,1fr) 16%;gap:1.15cqw}
+.film button>span{line-height:1.17;gap:.75cqh}
+.film .filmCue{font-size:clamp(.81rem,1.15cqw,1.02rem)}
+.film button{gap:1.16cqw}
+.film button canvas{max-width:47%}
+.film .finished{background:#edf4ff}
+.film b{color:#17488e;font-weight:600}
+@container (max-height:450px){
+  .nine .tableline{font-size:.91rem}
+  .rowCue{font-size:.77rem}
+  .film button>span{font-size:1rem}
+  .film .filmCue{font-size:.85rem}
+}
+@container (max-height:360px) or (max-width:830px){
+  .rowCue{display:none}
+}
+@media(min-width:1651px){
+  .hero-art:after{background:linear-gradient(90deg,#071529 5%,#0b1c34 38%,transparent 60%,transparent 91%,#071529 100%)}
+  .intro{padding-inline:85px;gap:21px}
+  .intro h1{font-size:74px}
+  .intro .openingText p{font-size:19px}
+  .portrait{width:58%}
+  .highlights{height:100px}
+  .subjects button{width:64px}
+  .choose{margin-bottom:-6px}
+  .methodPanel{padding-left:28px}
+  .methodStat{gap:14px}
+  .batchline,.budgetrows>div{gap:22px}
+  .takeaway{padding:24px 43px;gap:18px}
+  .screen.finale{padding-block:26px;gap:22px}
+}
+@media(max-width:1100px){
+  #begin{padding-right:14px;gap:9px}
+  .extraTour button{padding:7px 10px}
+  .captionDemo{font-size:.83rem}
+  .catalogLink{font-size:.9rem}
+  .intro .openingText p{max-width:43vw}
+}
+@media(max-height:665px) and (orientation:landscape){
+  .intro{gap:12px}
+  .openingTimes{margin:8px 0}
+  .heroNumber{font-size:82px}
+  .intro .openingText p{max-width:397px}
+  .firstView strong{font-size:26px}
+  .intro h1{font-size:45px}
+  #begin{min-height:40px;font-size:1rem;padding:5px 12px 5px 6px}
+  .extraTour button{padding-block:4px;min-height:28px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .intro h1{font-size:min(9.7vw,4.7dvh)}
+ .intro .openingText p{max-width:42ch}
+ .openingTimes{width:100%;margin:10px 0 6px;gap:8px}
+ .firstView strong{font-size:1.6rem}
+ .heroNumber{font-size:4.6rem}
+ #begin{min-height:40px;font-size:.95rem;gap:6px;padding:5px 12px 5px 6px}
+ #begin .duration{padding-left:7px}
+ .catalogLink{padding-inline:0;font-size:.86rem}
+ .captionDemo{font-size:.78rem}
+ .extraTour{left:4%;right:4%;top:2%;justify-content:space-around;min-height:30px;font-size:.77rem}
+ .extraTour button{flex:auto;min-height:30px;padding:5px 6px}
+ .signature{top:57px;width:56%}
+ .film button>span{font-size:.78rem;gap:1px}
+ .film button{gap:3px}
+ .film button canvas{max-height:calc(100% - 79px);max-width:92%}
+ .film .filmCue{font-size:.71rem;min-height:2.36em}
+ .nine .tableline{grid-template-columns:35% 1fr 18%;gap:2vw;font-size:.8rem}
+}
+@media(min-width:1651px){
+  .twogrids>div{grid-template-columns:minmax(0,1fr);width:min(46%,calc(99cqh - 72px));justify-items:center}
+  .twogrids h3{font-size:19px}
+  .twogrids b{white-space:nowrap}
+  .recordGrid img{width:min(27cqw,38cqh)}
 }

@@ -32,7 +32,7 @@ function check() {
       assert.equal(b.added,n===1?1:layout.groups[n-2]);
     }
   }
-  const firstChanges = [[292,8,96],[258,15,117],[88,14,145],[96,25,29],[33,10,115],[437,13,108]];
+  const firstChanges = [[292,11,144],[258,15,70],[88,14,145],[96,25,29],[33,10,115],[437,25,34]];
   for(const [cid,step,total] of firstChanges) {
     const data=recordings.get(cid);
     const comparison=compareIDs(data.rows[0].tokens[0],data.rows[8].tokens[0],schedule(data.groups,data.order));

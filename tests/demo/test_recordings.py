@@ -80,11 +80,11 @@ class RecordingTests(unittest.TestCase):
     def test_first_difference(self):
         run, _ = recording(258)
         tokens = {row["id"]: row["tokens"][0] for row in run["rows"]}
-        self.assertEqual(run["seed"], 42)
+        self.assertEqual(run["seed"], 72)
         changed = [tokens["baseline"][p] != tokens["fused_reader"][p] for p in run["order"]]
         self.assertEqual(sum(changed[:sum(run["groups"][:14])]), 0)
         self.assertEqual(sum(changed[:sum(run["groups"][:15])]), 1)
-        self.assertEqual(sum(changed), 117)
+        self.assertEqual(sum(changed), 70)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the playback checks")
     def test_playback(self):

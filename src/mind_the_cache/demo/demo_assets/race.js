@@ -33,7 +33,7 @@ function race(){
   const pair=actual&&compareID&&rowFor(compareID);
   const records=actual?(pair?[ref(),pair]:overviewIDs.map(rowFor).filter(Boolean)):null;
   let rows=actual ? (records.length>1?records:record.rows.slice(0,3)).map(r=>({...r,name:methods[r.id][0],src:r.images[k],
-    desc:r.id==="baseline"?"List the addresses one by one":r.id==="ml_patch"?"Plan and merge both writes":r.id==="ranged_writes"?"Write one range per group":"Same class and seed"})) :
+    desc:r.id==="baseline"?"List each address separately":r.id==="ml_patch"?"Plan and combine the writes":r.id==="ranged_writes"?"Write one range per group":methodCue[r.id]})) :
     STUDY.write.map((x,i)=>({name:["Released LPD","Reused cache","Range writes"][i],
       desc:["New cache · index list","Same storage · index list","One range per group"][i],
       total:x.total,src:ref().images[sampleIndex],marks:layout.groups.map((_,j)=>x.sample*(j+1)/layout.n)}));
@@ -44,7 +44,7 @@ function race(){
   if(chapter>=0)outputRecord=null;
   let photo=!actual||(canIllustrate&&outputRecord!==record);
   const message=chapter>=0?
-    "The baseline lists each address. Range writes specify the endpoints. The search winner also plans the writes in advance.":actual?
+    "The model draws 256 patches in groups. Each version uses the same inputs. Watch how a different way of writing to memory changes the time to finish.":actual?
     (canIllustrate?"The model draws a new image from a class and a seed. The photo illustrates its progress. Range writes replace the baseline’s list of addresses with two endpoints per group.":scheduled?"The baseline lists each address. Range writes specify the endpoints. Compare progress at the same time or predictions at the same step.":"Choose Same step to compare predictions at the same point in generation."):
     "First reuse memory and prepare the attention masks. Then replace each list of addresses with a range. The clock shows how much time each change saves.";
   const more=!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
@@ -54,7 +54,7 @@ function race(){
     <div class="racebox">
       <div class="bar">
         ${segment("alignment",[["time","Same time"],["step","Same step"]],"time","Playback alignment")}
-        ${canIllustrate?segment("pictureMode",[["photo","Photo illustration"],["output","See generated image"]],photo?"photo":"output","Image source"):""}
+        ${canIllustrate?segment("pictureMode",[["photo","Photo illustration"],["output","Model output"]],photo?"photo":"output","Image source"):""}
         <div class="row">${samplePicker()}${!actual?'<small>Photo illustration · Measured times</small>':!scheduled?'<small>Ranges show how many patches could be ready</small>':btn("saveRace",ico("save")+"Save","quiet")}</div>
       </div>
       <div id="lanes" class="lanes ${rows.length===2?"two":""}">
@@ -113,7 +113,7 @@ function race(){
       const remaining=left>0?(baseLeft?`${baseLeft} patches and ${left.toFixed(1)} ms left for the baseline.`:`${left.toFixed(1)} ms left for the baseline.`):"The other runs are still finishing.";
       msg=result(leader.name+" finished first.",remaining);
     }else msg=result(rows.length===2?"One clock, two methods.":"One clock, three methods.",
-      actual?(photo?"Each photograph follows the steps timed on the GPU. The model draws a new image from a class and a seed.":"The clock runs in slow motion. Each step reveals part of the final image."):"The recorded totals set the pace. The patches illustrate the prediction order.");
+      actual?(photo?"The photo shows progress. Model output shows what the GPU drew from the subject and seed.":"The clock runs in slow motion. Each step reveals part of the final image."):"The recorded totals set the pace. The patches illustrate the prediction order.");
     if(lastMessage!==msg){$("outcome").innerHTML=msg;lastMessage=msg}
   }
   if($("pictureMode"))bindSegment("pictureMode",mode=>{
@@ -155,24 +155,41 @@ function race(){
   update(goAuto&&!reduced.matches?0:end);
   if(goAuto&&!reduced.matches)toggle();
 }
+// Keep the explanation next to its time in both views of the race.
+const methodCue={
+  baseline:"List every address",
+  ranged_writes:"Give just the endpoints",
+  hh_layout:"Read in the order written",
+  hn_layout:"Reorder before reading",
+  ml_patch:"Plan and merge writes",
+  final_query_only:"Skip unused outputs",
+  split_unified_fixed:"Skip hidden pairs",
+  direct_reader:"Read without copying",
+  fused_reader:"Compute while reading"
+};
 function nine() {
   const data=fullRun(),fresh=data===record,k=fresh?sampleIndex:0;
   const source=fresh?runLabel(data):"Separate recording · "+runLabel(data).replace(/^Recorded · /,"");
   const layout=schedule(data.groups,data.order);
   const pictureRace=illustrated()&&fresh;
   let usePhoto=pictureRace&&outputRecord!==data;
-  const items=ids.map(id=>({id,ms:data.rows.find(r=>r.id===id).total}));
+  const items=ids.map(id=>{
+    const row=data.rows.find(r=>r.id===id);
+    return {id,ms:row.total,row,hint:row.fallback?"Library fallback":methodCue[id]};
+  });
   const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
   const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
-  screen("Nine implementations, one input",(fresh?"":"This is a separate recording. Your current run has three methods. ")+"Select a method to see what it changes. In the layout names, the arrow runs from writer to reader. Head-major groups tokens by head. Token-major groups heads by token.",
+  const context=fresh?"Each version uses the same model, subject and random seed. ":"This separate recording covers all nine versions. ";
+  const describe=grid=>context+(grid?"We changed how the GPU stores or reads earlier predictions. Choose a card for details.":"Shorter bars mean less time. Choose a row to see how each method works and whether the image changed.");
+  screen("Nine ways to run the same model",describe(false),
     source,
-    `<div class="ninebox" id="numbers"><div class="ranking"><div class="tableline tablehead"><span>Method</span><span>Time to image</span><span>Speedup</span></div>
+    `<div class="ninebox" id="numbers"><div class="ranking"><div class="tableline tablehead"><span>Method and change</span><span>Time to image</span><span>Speedup</span></div>
     ${items.map((r,i)=>`<button data-method="${i}" class="tableline ${r===fastest?"champ":""}">
-      <span>${methods[r.id][0]}</span><span class="hbar"><i id="moving${i}" style="width:${r.ms/max*100}%"></i><b>${r.ms.toFixed(1)} ms</b></span><span>${(refTime/r.ms).toFixed(2)}×</span></button>`).join("")}
+      <span>${methods[r.id][0]}<small class="rowCue">${r.hint}</small></span><span class="hbar"><i id="moving${i}" style="width:${r.ms/max*100}%"></i><b>${r.ms.toFixed(1)} ms</b></span><span>${(refTime/r.ms).toFixed(2)}×</span></button>`).join("")}
     </div><div class="methodPanel" id="methodPanel"></div></div>
-    <div class="film" id="film" hidden>${items.map(({id,ms},i)=>`<button data-watch="${i}">
-      ${board("film"+i,methods[id][0])}<span><strong>${methods[id][0]}</strong><b>${ms.toFixed(1)} ms</b><small id="state${i}"></small></span></button>`).join("")}</div>
-    <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("clock",0,max,max,"Common clock","any")}<b id="clockLabel"></b>${pictureRace?segment("nineSource",[["photo","Photo"],["output","See generated image"]],usePhoto?"photo":"output","Image source"):""}</div>`,
+    <div class="film" id="film" hidden>${items.map(({id,ms,hint},i)=>`<button data-watch="${i}">
+      ${board("film"+i,methods[id][0])}<span><strong>${methods[id][0]}</strong><span class="filmCue">${hint}</span><b>${ms.toFixed(1)} ms</b><small id="state${i}"></small></span></button>`).join("")}</div>
+    <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("clock",0,max,max,"Common clock","any")}<b id="clockLabel"></b>${pictureRace?segment("nineSource",[["photo","Photo map"],["output","Model output"]],usePhoto?"photo":"output","Image source"):""}</div>`,
     `<div class="row">${fresh?samplePicker():""}${btn("viewNine","Image grid","secondary")}${btn("runAll",backend?ico("chip")+"Run all nine":ico("grid")+"Subjects","secondary")}</div>`);
   $("runAll").onclick=backend?()=>openSettings(true):gallery;
   if(fresh)bindSample();
@@ -200,7 +217,7 @@ function nine() {
     t=n;slide("clock",n);text("clockLabel",n.toFixed(1)+" ms");
     items.forEach(({ms},i)=>{
       if(grid) {
-        const r=data.rows[i];
+        const r=items[i].row;
         const [lo,hi]=progressAt(r,layout,n,data.boundary);
         drawGrid("film"+i,usePhoto?PORTRAITS[subject]:r.images[k],layout,lo);
         const done=n>=r.total;
@@ -221,12 +238,7 @@ function nine() {
     grid=on;
     $("numbers").hidden=grid;$("film").hidden=!grid;
     text("viewNine",grid?"Timings":"Image grid");
-    if(pictureRace){
-      const action=grid?"Select an image to inspect its timings.":"Select a method to compare its GPU results with the baseline.";
-      document.querySelector(".lede p").textContent=usePhoto?
-        "The photo illustrates the recorded timings. The model draws a new image from a class and a seed. "+action:
-        "These images come from the recorded GPU run. "+action;
-    }
+    document.querySelector(".lede p").textContent=describe(grid);
     frame(t);
   }
   if(pictureRace)bindSegment("nineSource",v=>{

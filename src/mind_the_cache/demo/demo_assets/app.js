@@ -109,10 +109,10 @@ function highlights(){
   const r=recordings.get(subject),b=r.rows[0],f=r.rows.find(x=>x.id==="fused_reader");
   const changed=compareIDs(b.tokens[0],f.tokens[0],schedule(r.groups,r.order)).changed.length;
   return `<div class="highlights">
-    ${btn("cacheStudy","<b>33.1%</b><span>less time on H20<strong>Compare writes →</strong></span>")}
-    ${link("activity","<b>3.81×</b><span>faster after setup<strong>Why it’s faster →</strong></span>")}
-    ${link("proof","<b>6/6</b><span>range-write pairs<strong>Check pixels →</strong></span>")}
-    ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>See why →</strong></span>")}
+    ${btn("cacheStudy","<b>33.1%</b><span>less time vs. LPD<strong>Compare writes →</strong></span>")}
+    ${link("activity","<b>3.81×</b><span>vs. eager PyTorch<strong>Why it’s faster →</strong></span>")}
+    ${link("proof","<b>6/6</b><span>identical images<strong>Check pixels →</strong></span>")}
+    ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>Fused reader →</strong></span>")}
   </div>`;
 }
 function footer(){
@@ -247,7 +247,7 @@ function enableLive(){
   };
 }
 function home() {
-  const welcome=firstVisit&&!reduced.matches;
+  const welcome=firstVisit;
   firstVisit=false;
   const chosen=recordings.get(subject);
   outputRecord=null;
@@ -262,23 +262,35 @@ function home() {
     <div class="intro">
       <div class="eyebrow"><i></i>MIT TinyML · Image generation</div>
       <div class="opening${welcome?" premiere":""}">
-      ${welcome?`<div class="firstView" aria-hidden="true"><div class="heroNumber">3.81×</div><strong>faster image generation</strong>
-        <p>223.37 → 58.66 ms per image<br>One H20 GPU · After setup</p></div>`:""}
+      ${welcome?`<div class="firstView" aria-hidden="true">
+        <strong>One model. One GPU.</strong>
+        <div class="heroNumber">3.81×</div>
+        <strong>as fast with our sampler</strong>
+        <div class="openingTimes">
+          <div><span>Eager PyTorch</span><b>223.37 ms</b></div>
+          <div><span>Our GPU replay</span><b>58.66 ms</b></div>
+        </div>
+        <small>One image after setup · 20 steps · NVIDIA H20</small>
+      </div>`:""}
       <div class="openingText">
-      <h1>How much faster<br>can we draw <em>exactly<br>the same image?</em></h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. Their memory addresses are consecutive. <strong>We write each group as a range</strong> and replay each step on the GPU.</p>
+      <h1>We cut LPD’s time<br>per image by <em>33.1%.</em></h1>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. We noticed that they sit side by side in memory. Reusing the cache and writing each group as a range helped cut the wait from <strong>242 to 162 ms</strong> on one H20.</p>
       </div></div>
       <div class="beginDemo">
       <div class="row start">
-        ${btn("begin",ico("play")+"Watch the demo · 60 s","bright")}
-        ${btn("quick","Race all nine","glass")}
+        ${btn("begin",'<span class="playDisc">'+ico("play")+'</span>Watch the demo<span class="duration">60 s</span>',"bright",'aria-label="Watch the demo · 60 s"')}
+        ${link("results",'19 experiments <span class="navArrow" aria-hidden="true">→</span>',"glass catalogLink")}
       </div>
-      <div class="captionDemo">Start here. The race and the results play automatically.</div>
+      <div class="captionDemo">Follow a patch into memory and see which changes save time.</div>
       </div>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
       <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
     </div>
-    ${btn("deeper",ico("play")+"Part 2 · Five findings · 50 s","extraTour")}
+    <div class="extraTour">
+      ${btn("replayIntro",ico("again")+(welcome?"Skip intro":"Replay intro"))}
+      ${btn("quick","Race all nine")}
+      ${btn("deeper",ico("play")+"Part 2 · 50 s")}
+    </div>
     </div>`;
   $("deeper").onclick=startFurther;
   function reveal(v){
@@ -294,12 +306,22 @@ function home() {
     play(3,order.n,2100,reveal);
   }
   const opening=document.querySelector(".opening");
+  function finishIntro(){
+    opening.classList.remove("premiere");
+    $("replayIntro").innerHTML=ico("again")+"Replay intro";
+  }
   if(welcome){
     opening.addEventListener("animationend",e=>{
-      if(e.animationName==="introOut")opening.classList.remove("premiere");
+      if(e.animationName==="introOut")finishIntro();
     });
-    opening.onpointerdown=()=>opening.classList.remove("premiere");
+    opening.onpointerdown=finishIntro;
+    // A static title card also advances when the viewer prefers reduced motion.
+    setTimeout(()=>{if(opening.isConnected)finishIntro()},reduced.matches?4400:6300);
   }
+  $("replayIntro").onclick=()=>{
+    if(opening.classList.contains("premiere"))finishIntro();
+    else{firstVisit=true;home()}
+  };
   all("[data-photo]").forEach(el=>el.onclick=()=>selectSubject(el.dataset.photo));
   watch("portraitStep",v=>{stop();reveal(v)});
   $("begin").onclick=startTour;
@@ -369,7 +391,7 @@ function proof() {
         </div>
         <p class="pairnote">A separate 20-step test gave the same result. All 16 image pairs matched across 1,048,576 pixels.</p>
       </div>
-    </div>`,segment("proofSource",[["photo","Photo"],["output","See generated image"]],"photo","Image source"));
+    </div>`,segment("proofSource",[["photo","Photo"],["output","Model output"]],"photo","Image source"));
   bindSegment("proofSource",v=>{photo=v==="photo";choose(i)});
   function choose(j) {
     i=(j+list.length)%list.length;
@@ -497,17 +519,21 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowRight")($("forward")||$("begin"))?.click();
   if(e.key==="ArrowLeft")$("back")?.click();
 });
-document.addEventListener("fullscreenchange",labelFullScreen);
+document.addEventListener("fullscreenchange",()=>{labelFullScreen();requestAnimationFrame(fitWindow)});
 window.addEventListener("popstate",()=>go(location.hash.slice(1)||"home",false,-1,true));
 // Preserve the full experiment on short projectors and split screens.
 function fitWindow(){
   const w=document.documentElement.clientWidth,h=window.innerHeight;
   const stacked=w<=680 && h>=w;
-  const scale=Math.min(1,w/(stacked?386:830),h/(stacked?784:650));
+  // Scale the entire composition, including the header, on large displays.
+  const large=Math.max(1,Math.min(w/1512,h/884));
+  const scale=Math.min(large,w/(stacked?386:830),h/(stacked?784:650));
   const el=$("frame").style;
   el.setProperty("--frame-scale",scale);
   el.setProperty("--frame-height",h/scale+"px");
   el.setProperty("--frame-width",w/scale+"px");
+  el.setProperty("--scene-width",Math.min(w/scale,1650)+"px");
+  el.setProperty("--scene-height",h/scale+"px");
 }
 window.addEventListener("resize",fitWindow);
 fitWindow();
