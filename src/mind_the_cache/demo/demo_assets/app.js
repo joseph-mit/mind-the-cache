@@ -14,9 +14,9 @@ const pages={home, race, study:race, proof, runs, guide, cache, activity, paybac
 const names={...Object.fromEntries(STUDY.grid),88:"Scarlet macaw",96:"Toco toucan",437:"Lighthouse",33:"Sea turtle"};
 const featured=[292,258,88,96,33,437];
 let firstVisit=!location.hash||location.hash==="#home";
-const illustrated=()=>sourceMode==="recorded"&&record===recordings.get(subject);
-const visualSource=()=>illustrated()?PORTRAITS[subject]:ref().images[sampleIndex];
 let subject=292, page="home", section=0, goAuto=false;
+const visualSource=()=>PORTRAITS[subject];
+const photoLabel=()=>esc(names[subject])+" · Photo illustration";
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
 const overview=[
@@ -173,7 +173,7 @@ function results(){
   const actions={
     race:"Watch the race",proof:"Check all 65,536 pixels",study:"See the 33.1% saving",runs:"Choose a recording",
     nine:"See all nine methods",guide:"Learn how LPD works",cache:"Follow a patch into memory",activity:"See why replay is 3.81× faster",payback:"When does setup pay off?",
-    difference:"See one token change",pairs:"Magnify your image",retriever:"Test split attention",throughput:"Race 1 vs. 64 images",sweep:"Try seven batch sizes",
+    difference:"Find the first change",pairs:"Inspect a patch",retriever:"Test split attention",throughput:"Race 1 vs. 64 images",sweep:"Try seven batch sizes",
     transfer:"See when fusion wins",tile:"Cross the 32-row limit",context:"Regroup the patches",budget:"Fit more steps in 217 ms",search:"See which edits won"
   };
   const icons={proof:"check",study:"chip",runs:"grid",guide:"play",cache:"stack",activity:"chip",payback:"again",
@@ -215,14 +215,14 @@ function findings(){
     ["payback","6 requests","Replay overtakes the prepared sampler","Compare total waiting time"],
     ["study","33.1%","Less time with the revised cache","Separate their contributions"]
   ]:[
-    ["proof","6 of 6","Range writes kept every pixel","Inspect the generated images"],
+    ["proof","6 of 6","Range writes kept every pixel","Check the six recordings"],
     ["pairs","Step "+start,"First change with fused attention","See where it happened"],
     ["tile","32 → 33","One row doubles the space reserved","Change the size of a GPU tile"],
     ["search","10.1%","Search beat the best hand edit at 32 steps","See the two winning edits"]
   ];
   $("main").innerHTML=`<div class="screen finale">
     <div class="ending">
-      <div class="endingPhoto"><img data-subject="${subject}" src="${PORTRAITS[subject]}" alt="${names[subject]} illustration"><span>${names[subject]} · Photo</span></div>
+      <div class="endingPhoto"><img data-subject="${subject}" src="${visualSource()}" alt="${names[subject]} illustration"><span>${photoLabel()}</span></div>
       <div class="takeaway">
         <div class="eyebrow"><i></i>${extras?"Hardware and workload":"Your race · "+names[subject]}</div>
         <h1>${extras?"The fastest method depends on the job.":speed+"× as fast. Every pixel matched."}</h1>
@@ -304,7 +304,6 @@ function home() {
   const welcome=firstVisit;
   firstVisit=false;
   const chosen=recordings.get(subject);
-  outputRecord=null;
   const order=schedule(chosen.groups,chosen.order);
   if(sourceMode==="recorded"&&record!==chosen)useRecording();
   $("main").innerHTML=`<div class="hero">
@@ -379,9 +378,8 @@ function gallery(){
   go("runs");
 }
 function runs(){
-  outputRecord=null;
   screen("Choose a recorded race",
-    "Choose a subject. The photo shows where each patch goes. Model output shows the image LPD drew from the subject and a random seed.",
+    "Choose a photo to follow the order of the patches. Each race uses the timings and predictions from a GPU run for that subject.",
     "RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per method",`
     <div class="recordGrid">${featured.map(k=>`<button data-pick="${k}">
       <img src="${PORTRAITS[k]}" data-subject="${k}" alt=""><span>${names[k]} <b>▶</b></span></button>`).join("")}</div>
@@ -401,35 +399,32 @@ function proof() {
     const {rows}=recordings.get(id);
     const a=rows[0],b=rows.find(r=>r.id==="ranged_writes");
     return {matches:a.tokens[0].filter((token,p)=>token===b.tokens[0][p]).length,
-      same:a.hashes[0]===b.hashes[0],src:a.images[0]};
+      same:a.hashes[0]===b.hashes[0]};
   });
   const matched=checks.filter(c=>c.same&&c.matches===256).length;
-  let photo=true;
-  const first=subject;
-  let i=list.indexOf(first);
+  let i=list.indexOf(subject);
   screen("Range writes preserved every pixel",
-    "We replaced indexed writes with range writes. All six recordings and a separate 16-image test matched pixel for pixel. Select Model output to inspect a generated image.",
+    "We replaced indexed writes with range writes. The photos identify the six subjects. For each one, we compared the model’s token IDs and the decoded RGB values from both runs.",
     "Recorded · RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per request",`
     <div class="split proofview">
-      <div class="contact" role="group" aria-label="Select a generated image">
+      <div class="contact" role="group" aria-label="Choose a recorded subject">
         ${list.map((k,j)=>`<button data-check="${j}" aria-label="${names[k]}"><img src="${PORTRAITS[k]}" data-subject="${k}" alt=""></button>`).join("")}
       </div>
       <div class="explain">
         <h2>${matched} of ${list.length} pairs matched exactly.</h2>
         <div class="stats">${stat(number(sum(checks.map(c=>c.matches))),"matching token IDs") + stat(number(list.length*65536),"pixels checked")}</div>
         <div class="inspection">
-          <button id="advanceImage" aria-label="Show next image"><img id="proofImg" alt=""></button>
+          <button id="advanceImage" aria-label="Show next subject"><img id="proofImg" alt=""></button>
           <div aria-live="polite">
             <small id="proofIndex"></small>
             <h3 id="proofName"></h3>
             <p><span id="pixelCheck"></span></p>
-            ${btn("nextImage","Next image","quiet")}
+            ${btn("nextImage","Next subject","quiet")}
           </div>
         </div>
         <p class="pairnote"><strong>Quality at scale.</strong> In a separate test, all 2,048 numbers used to score image quality matched for each of 50,000 image pairs.</p>
       </div>
-    </div>`,segment("proofSource",[["photo","Photo"],["output","Model output"]],"photo","Image source"));
-  bindSegment("proofSource",v=>{photo=v==="photo";choose(i)});
+    </div>`);
   function choose(j) {
     i=(j+list.length)%list.length;
     if(subject!==list[i] || (sourceMode==="recorded" && record!==recordings.get(list[i]))){
@@ -437,13 +432,12 @@ function proof() {
       settings.cid=subject; settings.seed=defaultSeed(subject);
       useRecording();
     }
-    $("proofImg").src=photo?PORTRAITS[list[i]]:checks[i].src;
-    $("proofImg").dataset.subject=photo?list[i]:"";
-    document.querySelector(".proofview h2").textContent=photo?matched+" of "+list.length+" pairs matched exactly.":"Generated from the class and seed.";
+    $("proofImg").src=visualSource();
+    $("proofImg").dataset.subject=subject;
     text("pixelCheck",checks[i].matches+" of 256 tokens match. "+(checks[i].same?"All 65,536 pixels match.":"The decoded pixels differ."));
     $("proofImg").alt=names[list[i]];
     text("proofName",names[list[i]]);
-    text("proofIndex","Image "+(i+1)+" of "+list.length);
+    text("proofIndex","Photo illustration · "+(i+1)+" of "+list.length);
     all("[data-check]").forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
   }
   all("[data-check]").forEach((b,j)=>b.onclick=()=>choose(j));
@@ -476,7 +470,7 @@ function guide(){
   };
   screen("How LPD draws an image",
     "Locality-aware Parallel Decoding (LPD) predicts a group of patches at a time. Each patch gets a code called a token. A cache stores clues from earlier groups. A decoder turns the 256 tokens into pixels.",
-    '<a class="repoLink" href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Original LPD paper</a>',`
+    photoLabel()+' · <a class="repoLink" href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Original LPD paper</a>',`
     <div class="primer">
       <div class="progression">
         ${[6,12,17,20].map(n=>`<div>${board("example"+n,"Illustration at step "+n)}<span>Step ${n}</span></div>`).join("")}
@@ -533,7 +527,7 @@ document.addEventListener("click",e=>{
   else pop("Measurement details",notes[b.dataset.note]());
 });
 function takeControl(e){
-  if(e.target.closest('#pairSource,#pictureMode,#nineSource,#pairView,#saveRace,.switch [aria-pressed="true"]'))return;
+  if(e.target.closest('#pairView,#saveRace,.switch [aria-pressed="true"]'))return;
   if(playing && e.isTrusted && e.target.closest("main button:not([data-go]), main canvas[tabindex], main input, main select, [data-slot]"))pauseTour("Exploring");
 }
 for(const event of ["click","input","change"])document.addEventListener(event,takeControl,true);

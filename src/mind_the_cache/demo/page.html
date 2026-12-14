@@ -88,11 +88,11 @@
       </table>
       <p id="agreement" class="muted"></p>
       <p class="muted">Each run has its own clock from the start of its request. Playback starts every run at time zero.
-        Cells fill at the recorded end of the step that predicted them. The final image appears when decoding
-        finishes; intermediate frames are not decoded.</p>
+        The photo illustrates patch order. Each patch appears when its token is ready. The clocks run through pixel decoding.</p>
     </div>
   </section>
 </main>
+<script src="demo_assets/gallery.js"></script>
 <script>
 "use strict";
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -135,6 +135,8 @@ async function loadSchedule() {
 }
 
 // ---------------------------------------------------------------- recorded runs
+const photo = new Image();
+const preferred = new URLSearchParams(location.search).get("photo");
 let trace = null, frame = null;
 
 function cellStep(t) {
@@ -155,9 +157,7 @@ function renderTrace() {
     panel.innerHTML = `<h3></h3><canvas width="256" height="256"></canvas><div class="clock">0.0 ms</div>`;
     panel.querySelector("h3").textContent = run.label;
     panel.querySelector("canvas").setAttribute("aria-label", `Decoding progress for ${run.label}`);
-    const image = new Image();
-    image.src = `data:image/png;base64,${run.image_png_base64}`;
-    panel.image = image; panel.run = run;
+    panel.run = run;
     panels.appendChild(panel);
   }
   const body = document.getElementById("summary");
@@ -186,10 +186,15 @@ function draw(elapsed) {
     const run = panel.run, ctx = panel.querySelector("canvas").getContext("2d");
     const cell = 256 / side;
     const done = elapsed >= run.decode_end_ms;
-    if (done && panel.image.complete) {
-      ctx.drawImage(panel.image, 0, 0, 256, 256);
+    if (photo.naturalWidth) {
+      const size = Math.min(photo.naturalWidth, photo.naturalHeight);
+      const x = (photo.naturalWidth - size) * (photo.src === PORTRAITS[96] ? 0.9 : 0.5);
+      ctx.drawImage(photo, x, (photo.naturalHeight - size) / 2, size, size, 0, 0, 256, 256);
+      ctx.fillStyle = css("--empty");
+      steps.forEach((s, i) => {
+        if (run.step_end_ms[s] > elapsed) ctx.fillRect((i % side) * cell, Math.floor(i / side) * cell, cell, cell);
+      });
     } else {
-      // Cells predicted at the most recent finished step are lighter than earlier ones.
       const latest = run.step_end_ms.filter(t => t <= elapsed).length - 1;
       ctx.fillStyle = css("--empty"); ctx.fillRect(0, 0, 256, 256);
       steps.forEach((s, index) => {
@@ -227,7 +232,16 @@ async function loadTraces() {
     option.value = item.name; option.textContent = `${item.name}: ${item.class_name}, ${item.steps} steps`;
     select.appendChild(option);
   }
-  const show = async () => { trace = await getJSON(`/api/trace/${encodeURIComponent(select.value)}`); renderTrace(); };
+  const show = async () => {
+    cancelAnimationFrame(frame);
+    const name = select.value;
+    const data = await getJSON(`/api/trace/${encodeURIComponent(name)}`);
+    if (select.value !== name) return;
+    trace = data;
+    photo.src = PORTRAITS[trace.class_id] || (Object.hasOwn(PORTRAITS, preferred) && PORTRAITS[preferred]) || PORTRAITS[292];
+    await photo.decode();
+    if (select.value === name) renderTrace();
+  };
   select.addEventListener("change", show);
   document.getElementById("play").addEventListener("click", play);
   await show();

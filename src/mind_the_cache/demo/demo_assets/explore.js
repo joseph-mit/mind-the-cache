@@ -210,7 +210,7 @@ function context(){
   })+1 || gainExample;
   screen("Regrouping changed the clues for 213 of 256 patches",
     "Each patch can use clues from earlier groups. We kept the patch order and the total number of attention pairs fixed. Pick a patch to see which clues changed.",
-    "LPD · H20 · 20 groups · 64,969 attention pairs each · 50,000 paired images",`
+    `${photoLabel()} · H20 · 20 groups · 64,969 attention pairs each · 50,000 paired images`,`
     <div class="contextbox">
       <div class="twogrids">${ranks.map((_,i)=>`<div><h3>${i?"Large":"Small"} groups first</h3>
       ${board("context"+i,"Select a patch to compare visible context",true)}<b id="prior${i}"></b></div>`).join("")}</div>
