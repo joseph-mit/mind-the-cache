@@ -29,7 +29,7 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | Close-up | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
 | Batches | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 
-The six subjects were selected for visibility before timing. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
+We chose six recordings to make the patch order easy to follow. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
 
 The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 

@@ -2,7 +2,8 @@
 
 let compareID=null, methodIndex=4, reading="fused_reader";
 const gpuLabel=data=>esc(data.gpu.replace("NVIDIA ","").replace(" Workstation Edition",""));
-const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(names[data.cid]||cap(STUDY.classes[data.cid]))} · Batch ${data.batch} · ${data.groups.length} steps`;
+const runSubject=data=>recordings.get(data.cid)===data?names[data.cid]:cap(STUDY.classes[data.cid]);
+const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(runSubject(data))} · Batch ${data.batch} · ${data.groups.length} steps`;
 let showingStudy=false;
 const liveData=()=>!showingStudy && !!record;
 const fullRun=()=>record?.rows.length===9?record:recordings.get(cidFor(subject));
