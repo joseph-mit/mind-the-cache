@@ -152,13 +152,22 @@ function playbackValue(from,to,duration,ms) {
 }
 function play(from,to,duration,draw,finish,button) {
   stop();
-  const origin=performance.now();
+  let origin=performance.now();
+  let hiddenAt=document.hidden?origin:null;
+  function visibility(){
+    if(document.hidden)hiddenAt=performance.now();
+    else if(hiddenAt!==null){origin+=performance.now()-hiddenAt;hiddenAt=null}
+  }
+  document.addEventListener("visibilitychange",visibility);
   document.body.classList.add("replaying");
   if(button) {
     button.innerHTML=ico("pause")+"Pause";
     onStop=()=>{button.innerHTML=ico("play")+"Play"};
   }
+  const restore=onStop;
+  onStop=()=>{document.removeEventListener("visibilitychange",visibility);restore?.()};
   function tick(now) {
+    if(document.hidden){anim=requestAnimationFrame(tick);return}
     const value=playbackValue(from,to,duration,now-origin);
     draw(value);
     if(value!==to)anim=requestAnimationFrame(tick);

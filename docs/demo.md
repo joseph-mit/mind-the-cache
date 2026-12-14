@@ -6,9 +6,9 @@
 
 ## Follow the tour
 
-The model predicts distant patches in groups. We use their prediction order to place them side by side in memory. The GPU can then write each group as a range. The tour advances automatically and runs through the finish. The final chart marks the first token that differs and follows the two images to completion.
+The model predicts distant patches in groups. LPD already stores each group in consecutive slots. We use the first and last addresses to describe the range. The tour advances automatically and runs through the finish. The final chart marks the first token that differs and follows the two images to completion.
 
-1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner also prepares the positions for each step in advance.
+1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner combines both ranges and prepares the positions for each step in advance.
 2. **All nine.** Watch the same input pass through nine implementations. Select a row to see its time and compare its output with the baseline.
 3. **LPD.** Follow an image through four stages of Locality-aware Parallel Decoding and compare the nine implementations.
 4. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
@@ -28,9 +28,10 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | H20 study and GPU activity | [H20 timing blocks and traces](reproduce.md) | Separate controlled experiments. The 3.81× speedup compares warm, single-image requests with weights loaded. |
 | First difference and close-up | Selected run, same input and random draws | Inspect matching coordinates or jump to each changed token. |
 | Split attention | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
-| Batches | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
+| Throughput | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
+| [Batch sizes](https://joseph-mit.github.io/mind-the-cache/#sweep) | H20, seven batch sizes, 20 steps | Time per decoded image for direct, fused and PyTorch attention. |
 
-The opening photograph illustrates the order in which the model predicts patches. Choose **GPU output** in the race to see the generated image. Image pairs, first difference and close-up always show model outputs. The measurements come from six runs selected for visual clarity. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
+Both races can use the opening photograph to illustrate the order in which the model predicts patches. Choose **GPU output** in the race to see the generated image. Image pairs, first difference and close-up always show model outputs. The measurements come from six runs selected for visual clarity. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
 
 The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 
@@ -76,4 +77,4 @@ malformed. `pytest tests/demo` checks the validation, the class mapping and the 
 
 ## Photographs
 
-The tiger, scarlet macaw and Samoyed also appear in the [opening illustration](figures/hero.svg). The [loggerhead turtle](https://commons.wikimedia.org/wiki/File:FGBNMS_Loggerhead_Turtle_(48779583252).jpg) is a public domain photograph from NOAA. [Portland Head lighthouse](https://commons.wikimedia.org/wiki/File:Portland_Head_lighthouse.jpg) is by Kimmann, released under CC0.
+The tiger, scarlet macaw and Samoyed also appear in the [opening illustration](figures/hero.svg). The sea turtle photograph is by [Shane Myers Photography](https://www.shanemyersphoto.com/). [Portland Head lighthouse](https://commons.wikimedia.org/wiki/File:Portland_Head_lighthouse.jpg) is by Kimmann, released under CC0.

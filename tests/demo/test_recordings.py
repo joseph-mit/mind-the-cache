@@ -36,6 +36,20 @@ class RecordingTests(unittest.TestCase):
         for filename in files:
             self.assertTrue(ASSETS.joinpath(filename).is_file(), filename)
 
+    def test_subject_photographs(self):
+        gallery = ASSETS.joinpath("gallery.js").read_text(encoding="utf8")
+        photos = json.loads(gallery.split("const PORTRAITS = ", 1)[1].strip().removesuffix(";"))
+        self.assertEqual(set(photos), {"292", "258", "88", "96", "33", "437"})
+        hero = Path(__file__).resolve().parents[2] / "docs" / "figures" / "hero.svg"
+        banner = hero.read_text(encoding="utf8")
+        for cid, url in photos.items():
+            with self.subTest(cid=cid):
+                if cid in {"292", "258", "88"}:
+                    self.assertIn(url, banner)
+                data = base64.b64decode(url.split(",", 1)[1], validate=True)
+                with Image.open(io.BytesIO(data)) as photo:
+                    photo.verify()
+
     def test_six_subjects_and_nine_methods(self):
         for cid in (292, 437, 88, 96, 33, 258):
             run, images = recording(cid)
