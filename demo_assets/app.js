@@ -6,6 +6,7 @@ const sections=[
   ["Compare",[["difference","First difference"],["pairs","Close-up"],["throughput","Batches"]]],
   ["Explore",[["transfer","GPU choice"],["tile","Tile size"],["context","Context"],["budget","Time limit"],["search","Search"]]]
 ];
+const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-the-cache" target="_blank" rel="noopener">Source code ↗</a>';
 const route=sections.flatMap(([,items])=>items);
 const pages={home, race, proof, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
 const subjects={portrait:"Tiger", ...Object.fromEntries(STUDY.grid)};
@@ -91,9 +92,9 @@ function go(next,auto=false,index=-1) {
 }
 function highlights(){
   return `<div class="highlights">
-    ${btn("cacheStudy","<b>33.1%</b><span>less time per image on H20</span>")}
-    ${link("activity","<b>3.81×</b><span>faster with replay on H20</span>")}
-    ${link("difference","<b>1 → 176</b><span>token differences in one Samoyed</span>")}
+    ${btn("cacheStudy","<b>33.1%</b><span>less time with the revised cache</span>")}
+    ${link("activity","<b>3.81×</b><span>faster on H20 after setup</span>")}
+    ${link("proof","<b>6/6</b><span>images matched pixel for pixel</span>")}
   </div>`;
 }
 function footer(){
@@ -139,21 +140,15 @@ function screen(title,description,tag,html,tools="") {
   for(const b of all("[data-chapter]"))b.onclick=()=>openChapter(+b.dataset.chapter,!playing);
 }
 function results(){
-  const labels={
-    home:"Choose a subject",race:"Race three versions",proof:"Compare image pairs",
-    cache:"Follow one patch",activity:"Watch GPU activity",payback:"Include setup time",
-    nine:"Race all nine",difference:"Find the first change",pairs:"Magnify two images",throughput:"Try 64 images at once",
-    transfer:"Switch GPUs",tile:"Add one row",context:"Change patch groups",budget:"Set a time limit",search:"Compare searches"
-  };
   $("main").innerHTML=`<div class="screen directory">
-    <h1>All experiments</h1>
+    <div class="bar"><h1>All experiments</h1>${repository}</div>
     <div class="discover">
       ${btn("cacheStudy","<b>33.1%</b><span>less time per image with the revised cache on H20</span>")}
       ${link("activity","<b>3.81×</b><span>faster on H20 after setup, from 223.37 to 58.66 ms</span>")}
       ${link("difference","<b>1 → 176</b><span>token differences in the Samoyed from step 8 to step 32</span>")}
     </div>
     <div class="topics">${sections.map(([heading,items])=>`<section><h2>${heading}</h2>
-      ${items.map(([k])=>link(k,labels[k])).join("")}</section>`).join("")}</div>
+      ${items.map(([k,label])=>link(k,k==="nine"?"Race all nine":label)).join("")}</section>`).join("")}</div>
     </div>`;
   $("cacheStudy").onclick=showStudy;
 }
@@ -176,7 +171,7 @@ function home() {
     <div class="intro">
       <div class="eyebrow"><i></i>Autoregressive image generation</div>
       <h1>How much faster<br>can we draw <em>exactly<br>the same image?</em></h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. <strong>Our insight</strong> was that patches far apart in the image can sit side by side in memory. The GPU can write them in one range.</p>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together, using earlier groups as clues. <strong>We found</strong> that those patches sit side by side in GPU memory. One range can replace a list of addresses.</p>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
       <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${coverPhoto(k)}"></button>`).join("")}</div>
       <div class="row start">
@@ -236,7 +231,7 @@ function proof() {
   const first=cidFor(subject);
   let i=list.indexOf(first);
   screen("Did any pixels change?",
-    "We switched from indexed writes to range writes. For each image we kept the random draws fixed, then checked every predicted token and every decoded pixel.",
+    "We changed how the model writes to memory, from indexed writes to range writes. With the same random draws, we compared every predicted token and every decoded pixel.",
     "Recorded · RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per request",`
     <div class="split proofview">
       <div class="contact" role="group" aria-label="Select a generated image">
@@ -287,7 +282,7 @@ function about(){
     <p>In autoregressive generation, each prediction uses earlier predictions. <a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Zhang et al. introduced Locality-aware Parallel Decoding (LPD)</a>, which groups distant patches so it can predict several at once and use them as clues for nearby patches later.</p>
     <p><strong>Our contribution.</strong> We use the order of prediction to plan cache writes, specialize attention and replay GPU operations. The same trained model can run faster. We compare both the sampled tokens and the final pixels to see which changes preserve the image.</p>
     <p>The tour advances on its own. Select a patch or adjust a control to pause it. Resume tour picks up the guided playback. Use <kbd>Space</kbd> to play or pause, <kbd>←</kbd> <kbd>→</kbd> to change views and <kbd>F</kbd> for full screen.</p>
-    <div class="row">${link("cache","Explore the cache","solid")}${link("activity","See the 3.81× result","quiet")}</div>`);
+    <div class="row">${link("cache","Explore the cache","solid")}${link("activity","See the 3.81× result","quiet")}${repository}</div>`);
 }
 function fullscreen(){
   if(document.fullscreenElement)document.exitFullscreen();
