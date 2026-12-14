@@ -21,7 +21,7 @@ async function checkBackend(){
 }
 function showSource() {
   $("gpu").hidden=service!=="gpu" || location.protocol==="file:";
-  $("gpu").title=backend?"Choose a class and generate images":"Check the GPU connection";
+  $("gpu").title=backend?"Choose a class and time GPU inference":"Check the GPU connection";
   $("index").classList.toggle("current",page==="results");
 }
 function useRecording() {
@@ -29,12 +29,21 @@ function useRecording() {
   record=recordings.get(subject);
   compareID=null;sampleIndex=0;reading="fused_reader";
 }
+function activateRun(data,mode){
+  validateRun(data);
+  record=data;sourceMode=mode;sampleIndex=0;compareID=null;
+  if(featured.includes(data.cid))subject=data.cid;
+}
+function illustrationNote(cid){
+  if(featured.includes(cid))return `The ${names[cid]} photo illustrates patch order. Save the run to inspect the generated samples.`;
+  return `The ${names[subject]} photo illustrates patch order only. It is unrelated to the requested class. Save the run to inspect the generated samples.`;
+}
 async function sourceDialog(){
   const status=backend?esc(backend.gpu)+" · "+backend.steps+" steps":"Use one of the six recordings or open a run from your computer.";
   pop("Open or save a run",`
     ${service==="gpu"&&!backend?'<p>The GPU is offline. '+status+'</p>'+btn("retry","Check connection","secondary"):""}
     <h3>Open a saved race</h3>
-    <p>Choose a JSON recording. Your file stays in this browser.</p><input type="file" id="local" accept=".json,application/json">
+    <p>Choose a JSON recording. Your file stays in this browser. For classes outside the six on Home, the selected photo illustrates patch order only.</p><input type="file" id="local" accept=".json,application/json">
     <p class="error" id="localNote" role="status"></p>
     ${record?btn("resume","Show last run","solid")+" "+btn("download",ico("save")+"Save run","quiet"):""}
     <div id="legacy"></div>`);
@@ -51,14 +60,13 @@ async function sourceDialog(){
         text("localNote","Open this trace with the command mind-the-cache demo followed by its filename. Choose Saved traces on the local server.");
         return;
       }
-      validateRun(data);
-      record=data;if(recordings.has(data.cid))subject=data.cid;sourceMode="import";sampleIndex=0;compareID=null;go("race",true);
+      activateRun(data,"import");go("race",true);
     }catch(err){text("localNote",err.message)}
   };
   if(location.protocol!=="file:" && service==="traces"){
     try{
       const list=await (await fetch("api/traces",{signal:AbortSignal.timeout(2500)})).json();
-      if(Array.isArray(list)&&$("legacy"))$("legacy").innerHTML=`<a href="./traces">Saved traces and schedule viewer (${list.length})</a>`;
+      if(Array.isArray(list)&&$("legacy"))$("legacy").innerHTML=`<a href="./traces?photo=${subject}">Saved traces and schedule viewer (${list.length})</a>`;
     }catch{/* The standalone page has no trace directory. */}
   }
 }
@@ -79,7 +87,7 @@ function resolveSubject(input) {
 }
 function openSettings(nineWay){
   if(!backend){sourceDialog();return}
-  pop("Generate on the GPU",`<div class="settings">
+  pop("Time image generation on the GPU",`<div class="settings">
     <label class="field widefield">Subject or ImageNet class ID
     <input list="categories" autocomplete="off" id="prompt" value="${esc(STUDY.classes[settings.cid])}">
     <datalist id="categories">${STUDY.classes.map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist></label>
@@ -91,20 +99,17 @@ function openSettings(nineWay){
     ${field("Timed trials",options("reps","Timed trials",[[1,"1"],[3,"3"],[5,"5"]],settings.repeats))}
     </div>
     <p id="classInfo" role="status"></p>
-    <p>The model draws a new image from the subject and seed. The photo on Home illustrates the order of the patches. Preview seeds to choose a sample, or increase the batch size to generate several images at once. Guidance strengthens the class signal. Higher temperatures spread probability across more choices. Top k keeps the most likely choices, with 0 allowing all.</p>
-    <div class="row">${btn("preview","Preview seeds","quiet")}${btn("sweep","Compare settings","quiet")}</div>
-    <div id="candidates"></div><p id="issue" role="status" class="error"></p>
-    <div class="row">${btn("run3","Run three",nineWay?"secondary":"solid")}${btn("run9","Run all nine",nineWay?"solid":"secondary")}</div>`,true);
-  let requestIndex=0;
+    <p>Every method uses the same class and seed. Guidance strengthens the class signal. Higher temperatures spread probability across more choices. Top k limits the choices to the most likely tokens. Set it to 0 to allow all tokens.</p>
+    <div class="row">${btn("run3","Run three",nineWay?"secondary":"solid")}${btn("run9","Run all nine",nineWay?"solid":"secondary")}${btn("newSeed","Random seed","quiet")}${btn("defaultSeed","Default seed","quiet")}</div>`,true);
   function resolve(){
     const id=resolveSubject($("prompt").value);
-    text("classInfo",id>=0?`${cap(STUDY.classes[id])} · Class ${id} · ${$("batch").value} image${$("batch").value==="1"?"":"s"} per request`:"Choose a class from the list or type a number from 0 to 999.");
-    for(const id2 of ["run3","run9","sweep","preview"]) $(id2).disabled=id<0;
+    text("classInfo",id>=0?`${cap(STUDY.classes[id])} · Class ${id} · ${$("batch").value} image${$("batch").value==="1"?"":"s"} per request. ${illustrationNote(id)}`:"Choose a class from the list or type a number from 0 to 999.");
+    for(const control of ["run3","run9","defaultSeed"]) $(control).disabled=id<0;
     return id;
   }
-  all(".settings input,.settings select").forEach(el=>el.oninput=()=>{
-    requestIndex++;resolve();$("candidates").replaceChildren();text("issue","");
-  });
+  $("prompt").oninput=$("batch").oninput=resolve;
+  $("newSeed").onclick=()=>{$("seed").value=Math.floor(Math.random()*1000001)};
+  $("defaultSeed").onclick=()=>{$("seed").value=defaultSeed(resolve())};
   function values(){
     for(const input of all(".settings input[type=number]")){
       input.required=true;if(!input.reportValidity())return;
@@ -113,37 +118,6 @@ function openSettings(nineWay){
     return {cid,seed:+$("seed").value,cfg:+$("cfg").value,top_k:+$("topk").value,
       temperature:+$("temp").value,batch_size:+$("batch").value,repeats:+$("reps").value};
   }
-  async function preview(compare){
-    const opts=values();if(!opts)return;
-    const seq=++requestIndex;
-    const box=$("candidates");
-    box.replaceChildren();
-    const configs=compare?[[5.4,0],[7,0],[9,0],[5.4,600],[7,600],[9,600]]:[[opts.cfg,opts.top_k]];
-    text("issue","Generating single-image previews…");
-    try{
-      for(const [cfg,k] of configs){
-        const url=endpoint("candidates",{prompt:opts.cid,count:compare?2:6,start_seed:Math.min(999995,opts.seed),cfg,top_k:k,temperature:opts.temperature});
-        const res=await fetch(url,{headers,signal:AbortSignal.timeout(60000)});
-        if(!res.ok)throw Error();
-        const data=await res.json();
-        if(seq!==requestIndex||!box.isConnected||!$("modal").open)return;
-        const row=document.createElement("div");row.className="preview";
-        if(compare)row.append(`Guidance ${cfg} · k ${k}`);
-        data.candidates.forEach(c=>{
-          const b=document.createElement("button"),im=document.createElement("img");
-          im.src=c.image;im.alt="";b.append(im,"Seed "+c.seed);
-          b.onclick=()=>{
-            $("seed").value=c.seed;$("cfg").value=cfg;$("topk").value=k;
-            all(".preview button").forEach(x=>x.classList.toggle("chosen",x===b));
-          };
-          row.append(b);
-        });
-        box.append(row);
-      }
-      text("issue","These previews use batch size 1. Larger batches can draw different images.");
-    }catch{if(seq===requestIndex&&box.isConnected)text("issue","Preview unavailable. Try a single image or use a recording.")}
-  }
-  $("preview").onclick=()=>preview(false);$("sweep").onclick=()=>preview(true);
   for(const id of ["run3","run9"])$(id).onclick=()=>{
     const opts=values();if(!opts)return;
     settings=opts;runGPU(id==="run9");
@@ -175,7 +149,8 @@ async function runGPU(allMethods) {
   const ctrl=new AbortController();
   controller=ctrl;
   const timer=setTimeout(()=>ctrl.abort("timeout"),180000);
-  pop("Running on the GPU",`<p>${esc(backend.gpu)} · ${cap(STUDY.classes[opts.cid])} · Batch ${opts.batch_size}</p>
+  pop("Running on the GPU",`<p>${esc(backend.gpu)} · ${esc(cap(STUDY.classes[opts.cid]))} · Batch ${opts.batch_size}</p>
+    <p>${esc(illustrationNote(opts.cid))}</p>
     <progress id="waiting" max="${chosen.length}" value="0"></progress>
     <p id="progress" role="status">Waiting for the GPU. Each implementation runs alone.</p>
     ${btn("cancel","Use recordings","quiet")}`);
@@ -213,8 +188,7 @@ async function runGPU(allMethods) {
     const data={...opts,batch:opts.batch_size,gpu:backend.gpu,format:"cache-race-v2",groups:group_sizes,order,
       orderSource:backend.order_source,model:backend.model,precision:backend.precision,boundary:backend.step_boundary||"legacy",
       created:new Date().toISOString(),rows:rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))};
-    validateRun(data);
-    sourceMode="live";record=data;if(recordings.has(data.cid))subject=data.cid;compareID=null;sampleIndex=0;
+    activateRun(data,"live");
     if(allMethods)reading="fused_reader";
     controller=null;
     go(allMethods?"nine":"race",true);

@@ -755,7 +755,14 @@ body{overflow:hidden}
 .paired canvas{cursor:crosshair}
 #pairStats{font-variant-numeric:tabular-nums}
 .pairsbox .paired{width:min(32%,49cqh)}
-.pairsbox .magnified .zooms canvas{max-width:44%}
+.pairsbox .magnified .zooms canvas{max-width:90%}
+.pairsbox .pairvisual{justify-content:center;gap:6cqw}
+.pairsbox .magnified{width:min(40%,450px)}
+.pairsbox .paired{width:min(43%,52cqh)}
+@media(max-width:680px) and (orientation:portrait){
+ .pairsbox .pairvisual{gap:1cqh}
+ .pairsbox .magnified{width:100%}
+}
 @media(max-width:680px) and (orientation:portrait){
  .pairsbox .paired{width:min(47%,37cqh)}
  .patchPicker{gap:6px}
@@ -773,9 +780,9 @@ body{overflow:hidden}
 .portrait[data-class="437"] img,.subjects [data-photo="437"] img{object-position:50% 32%}
 @media(max-width:680px) and (orientation:portrait){
  .openingText{gap:1.25dvh}
- .racebox>.bar:has(#pictureMode){flex-wrap:wrap;gap:5px}
- .racebox>.bar:has(#pictureMode)>.row{display:none}
- #pictureMode button,#alignment button{font-size:.79rem;padding-inline:5px}
+ .racebox>.bar{flex-wrap:wrap;gap:5px}
+ .racebox .bar .photoLabel{order:3;flex:1 0 100%;text-align:center}
+ #alignment button{font-size:.79rem;padding-inline:5px}
 }
 
 
@@ -866,7 +873,7 @@ body{overflow:hidden}
 .highlights button:hover{background:#edf4ff;border-radius:6px}
 .highlights span{max-width:20ch}
 .highlights button{min-height:84%}
-#nineSource{flex:none}
+.photoLabel{font-size:.88rem;color:var(--muted);font-weight:550}
 @media(max-width:680px) and (orientation:portrait){
   .nine .transport{flex-wrap:wrap;justify-content:center}
   .nine .transport input{flex:1;min-width:80px}
@@ -926,7 +933,6 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
   .tours{flex-direction:column;gap:4px}.tours button{min-height:30px;padding:5px 12px}
   .highlights b{font-size:1.35rem}.highlights span{font-size:.79rem}.highlights button{gap:6px}
 
-  .lede>.row:has(#pairSource),.lede>.row:has(#pictureMode){flex-wrap:wrap;justify-content:flex-end;gap:4px}
   .lede .switch button{font-size:.82rem;padding-inline:6px}
 }
 @media(max-width:680px) and (orientation:portrait){
@@ -945,7 +951,6 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
   .followUps{grid-template-columns:1fr 1fr;gap:6px}
   .followUp{padding:8px 9px;gap:5px}.followUp strong{font-size:1.45rem}
   .followUp b{font-size:.87rem}.followUp span{font-size:.75rem}
-  .lede>.row:has(#pairSource),.lede>.row:has(#pictureMode){justify-content:space-between;width:100%}
   #tokenMap{max-width:min(30cqh,50cqw)}
 }
 /* Keep the first action visible throughout the opening dissolve. */
