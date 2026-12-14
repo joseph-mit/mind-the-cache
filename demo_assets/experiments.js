@@ -109,7 +109,7 @@ function activity() {
 
 function payback() {
   screen("Replay pays off after setup",
-    "Each request generates one image. Step replay pays once to record GPU operations. The race’s search winner (ML patch) plans cache writes and skips this recording step.",
+    "Each request generates one image. Step replay pays once to record GPU operations. Drag the slider to see when the time saved on each image covers that cost.",
     "H20 · Setup plus median warm latency × requests · Weights already loaded",`
     <div class="calculator">
       <div class="bar"><label>Requests in sequence <input type="number" id="requestCount" value="4" min="1" max="10000"></label>
@@ -154,7 +154,7 @@ function difference(){
   const delta=compareIDs(get("baseline").tokens[k],get(reading).tokens[k],layout);
   const counts=delta.counts, edges=layout.offsets;
   const start=earliest(counts), N=counts.length;
-  const label=esc(names[data.cid]||cap(STUDY.classes[data.cid]));
+  const label=esc(runSubject(data));
   screen(start?`${label} · The first change appears at step ${start}`:`${label} · All 256 tokens match`,
     "Each token represents a patch. Changing the order of calculations can affect rounding. Once the model samples a different token, later patches see different clues.",
     runLabel(data),`

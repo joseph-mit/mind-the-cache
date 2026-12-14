@@ -10,10 +10,10 @@ const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-t
 const route=sections.flatMap(([,items])=>items);
 const pages={home, race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
 const subjects={portrait:"Tiger", ...Object.fromEntries(STUDY.grid)};
-const names={...subjects,437:"Lighthouse",33:"Sea turtle"};
+const names={...subjects,88:"Scarlet macaw",437:"Lighthouse",33:"Sea turtle"};
 const featured=["portrait",258,88,96,33,437];
 const preview=k=>recordings.get(cidFor(k)).rows[0].images[0];
-const coverPhoto=k=>k==="portrait"?photos.portrait:PORTRAITS[k]??preview(k);
+const coverPhoto=k=>k==="portrait"?photos.portrait:Number(k)===88?preview(k):PORTRAITS[k]??preview(k);
 const cidFor=k=>k==="portrait"?292:Number(k);
 let subject="portrait", page="home", section=0, goAuto=false;
 
@@ -314,10 +314,10 @@ function guide(){
       </div>
       <div class="glossary">${ids.map(id=>`<button data-explain="${id}"><strong>${methods[id][0]} ›</strong><span>${summary[id]}</span></button>`).join("")}</div>
     </div>`,link("nine","Compare times","secondary"));
-  const data=fullRun(),layout=schedule(data.groups,data.order);
+  const data=record||fullRun(),layout=schedule(data.groups,data.order);
   const stages=[6,12,17,20];
   const checkpoints=stages.map(n=>Math.max(1,Math.round(n*layout.n/20)));
-  const image=data.rows[0].images[data===record?sampleIndex:0];
+  const image=data.rows.find(r=>r.id==="baseline").images[data===record?sampleIndex:0];
   stages.forEach((n,i)=>{
     const title="Step "+checkpoints[i];
     const canvas=$("example"+n);
