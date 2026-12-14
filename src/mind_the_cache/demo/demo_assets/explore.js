@@ -6,6 +6,11 @@ function timeGap(delta,limit,lessIsBetter=true){
   return `<span class="gapChart ${fill}"><span aria-hidden="true"><i style="width:${50*Math.abs(delta)/limit}%;${delta<0?"right":"left"}:50%"></i></span><b>${label}</b></span>`;
 }
 
+// Keep the selected controls in sync without generating a click during a tour.
+function exploreSelection(id,value){
+  for(const button of $(id).children)button.setAttribute("aria-pressed",String(button.dataset.opt===String(value)));
+}
+
 function throughput(){
   const data=STUDY.throughput;
   const batches=[1,64];
@@ -42,12 +47,22 @@ function throughput(){
   }
   bindSegment("batchMode",show);
   show("rate");
+  if(chapter>=0){
+    let phase="rate";
+    chapterFrame=seconds=>{
+      const mode=seconds<5?"rate":"time";
+      if(mode===phase)return;
+      phase=mode;
+      exploreSelection("batchMode",mode);
+      show(mode);
+    };
+  }
 }
 
 function sweep(){
   const rows=Object.entries(STUDY.readers);
   const change=n=>pct(Math.abs(STUDY.readers[n][1]/STUDY.readers[n][0]-1));
-  screen("Fusion loses its lead at 24 images",
+  screen("Direct reading overtakes fusion at batch 24",
     "The direct reader loads values from memory. The fused reader computes them as it goes. Compare both with standard PyTorch in a separate 20-step test that includes decoding.",
     "LPD · H20 · 20 steps · Median time per decoded image across 7 blocks",`
     <div class="batchStudy">
@@ -78,7 +93,7 @@ function sweep(){
 
 
 function transfer(){
-  let batch=24, model="LPD", device="H20";
+  let batch=chapter>=0?16:24, model="LPD", device="H20";
   screen("Fusion was faster in 7 of 8 settings",
     "Direct reading loads temporary values from memory. Fusion computes them inside attention. RandAR is a second image generator that predicts patches in random order.",
     "Time per decoded image · 20-step LPD · 88-step RandAR · Matched inputs within each pair",`
@@ -112,20 +127,31 @@ function transfer(){
     const otherGain=perImage(model,device,other).save;
     if(model==="LPD" && device==="H20"){
       $("readerNote").innerHTML=result(`PyTorch beat both at ${two(STUDY.readers[batch][2])} ms per image.`,
-        "Fusion won at 16 and lost at 24, the next batch size tested.");
+        "Fusion beat direct reading at 16 and lost to it at 24, the next batch size tested.");
     }else{
       $("readerNote").innerHTML=result(`Fusion saved ${two(a-f)} ms per image on ${item.device}.`,
         `It saved ${pct(otherGain)} at batch ${other} too.`+
         (model==="RandAR"&&device==="A100"?" In a separate test, fusion failed 26 of 2,112 accuracy checks.":""));
     }
   }
-  for(const cell of cells)cell.onclick=()=>{
-    const [m,d,n]=cell.dataset.case.split(",");
+  function selectReader(m,d,n){
     model=m;device=d;batch=+n;
-    for(const [id,val] of [["generator",m],["device",d],["batchPick",n]])for(const b of $(id).children)b.setAttribute("aria-pressed",String(b.dataset.opt===val));
+    exploreSelection("generator",model);
+    exploreSelection("device",device);
+    exploreSelection("batchPick",batch);
     draw();
-  };
+  }
+  for(const cell of cells)cell.onclick=()=>selectReader(...cell.dataset.case.split(","));
   bindSegment("generator",v=>{model=v;draw()});bindSegment("device",v=>{device=v;draw()});bindSegment("batchPick",v=>{batch=+v;draw()});draw();
+  if(chapter>=0){
+    let phase=0;
+    chapterFrame=seconds=>{
+      const next=seconds<3.2?0:seconds<6.8?1:2;
+      if(phase===next)return;
+      phase=next;
+      selectReader("LPD",phase===2?"A100":"H20",phase===0?16:24);
+    };
+  }
 }
 
 function tile(){
@@ -158,6 +184,16 @@ function tile(){
       n<=32?"Row 33 forces attention to use 64 rows. The packed calculation still uses 32.":"Moving the results back adds work. With 33 or 40 rows, packing slowed the layer in 65 of 66 trials across batches.");
   }
   bindSegment("batchChoice",v=>{batch=+v;draw()});bindSegment("rowChoice",v=>{n=+v;draw()});draw();
+  if(chapter>=0){
+    let phase=32;
+    chapterFrame=seconds=>{
+      const rows=seconds<4.5?32:33;
+      if(phase===rows)return;
+      phase=n=rows;
+      exploreSelection("rowChoice",n);
+      draw();
+    };
+  }
 }
 
 function context(){
@@ -167,6 +203,11 @@ function context(){
     const [small,large]=counts(p);
     return large-small===17;
   })+1 || 80;
+  const gainExample=rank;
+  if(chapter>=0)rank=plan.order.findIndex(p=>{
+    const [small,large]=counts(p);
+    return small-large===17;
+  })+1 || gainExample;
   screen("Regrouping changed the clues for 213 of 256 patches",
     "Each patch can use clues from earlier groups. We kept the patch order and the total number of attention pairs fixed. Pick a patch to see which clues changed.",
     "LPD · H20 · 20 groups · 64,969 attention pairs each · 50,000 paired images",`
@@ -199,6 +240,17 @@ function context(){
   $("score").onclick=()=>pop("Same attention count, different context",`<p>The picture illustrates which earlier patches each prediction can use. Regrouping replaced 645 of 30,738 links. ${data.more} predictions gained context and ${data.fewer} lost it.</p><p>Fréchet Inception Distance (FID) compares generated images with real images using features from a classifier. Lower scores mean a closer match. Across 50,000 image pairs, FID rose by 0.403 (95% interval 0.328 to 0.476).</p><p>Time rose from 220.71 to 221.26 ms. The paired difference of 0.54 ms has a 95% interval from −0.51 to 1.15 ms.</p>`);
   for(const i of [0,1])pickCell($("context"+i),()=>plan.order[rank-1],p=>draw(plan.rank[p]));
   watch("targetRank",draw);currentDraw=()=>draw(rank);draw(rank);
+  if(chapter>=0){
+    // Two predictions with 17 links changing in opposite directions.
+    const lossExample=rank;
+    let phase=lossExample;
+    chapterFrame=seconds=>{
+      const example=seconds<5?lossExample:gainExample;
+      if(phase===example)return;
+      phase=example;
+      draw(example);
+    };
+  }
 }
 
 function budget(){
@@ -254,4 +306,18 @@ function search(){
   }
   $("winner").onclick=()=>pop("From search to validation",`<p>In the original searches, GPT-6.1 Sol edited the whole sampler. Combining writes reduced the number of GPU operations. Keeping group sizes on the CPU avoided waits for GPU values.</p><p>On new classes and patch orders, time per decoded image fell from 42.95 to 39.51 ms at 20 steps and from 65.89 to 59.22 ms at 32 steps. Both comparisons use batches of four.</p><p>The follow-up started from one winner. Each square represents a proposed edit after the first round. Validation checked that the code ran and met numerical limits. Across 30 searches, 22 selected another change. Of those, 21 replayed the image decoder.</p>`);
   bindSegment("modelPick",draw);draw("both");
+  if(chapter>=0){
+    let phase=-1;
+    chapterFrame=seconds=>{
+      const next=seconds<3?0:seconds<6.5?1:2;
+      if(phase===next)return;
+      phase=next;
+      const rows=$("feedbackRows").children;
+      for(let i=0;i<rows.length;i++){
+        rows[i].style.color=i===phase?"var(--blue)":"";
+        rows[i].style.boxShadow=i===phase?"-4px 0 var(--blue)":"";
+        rows[i].style.paddingLeft="10px";
+      }
+    };
+  }
 }
