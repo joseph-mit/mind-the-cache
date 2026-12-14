@@ -6,7 +6,7 @@
 
 ## Follow the tour
 
-The model predicts distant patches in groups. We use their prediction order to place them side by side in memory. The GPU can then write each group as a range. The tour advances automatically and holds briefly at the first finish and the first changed token.
+The model predicts distant patches in groups. We use their prediction order to place them side by side in memory. The GPU can then write each group as a range. The tour advances automatically and runs through the finish. The final chapter slows down at the first changed token.
 
 1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner also prepares the positions for each step in advance.
 2. **All nine.** Watch the same input pass through nine implementations. Select a row to see its time and compare its output with the baseline.
@@ -32,7 +32,7 @@ The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on
 
 ## Save and reopen a run
 
-On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Recordings** → **Open or save a run** → **Save run**. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
+On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Saved runs** → **Open or save a run** → **Save run**. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
 
 ## Use the local trace viewer
 

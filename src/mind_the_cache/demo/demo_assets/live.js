@@ -19,7 +19,6 @@ async function checkBackend(){
   } catch {backend=null}
   showSource();
 }
-let explicitChoice=false;
 function showSource() {
   $("gpu").hidden=service!=="gpu" || location.protocol==="file:";
   $("gpu").title=backend?"Choose a class and generate images":"Check the GPU connection";
@@ -53,7 +52,7 @@ async function sourceDialog(){
         return;
       }
       validateRun(data);
-      explicitChoice=true;record=data;sourceMode="import";useLast=true;sampleIndex=0;compareID=null;go("race",true);
+      record=data;sourceMode="import";useLast=true;sampleIndex=0;compareID=null;go("race",true);
     }catch(err){text("localNote",err.message)}
   };
   if(location.protocol!=="file:" && service==="traces"){
@@ -147,7 +146,7 @@ function openSettings(nineWay){
   $("preview").onclick=()=>preview(false);$("sweep").onclick=()=>preview(true);
   for(const id of ["run3","run9"])$(id).onclick=()=>{
     const opts=values();if(!opts)return;
-    settings=opts;explicitChoice=true;sourceMode="live";runGPU(id==="run9");
+    settings=opts;runGPU(id==="run9");
   };
   resolve();
 }
@@ -215,7 +214,7 @@ async function runGPU(allMethods) {
       orderSource:backend.order_source,model:backend.model,precision:backend.precision,boundary:backend.step_boundary||"legacy",
       created:new Date().toISOString(),rows:rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))};
     validateRun(data);
-    record=data;useLast=true;compareID=null;sampleIndex=0;
+    sourceMode="live";record=data;useLast=true;compareID=null;sampleIndex=0;
     if(allMethods)reading="fused_reader";
     controller=null;
     go(allMethods?"nine":"race",true);
