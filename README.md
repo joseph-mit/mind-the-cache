@@ -11,6 +11,14 @@
   <a href="https://joseph-mit.github.io/mind-the-cache/"><img src="docs/figures/web/demo.svg" width="97%" alt="Interactive demo. How much faster can we draw exactly the same image? Open the demo and compare the three runs."></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml/badge.svg" alt="Reproduce results"></a>
+  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://colab.research.google.com/github/joseph-mit/mind-the-cache/blob/main/notebooks/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open the notebook in Colab"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-215B92" alt="Python 3.10 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
+</p>
+
 ## Results
 
 Planning cache writes in advance and replaying each step on the GPU made image generation
@@ -86,14 +94,6 @@ replay switched off.
 <p align="center"><a href="docs/protocols.md">Experiment protocols&nbsp;›</a></p>
 
 ## Reproduce
-
-<p align="center">
-  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/reproduce.yml/badge.svg" alt="Reproduce results"></a>
-  <a href="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml"><img src="https://github.com/joseph-mit/mind-the-cache/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <a href="https://colab.research.google.com/github/joseph-mit/mind-the-cache/blob/main/notebooks/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open the notebook in Colab"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-215B92" alt="Python 3.10 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
-</p>
 
 ```bash
 git clone https://github.com/joseph-mit/mind-the-cache.git
