@@ -6,8 +6,8 @@ function cache() {
   const image=visualSource();
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
-  screen("One range replaces a list of addresses",
-    "The cache stores clues for later predictions. We place patches in prediction order, so the GPU can write a group in one range. Select a patch to see its address.",
+  screen("Each group needs just two addresses",
+    "LPD stores patches in prediction order. Even distant patches sit together in memory. We give the GPU the start and end of each group. Select a patch to follow it.",
     fromRun?(illustrated()?"Photo illustration · "+runLabel():runLabel()):"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
@@ -15,13 +15,13 @@ function cache() {
         <div class="bar"><h3 id="slotLabel"></h3>${btn("follow","Follow patch","quiet")}</div>
         <div class="slots" id="slots" aria-label="Cache rows in generation order">${range(256).map(i=>`<i title="Slot ${i+1}" data-slot="${i+1}"></i>`).join("")}</div>
         ${key([["past","Stored"],["added","New context"],["active","Marker"],["target","Selected"]])}
-        <div class="codepair"><span>Baseline</span><code id="list"></code><span>Range writes</span><code id="slice"></code></div>
+        <div class="codepair"><span>Baseline</span><code id="list"></code><span>Range writes</span><code id="slice"></code><span>Search winner</span><code id="merged"></code></div>
         <div id="slotInfo"></div>
       </div>
     </div>`+player(layout.n),btn("why","What is stored?","secondary"));
   $("why").onclick=()=>pop("What does the cache remember?",`<p>At each layer, attention looks for earlier patches relevant to a new prediction. A <strong>key</strong> describes what to match. A <strong>value</strong> carries the information that attention retrieves. The model keeps both in a key–value cache.</p>
   <p>Slot 0 holds the image class. The next 256 slots follow prediction order. Each step writes the previous group as context and the next group as temporary position markers. The blue markers carry location information. Their sampled content arrives at the next step.</p>
-  <p>The rows for both groups are consecutive. Giving the GPU one range per array saved 16.5% over listing the same rows in the H20 cache experiment. The shape and timing of the writes change. The positions that attention can read stay the same.</p>`);
+  <p>The rows for both groups are consecutive. Giving the GPU one range per group saved 16.5% over listing the same rows in the H20 cache experiment. The shape and timing of the writes change. The positions that attention can read stay the same.</p>`);
   const cells=all("#slots i");
   let last=first;
   const seek=timeline("Step",layout.n,first,n=>{
@@ -33,9 +33,10 @@ function cache() {
       const s=i+1;
       el.className=(s<start?"past":s<mark?"added":s<end?"active":"")+(s===slot?" selected":"");
     });
-    const indices=range(end-start).map(i=>start+i);
-    text("list","["+ (indices.length>5?`${start}, ${start+1}, …, ${end-1}`:indices.join(", "))+"]");
-    text("slice",`cache[${start}:${end}] · ${end-start} rows`);
+    const list=(a,b)=>b-a<4?range(b-a).map(i=>a+i).join(","):`${a},…,${b-1}`;
+    text("list",`[${list(start,mark)}] + [${list(mark,end)}]`);
+    text("slice",`[${start}:${mark}] + [${mark}:${end}]`);
+    text("merged",`[${start}:${end}]`);
     const fate=when===layout.n?"The final group needs no later write.":`From step ${when+1} onward, the model can use this patch.`;
     const detail=n<when?`Its marker arrives in step ${when}.`:n===when?when===layout.n?fate:`At step ${n+1}, the model stores its content in place of the marker.`:fate;
     $("slotInfo").innerHTML=result(n<when?"This patch is still ahead.":n===when?"The model predicts this patch now.":`Step ${when} predicted this patch.`,detail);
@@ -50,7 +51,7 @@ function cache() {
       if(phase===shown && last===step && slot===firstSlot)return;
       slot=firstSlot;seek(step);shown=phase;
       if(phase===2){
-        $("slotInfo").innerHTML=result("One range replaces the full address list.",
+        $("slotInfo").innerHTML=result("Two ranges replace two lists.",
           "This change alone cut time per image by 16.5% in a separate H20 test.");
       }
     };
@@ -73,7 +74,7 @@ function activity() {
       </div>
       <div class="bar after">${btn("play",ico("play")+"Trace","solid")}<small>Blue intensity shows time busy. Gaps exceed 10 µs.</small></div>
       <div class="ribbon">${modes.map(m=>stat(two(m.ms)+" ms",m.name)).join("")}${stat("3.81×","warm speedup","accent")}</div>
-      ${result("GPU activity rose from 17% to 86%.","We recorded the traces separately so the profiler would not affect the times shown here.")}
+      ${result("GPU activity rose from 17% to 86%.","Replay is 2.58× as fast as the prepared sampler. Together, preparation and replay deliver 3.81× over eager execution.")}
     </div>`);
   let zoom="full", pos=1;
   function render(t){
@@ -109,7 +110,7 @@ function activity() {
 
 function payback() {
   screen("Step replay wins from the sixth request",
-    "Each request makes one image. Recording GPU operations costs 627 ms up front. Replay then takes 58.66 ms per image. Move the slider to compare total waiting time.",
+    "Each request makes one image. Preparing and recording GPU operations costs 627 ms up front. Replay then takes 58.66 ms per image. Move the slider to compare total waiting time.",
     "H20 · Setup plus median warm latency × requests · Weights already loaded",`
     <div class="calculator">
       <div class="bar"><label>Requests in sequence <input type="number" id="requestCount" value="4" min="1" max="10000"></label>
@@ -154,7 +155,7 @@ function difference(){
   const start=earliest(counts), N=counts.length;
   const label=esc(runSubject(data));
   screen(start?`${label} · The first change appears at step ${start}`:`${label} · All 256 tokens match`,
-    "These are the generated images. Each token represents a patch. Small rounding differences can change one token, giving every later prediction a different set of clues.",
+    reading==="fused_reader"?"The fused reader changes how the GPU computes attention. Rounding can change one predicted patch, which later predictions use as a clue. These are the model’s outputs.":"Each token represents a patch. Compare the model’s outputs at the same step. A changed token can influence later predictions.",
     runLabel(data),`
     <div class="drift">
       <div class="bar"><div class="row">${options("reading","Compare with baseline",choices.map(id=>[id,methods[id][0]]),reading)}${data===record?samplePicker():""}</div>
@@ -172,7 +173,7 @@ function difference(){
       ${player(N)}
       <div id="changeNote"></div>
     </div>`,link("pairs","Magnify this pair","secondary"));
-  $("reading").onchange=e=>{reading=e.target.value;go("difference")};
+  $("reading").onchange=e=>{reading=e.target.value;stop();difference()};
   bindSample();
   let lastDrawn=-1;
   const seek=timeline("Step",N,start||N,n=>{
@@ -191,7 +192,7 @@ function difference(){
         if(p!=null)magnify(i?"zoomB":"zoomA",row.images[k],p);
       });
     }
-    $("changeNote").innerHTML=result(!start?"Every token matched.":n<start?"Still identical.":n===start?"The first disagreement.":n===N?`${c} of 256 token positions differ.`:`${edges[n]-c} positions still match.`,
+    $("changeNote").innerHTML=result(!start?"Every token matched.":n<start?"All tokens so far match.":n===start?"The first disagreement.":n===N?`${c} of 256 token positions differ.`:`${edges[n]-c} positions still match.`,
       n===N&&start&&start<N?`The first change at step ${start} altered the context for later predictions.`:n===N?equality(get(reading),k,data):n===start?'Red marks the first changed patch.' :"A token represents one patch. It can affect pixels beyond that patch.");
   },{rate:220});
   all("[data-drift]").forEach(b=>b.onclick=()=>seek(+b.dataset.drift));

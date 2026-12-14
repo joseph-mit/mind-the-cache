@@ -1,128 +1,192 @@
 "use strict";
+// A centered rule marks equal performance. All bars in a view share a scale.
+function timeGap(delta,limit,lessIsBetter=true){
+  const label=delta===0?"0%":(delta<0?"−":"+")+pct(Math.abs(delta));
+  const fill=delta===0?"":(delta<0)===lessIsBetter?"quicker":"slower";
+  return `<span class="gapChart ${fill}"><span aria-hidden="true"><i style="width:${50*Math.abs(delta)/limit}%;${delta<0?"right":"left"}:50%"></i></span><b>${label}</b></span>`;
+}
 
 function throughput(){
-  screen("One preview or a full queue?",
-    "Batch size counts images generated together. Here we time one batch after warmup. Each rate counts completed token grids before the decoder turns them into images.",
-    "H20 · 32 steps · 5 warmups, 30 trials · Sampling only, before pixel decoding",`
-    <div class="batchview">
-      <div class="bar"><div id="mosaic"></div>${segment("batchMode",[[1,"1 image"],[64,"64 images"]],1,"Images per batch")}</div>
-      <div class="through"><div class="batchline tablehead"><span>Method</span><span>Samples / s</span><span>Batch time</span><span>Speedup</span></div>
-      <div id="rates"></div></div>
-      <div id="batchNote"></div>
-    </div>`,link("transfer","Why batch 24?","secondary"));
-  function show(n){
-    const v=STUDY.throughput, base=v.baseline[n].mean_ms;
-    const order=ids.slice().sort((a,b)=>v[b][n].imgs_per_sec-v[a][n].imgs_per_sec);
-    const best=v[order[0]][n], width=best.imgs_per_sec;
-    $("mosaic").innerHTML=featured.slice(0,n===1?1:6).map(k=>`<img src="${preview(k)}" alt="">`).join("");
-    $("rates").innerHTML=order.map((id,i)=>{
-      const a=v[id][n], rate=a.imgs_per_sec;
-      return `<button data-working="${id}" class="batchline ${i===0?"champ":""}"><span>${methods[id][0]}</span>
-      <span class="hbar"><i style="width:${rate/width*100}%"></i><b>${rate.toFixed(2)}</b></span><span>${a.mean_ms.toFixed(1)} ms</span><span>${(base/a.mean_ms).toFixed(2)}×</span></button>`;
-    }).join("");
-    all("[data-working]").forEach(b=>b.onclick=()=>{
-      const id=b.dataset.working,a=v[id][n], projected=Math.floor(10000/a.mean_ms)*n;
-      pop(methods[id][0],`<p>${methods[id][1]}</p><p>At ${n} per batch, sampling takes ${a.mean_ms.toFixed(2)} ms on average (standard deviation ${two(a.std_ms)} ms). At that pace, ${number(projected)} token grids would finish in ten seconds, counting only complete batches.</p><p>The decoder still needs to turn the grids into pixels.</p>`);
-    });
-    $("batchNote").innerHTML=result(`${methods[order[0]][0]} leads at batch ${n}.`,
-      `The search winner (ML patch) samples ${(base/v.ml_patch[n].mean_ms).toFixed(2)}× as fast as the baseline. The first batch takes ${ms(v.ml_patch[n].mean_ms)}.`);
+  const data=STUDY.throughput;
+  const batches=[1,64];
+  const order=ids.slice().sort((a,b)=>data[a][1].mean_ms-data[b][1].mean_ms);
+  const speed=n=>two(data.baseline[n].mean_ms/data.ml_patch[n].mean_ms)+"×";
+  screen("The search winner leads at both batch sizes",
+    "A batch is a group of images the GPU works on together. We time 32 steps to sample a grid of tokens for each image. The clock stops before decoding those tokens into pixels.",
+    "H20 · 32 steps · 5 warmups and 30 trials · Sampling only",`
+    <div class="batchStudy">
+      <div class="bar">
+        ${segment("batchMode",[["rate","Grids per second"],["time","Batch time (ms)"]],"rate","Sampling metric")}
+        <span id="rateGuide" aria-live="polite"></span>
+      </div>
+      <table class="batchTable" aria-label="Sampling speed at two batch sizes">
+        <thead><tr><th scope="col">Method</th>${batches.map(n=>`<th scope="col"><span class="batchValues"><span>${n===1?"1 image":"64 images"}</span><span>vs. baseline</span></span></th>`).join("")}</tr></thead>
+        <tbody id="batchRates"></tbody>
+      </table>
+      ${result("The search winner (ML patch) leads at both sizes.",
+        `Its speedup over the baseline shrinks from ${speed(1)} for one image to ${speed(64)} for 64.`)}
+    </div>`,link("sweep","More batch sizes →","secondary"));
+
+  function show(mode){
+    const time=mode==="time";
+    text("rateGuide",time?"Lower is faster":"Higher is faster");
+    $("batchRates").innerHTML=order.map(id=>`
+      <tr class="${id==="ml_patch"?"batchBest":id==="baseline"?"batchRef":""}">
+        <th scope="row">${methods[id][0]}</th>
+        ${batches.map(n=>{
+          const metric=time?"mean_ms":"imgs_per_sec";
+          const value=data[id][n][metric],delta=value/data.baseline[n][metric]-1;
+          return `<td><span class="batchValues"><span>${time?value.toFixed(1):two(value)}</span>${timeGap(delta,time ? .90 : .65,time)}</span></td>`;
+        }).join("")}
+      </tr>`).join("");
   }
-  bindSegment("batchMode",n=>show(+n));show(1);
+  bindSegment("batchMode",show);
+  show("rate");
 }
+
+function sweep(){
+  const rows=Object.entries(STUDY.readers);
+  const change=n=>pct(Math.abs(STUDY.readers[n][1]/STUDY.readers[n][0]-1));
+  screen("Fusion loses its lead at 24 images",
+    "The direct reader loads values from memory. The fused reader computes them as it goes. Compare both with standard PyTorch in a separate 20-step test that includes decoding.",
+    "LPD · H20 · 20 steps · Median time per decoded image across 7 blocks",`
+    <div class="batchStudy">
+      <div class="bar">
+        ${segment("sweepMode",[["ms","ms per image"],["relative","% vs. PyTorch"]],"ms","Time per decoded image")}
+        <span>Lower is faster</span>
+      </div>
+      <table class="sweepTable" aria-label="Median time per decoded image and the change in time from direct to fused attention">
+        <thead><tr><th scope="col">Batch</th><th scope="col">PyTorch</th><th scope="col">Direct</th><th scope="col">Fused</th><th scope="col">Fused vs. direct</th></tr></thead>
+        <tbody id="sweepRows" aria-live="polite"></tbody>
+      </table>
+      ${result("Fusion wins at batch 1. PyTorch wins at all six larger sizes tested.",
+        `Compared with direct reading, fusion takes ${change(16)} less time at batch 16 and ${change(24)} more at batch 24.`)}
+    </div>`,link("transfer","Compare GPUs →","secondary"));
+  function show(mode){
+    $("sweepRows").innerHTML=rows.map(([n,[direct,fused,torch]])=>{
+      const best=Math.min(direct,fused,torch);
+      return `<tr><th scope="row">${n}</th>${[torch,direct,fused].map(t=>{
+        const delta=t/torch-1;
+        const label=mode==="ms"?two(t):delta===0?"0%":(delta<0?"−":"+")+pct(Math.abs(delta));
+        return `<td class="${t===best?"batchBest":""}">${label}</td>`;
+      }).join("")}<td>${timeGap(fused/direct-1,.23)}</td></tr>`;
+    }).join("");
+  }
+  bindSegment("sweepMode",show);
+  show("ms");
+}
+
 
 function transfer(){
   let batch=24, model="LPD", device="H20";
-  screen("Does the faster kernel stay faster?",
-    "The direct reader loads values from memory. The fused reader computes them as it goes. Switch from 24 images to 16, or select any cell to compare times.",
-    "20-step LPD and 18-block RandAR · Time per decoded image · Matched inputs within each pair",`
+  screen("Fusion was faster in 7 of 8 settings",
+    "Direct reading loads temporary values from memory. Fusion computes them inside attention. RandAR is a second image generator that predicts patches in random order.",
+    "Time per decoded image · 20-step LPD · 88-step RandAR · Matched inputs within each pair",`
     <div class="comparison">
       <div class="bar filters">${segment("generator",[["LPD","LPD"],["RandAR","RandAR"]],model,"Generator")}
         ${segment("device",[["H20","H20"],["A100","A100"]],device,"GPU")}
-        ${segment("batchPick",[[16,"Batch 16"],[24,"Batch 24"]],batch,"Batch size")}</div>
+        ${segment("batchPick",[[16,"Batch 16"],[24,"Batch 24"]],batch,"Images per batch")}</div>
       <div class="split decision">
         <div class="explain"><p id="currentSetting"></p><div id="kernelRates"></div><div id="kernelDelta"></div></div>
         <div class="matrix" id="matrix"></div>
       </div>
-      ${result("A third option wins at batch 24 on H20.","For 24 LPD images on H20, standard PyTorch attention was faster than either.")}
-    </div>`,btn("fullSweep","All batch sizes","secondary"));
-  const at=perImage;
+      <div id="readerNote" aria-live="polite"></div>
+    </div>`,link("sweep","All seven batches","secondary"));
+  const pairs=[["LPD","H20"],["LPD","A100"],["RandAR","H20"],["RandAR","A100"]];
+  $("matrix").innerHTML=`<div class="matrixhead"><span>Fusion vs. direct</span><span>Batch 16</span><span>Batch 24</span></div>`+
+    pairs.map(([m,d])=>
+      `<div><span>${m} · ${perImage(m,d,16).device}</span>${[16,24].map(b=>{
+        const s=perImage(m,d,b).save;
+        return `<button class="${s>0?"cool":"hot"}" aria-label="${m} on ${d}, batch ${b}, ${pct(Math.abs(s))} ${s>0?"less":"more"} time with fusion" data-case="${m},${d},${b}">${s>0?"−":"+"}${pct(Math.abs(s))}</button>`;
+      }).join("")}</div>`).join("")+key([["past","Less time"],["diff","More time"]]);
+  const cells=all("[data-case]");
   function draw(){
-    const item=at(model,device,batch),{a,f,save}=item;
-    text("currentSetting",`${model} on ${item.device} · ${batch} images together`);
+    const item=perImage(model,device,batch),{a,f,save}=item;
+    text("currentSetting",`${model} on ${item.device} · ${batch} images per batch`);
     $("kernelRates").innerHTML=[["Direct",a],["Fused",f]].map(([label,time])=>`
       <div class="measure"><div class="bar"><strong>${label}</strong><b>${two(time)} ms</b></div>
       <div class="line"><i class="${time===Math.min(a,f)?"active":"past"}" style="width:${100*time/Math.max(a,f)}%"></i></div></div>`).join("");
-    $("kernelDelta").innerHTML=`<h2 class="${save<0?"red":"blue"}">Fusion ${save>0?"saves":"costs"} ${pct(Math.abs(save))}</h2>`;
-    $("matrix").innerHTML=`<div class="matrixhead"><span>Fusion vs. direct</span><span>16</span><span>24</span></div>`+
-      [["LPD","H20"],["LPD","A100"],["RandAR","H20"],["RandAR","A100"]].map(([m,d])=>
-        `<div><span>${m} · ${at(m,d,16).device}</span>${[16,24].map(b=>{
-          const s=at(m,d,b).save;
-          return `<button class="${s>0?"cool":"hot"}" aria-pressed="${m===model&&d===device&&b===batch}" data-case="${m},${d},${b}">${s>0?"−":"+"}${pct(Math.abs(s))}</button>`;
-        }).join("")}</div>`).join("")+key([["past","Less time"],["diff","More time"]]);
-    all("[data-case]").forEach(b=>b.onclick=()=>{
-      const [m,d,n]=b.dataset.case.split(",");
-      model=m;device=d;batch=+n;
-      for(const [id,val] of [["generator",m],["device",d],["batchPick",n]])for(const b of $(id).children)b.setAttribute("aria-pressed",String(b.dataset.opt===val));
-      draw();
-    });
+    $("kernelDelta").innerHTML=`<h2 class="${save<0?"red":"blue"}">Fusion took ${pct(Math.abs(save))} ${save>0?"less":"more"} time</h2>`;
+    for(const cell of cells)cell.setAttribute("aria-pressed",String(cell.dataset.case===[model,device,batch].join(",")));
+    const other=batch===16?24:16;
+    const otherGain=perImage(model,device,other).save;
+    if(model==="LPD" && device==="H20"){
+      $("readerNote").innerHTML=result(`PyTorch beat both at ${two(STUDY.readers[batch][2])} ms per image.`,
+        "Fusion won at 16 and lost at 24, the next batch size tested.");
+    }else{
+      $("readerNote").innerHTML=result(`Fusion saved ${two(a-f)} ms per image on ${item.device}.`,
+        `It saved ${pct(otherGain)} at batch ${other} too.`+
+        (model==="RandAR"&&device==="A100"?" In a separate test, fusion failed 26 of 2,112 accuracy checks.":""));
+    }
   }
-  bindSegment("generator",v=>{model=v;draw()});bindSegment("device",v=>{device=v;draw()});bindSegment("batchPick",v=>{batch=+v;draw()});
-  $("fullSweep").onclick=()=>pop("Where the ranking changes",`<p>These are the seven measured LPD batch sizes on H20. The two custom methods switch order between 16 and 24. The experiment does not identify an exact crossover between them.</p>
-    <table><thead><tr><th>Batch</th><th>Direct</th><th>Fused</th><th>PyTorch</th></tr></thead><tbody>${Object.entries(STUDY.readers).map(([n,x])=>`<tr><th>${n}</th>${x.map(t=>`<td class="${t===Math.min(...x)?"blue":""}">${two(t)}</td>`).join("")}</tr>`).join("")}</tbody></table><p>Median milliseconds per image across seven blocks. Lower is faster.</p>`);
-  draw();
+  for(const cell of cells)cell.onclick=()=>{
+    const [m,d,n]=cell.dataset.case.split(",");
+    model=m;device=d;batch=+n;
+    for(const [id,val] of [["generator",m],["device",d],["batchPick",n]])for(const b of $(id).children)b.setAttribute("aria-pressed",String(b.dataset.opt===val));
+    draw();
+  };
+  bindSegment("generator",v=>{model=v;draw()});bindSegment("device",v=>{device=v;draw()});bindSegment("batchPick",v=>{batch=+v;draw()});draw();
 }
 
 function tile(){
   let batch=24,n=32;
-  screen("What changes with one extra row?",
-    "The GPU works on blocks of rows called tiles. Select 33 rows to see how one extra row affects the tile size and the cost of packing data.",
-    "H20 · One synthetic layer · 192 earlier rows · 20 markers · 11 paired blocks per setting",`
+  screen("One extra row doubled the tile",
+    "The GPU handles rows in blocks called tiles. Packing moves the 20 position markers together for a calculation, then puts the results back. Switch from 32 to 33 rows.",
+    "H20 · One synthetic attention layer · 11 paired trials per setting · Layer times in microseconds",`
     <div class="tilebox">
       <div class="bar">
         <div class="row"><strong>Rows</strong>${segment("rowChoice",[31,32,33,40].map(n=>[n,n]),n,"Active rows")}</div>
-        <div class="row"><strong>Batch</strong>${segment("batchChoice",[16,24,32].map(n=>[n,n]),batch,"Batch size")}</div>
+        <div class="row"><strong>Batch</strong>${segment("batchChoice",[16,24,32].map(n=>[n,n]),batch,"Images per batch")}</div>
       </div>
       <div class="split">
-        <div class="tilemap"><h3 id="tileTitle"></h3><div id="rowMap"></div>${key([["past","Context"],["active","Marker"],["empty","Padding"]])}</div>
-        <div class="explain"><div id="tileSave"></div><div id="layer"></div></div>
+        <div class="tilemap"><h3 id="tileTitle"></h3><div id="rowMap" aria-hidden="true"></div>
+          <h3>Packed markers · 20 of 32 rows</h3><div id="packedMap" aria-hidden="true">${range(32).map(i=>`<i class="${i<20?"active":"empty"}"></i>`).join("")}</div>
+          ${key([["past","Context"],["active","Marker"],["empty","Padding"]])}</div>
+        <div class="explain" aria-live="polite"><div id="tileSave"></div><div id="layer"></div></div>
       </div>
       <div id="tileNote"></div>
     </div>`);
+  function row(count){return STUDY.tiles.find(a=>a.batch===batch && a.n===count)}
   function draw(){
-    const x=STUDY.tiles.find(a=>a.batch===batch && a.n===n);
-    text("tileTitle",`${n} active rows in a ${x.height}-row tile`);
+    const x=row(n);
+    text("tileTitle",`Attention · ${n} of ${x.height} rows`);
     $("rowMap").innerHTML=range(x.height).map(i=>`<i class="${i<n-20?"past":i<n?"active":"empty"}"></i>`).join("");
-    $("tileSave").innerHTML=stat(Math.abs(x.gain).toFixed(1)+"%",x.gain>0?"less time with packing":"more time with packing",x.gain>0?"blue":"red");
-    $("layer").innerHTML=`<div class="stats">${stat(x.median.current.toFixed(1)+" µs","Original")+stat(x.median.compact.toFixed(1)+" µs","Packed")}</div><p>Packing was faster in ${x.wins} of 11 paired trials.</p>`;
-    $("tileNote").innerHTML=result(n<=32?"Try 33 rows.":"One extra row doubles the tile.",
-      n<=32?"Up to 32 rows, both operations fit in one small tile. Row 33 forces attention to reserve space for 64.":"Packing keeps the projection at 32 rows. Attention still spans 64. With 33 or 40 rows, packing took longer in 65 of 66 trials across all three batch sizes.");
+    $("tileSave").innerHTML=stat(Math.abs(x.gain).toFixed(Math.abs(x.gain)<.1?2:1)+"%",x.gain>0?"less time with packing":"more time with packing",x.gain>0?"blue":"red");
+    $("layer").innerHTML=`<div class="stats">${stat(x.median.current.toFixed(1)+" µs","Original")+stat(x.median.compact.toFixed(1)+" µs","Packed")}</div><p>Packing was faster in ${x.wins} of 11 trials.</p>`;
+    const change=batch===16?"Packing barely changed the time at 32 rows.":`At 32 rows, packing saved ${row(32).gain.toFixed(1)}%.`;
+    $("tileNote").innerHTML=result(`${change} At 33, it cost ${Math.abs(row(33).gain).toFixed(1)}%.`,
+      n<=32?"Row 33 forces attention to use 64 rows. The packed calculation still uses 32.":"Moving the results back adds work. With 33 or 40 rows, packing slowed the layer in 65 of 66 trials across batches.");
   }
   bindSegment("batchChoice",v=>{batch=+v;draw()});bindSegment("rowChoice",v=>{n=+v;draw()});draw();
 }
+
 function context(){
-  const ranks=regrouped;
-  let rank=range(256).find(i=>ranks[1].bounds(ranks[1].when[plan.order[i]]).prior-ranks[0].bounds(ranks[0].when[plan.order[i]]).prior===17)+1;
-  if(!rank)rank=80;
-  screen("What can this patch see?",
-    "Keep the prediction order fixed and move the group boundaries. Patches in the same group cannot see each other’s content. Select any patch to compare its earlier neighbors.",
-    "LPD · H20 · 20 groups · Equal attention counts · 50,000 paired images",`
+  const ranks=regrouped, data=STUDY.regroup;
+  const counts=p=>ranks.map(x=>x.bounds(x.when[p]).prior);
+  let rank=plan.order.findIndex(p=>{
+    const [small,large]=counts(p);
+    return large-small===17;
+  })+1 || 80;
+  screen("Regrouping changed the clues for 213 of 256 patches",
+    "Each patch can use clues from earlier groups. We kept the patch order and the total number of attention pairs fixed. Pick a patch to see which clues changed.",
+    "LPD · H20 · 20 groups · 64,969 attention pairs each · 50,000 paired images",`
     <div class="contextbox">
       <div class="twogrids">${ranks.map((_,i)=>`<div><h3>${i?"Large":"Small"} groups first</h3>
-      ${board("context"+i,"Select a target to compare visible context",true)}<b id="prior${i}"></b></div>`).join("")}</div>
-      ${key([["target","Target"],["active","Extra context"],["empty","Hidden"]])}
-      <div class="transport"><b id="target"></b>${slider("targetRank",1,256,rank,"Prediction number")}<b id="gain"></b></div>
-      ${result("213 of 256 predictions saw different context.","Exchanging 2.1% of links to earlier patches worsened the image quality score from 3.510 to 3.913 with no measurable time saving.")}
+      ${board("context"+i,"Select a patch to compare visible context",true)}<b id="prior${i}"></b></div>`).join("")}</div>
+      ${key([["target","Target"],["extraClue","Extra context"],["empty","Hidden"]])}
+      <div class="transport"><b id="target"></b>${slider("targetRank",1,256,rank,"Prediction number")}<b id="gain" aria-live="polite"></b></div>
+      ${result("Changing 2.1% of links hurt image quality.","With large groups first, FID rose from 3.510 to 3.913 (lower is better). The two schedules took about the same time.")}
     </div>`,btn("score","Quality and timing","secondary"));
   function draw(r){
     rank=r;
-    const p=plan.order[r-1];
-    const priors=ranks.map(x=>x.bounds(x.when[p]).prior);
+    const p=plan.order[r-1],priors=counts(p);
+    const delta=Math.abs(priors[1]-priors[0]);
     slide("targetRank",rank);text("target","Patch "+r);
-    text("gain",Math.abs(priors[1]-priors[0])+" links differ");
+    text("gain",delta?delta+(delta===1?" link differs":" links differ"):"Same context");
+    const src=visualSource(),im=loadImage(src);
     priors.forEach((n,i)=>{
-      text("prior"+i,n+" earlier patches");
-      drawGrid("context"+i,visualSource(),plan,0,{focus:p});
-      const im=loadImage(visualSource());
+      text("prior"+i,n+" earlier "+(n===1?"patch":"patches"));
+      drawGrid("context"+i,src,plan,0,{focus:p});
       if(!im.naturalWidth)return;
       const ctx=$("context"+i).getContext("2d"),crop=squareCrop(im),d=crop.size/16;
       for(let pos=0;pos<n;pos++){
@@ -132,47 +196,62 @@ function context(){
       }
     });
   }
-  $("score").onclick=()=>pop("Same work, different context",`<p>The two schedules allow 64,969 attention pairs each. Of the 30,738 links from predictions to earlier patches, 645 are replaced. That changes what 213 predictions can use.</p><p>Fréchet Inception Distance compares distributions of image features. Lower scores mean closer agreement with the reference data. The score increased by 0.403 (95% interval 0.328 to 0.476).</p><p>Time rose from 220.71 to 221.26 ms. The paired difference of 0.54 ms has a 95% interval from −0.51 to 1.15 ms. The selected image illustrates visibility under the two schedules.</p>`);
+  $("score").onclick=()=>pop("Same attention count, different context",`<p>The picture illustrates which earlier patches each prediction can use. Regrouping replaced 645 of 30,738 links. ${data.more} predictions gained context and ${data.fewer} lost it.</p><p>Fréchet Inception Distance (FID) compares generated images with real images using features from a classifier. Lower scores mean a closer match. Across 50,000 image pairs, FID rose by 0.403 (95% interval 0.328 to 0.476).</p><p>Time rose from 220.71 to 221.26 ms. The paired difference of 0.54 ms has a 95% interval from −0.51 to 1.15 ms.</p>`);
   for(const i of [0,1])pickCell($("context"+i),()=>plan.order[rank-1],p=>draw(plan.rank[p]));
   watch("targetRank",draw);currentDraw=()=>draw(rank);draw(rank);
 }
+
 function budget(){
-  screen("How many steps fit a time limit?",
-    "More steps let the model use more intermediate predictions. Drag the time limit, then switch between the two ways of writing to memory.",
-    "H20 · One image · Guidance 4.8 · 30 timing blocks · 50,000 images per quality estimate",`
+  let n=217,policy="range_ms";
+  screen("A faster cache made room for four more steps",
+    "In 217 ms, released LPD fit 20 steps and our revised cache fit 24. Drag the time limit to compare scores. Lower FID means a closer match to real images.",
+    "H20 · Replay off · One image · Guidance 4.8 · 30 timing blocks · 50,000 images per quality estimate",`
     <div class="calculator">
-      <div class="bar"><h2 id="deadline"></h2>${segment("policy",[["range_ms","Range writes"],["released","Released LPD"]],"range_ms","Writer")}</div>
-      ${slider("limit",100,360,160,"Time limit in milliseconds")}
+      <div class="bar"><h2 id="deadline"></h2>${segment("policy",[["range_ms","Revised cache"],["released","Released LPD"]],policy,"Cache implementation")}</div>
+      ${slider("limit",100,360,n,"Time limit in milliseconds")}
       <div class="budgetrows" id="budgets"></div>
-      <div id="budgetResult"></div>
+      <div id="budgetResult" aria-live="polite"></div>
     </div>`);
-  let n=160,policy="range_ms";
   function draw(){
     const rows=STUDY.sweep;
     slide("limit",n,n+" milliseconds");text("deadline",n+" ms");
-    const pick=rows.filter(r=>r[policy]<=n).sort((a,b)=>a.reported_fid-b.reported_fid)[0];
-    $("budgets").innerHTML=`<div><b>Steps</b><span>Time per image</span><b>FID ↓</b></div>`+rows.map(r=>`<div class="${r===pick?"champ":""}"><b>${r.steps}</b><div class="hbar"><i style="width:${r[policy]/3.6}%" class="${r[policy]>n?"late":""}"></i><u style="left:${n/3.6}%"></u><b>${r[policy].toFixed(1)} ms</b></div><b>${r.reported_fid.toFixed(3)}</b></div>`).join("");
-    $("budgetResult").innerHTML=result(pick?`${pick.steps} steps give the lowest measured FID within budget.`:"No tested schedule fits.",
-      "Fréchet Inception Distance (FID) compares image distributions. Lower is closer to the reference.");
+    const feasible=rows.filter(r=>r[policy]<=n),max=feasible.at(-1);
+    const pick=feasible.slice().sort((a,b)=>a.reported_fid-b.reported_fid)[0];
+    $("budgets").innerHTML=`<div><b>Steps</b><span>Time per image</span><b>FID ↓</b></div>`+rows.map(r=>`<div class="${r===pick?"champ":""}"><b>${r.steps}</b><div class="hbar"><i style="width:${r[policy]/3.6}%" class="${r[policy]>n?"late":""}"></i><u style="left:${n/3.6}%"></u><b>${two(r[policy])} ms</b></div><b>${r.reported_fid.toFixed(4)}</b></div>`).join("");
+    let title="No tested schedule fits.",detail=`The fastest takes ${two(rows[0][policy])} ms for 16 steps.`;
+    if(pick){
+      title=max===pick?`${pick.steps} steps gave the lowest estimated FID within budget.`:`${max.steps} steps fit. The lowest estimated FID came at ${pick.steps}.`;
+      detail=max.steps===24?"Extra steps didn’t improve the score here. The difference is small.":max.steps===16?"Raise the limit to "+Math.ceil(rows[1][policy])+" ms to fit 20 steps.":"More steps don’t guarantee better images. The scores at 20 and 24 steps were close.";
+    }
+    $("budgetResult").innerHTML=result(title,detail);
   }
   watch("limit",v=>{n=v;draw()});bindSegment("policy",v=>{policy=v;draw()});draw();
 }
+
 function search(){
-  screen("Can a search learn from failed edits?",
-    "Two language models edited the same program. Select Astra or Sol to see how often later edits passed when we shared test failures and timing results.",
-    "H20 · GPT-6 Astra and GPT-6.1 Sol · Five searches each · Two edits per round",`
+  screen("Three searches found the same two edits",
+    "The winners combined adjacent cache writes and kept group sizes on the CPU. On new batches of four images, they beat the best of eight handwritten programs by 8.0% at 20 steps and 10.1% at 32 steps.",
+    "H20 · Follow-up with GPT-6 Astra and GPT-6.1 Sol · Five searches per model and condition · Rounds 2 and 3",`
     <div class="calculator">
-      <div class="bar">${key([["active","Passed"],["slash","Failed checks"]])}${segment("modelPick",[["both","Both"],["astra","Astra"],["sol","Sol"]],"both","Search model")}</div>
+      <div class="bar"><h3>Follow-up · Did feedback help later edits pass?</h3>${segment("modelPick",[["both","Both"],["astra","Astra"],["sol","Sol"]],"both","Search model")}</div>
+      ${key([["active","Passed validation"],["slash","Failed checks"]])}
       <div class="feedbackRows" id="feedbackRows"></div>
-      ${result("More edits passed when the models saw which checks failed.","In rounds two and three, 38 of 40 edits passed with checks alone. Adding timing results raised that to 40 of 40, with no consistent further speedup.")}
-    </div>`,btn("winner","What won?","secondary"));
+      <div id="searchResult" aria-live="polite"></div>
+    </div>`,btn("winner","Search details","secondary"));
   function draw(choice){
-    $("feedbackRows").innerHTML=Object.entries(STUDY.rounds).map(([k,models],i)=>{
-      const flags=(choice==="both"?[models.astra,models.sol]:[models[choice]]).flatMap(trials=>trials.flatMap(run=>run.slice(1).flat()));
-      return `<article><div class="bar"><h3>${["No feedback","Validation checks","Checks and times"][i]}</h3><b>${flags.filter(Boolean).length} of ${flags.length} passed</b></div>
-        <div class="flags">${flags.map(pass=>`<i class="${pass?"active":"slash"}"></i>`).join("")}</div></article>`;
-    }).join("");
+    const trials=[["blind","No feedback"],["correctness","Check results"],["feedback","Checks and times"]].map(([k,label])=>{
+      const models=STUDY.rounds[k];
+      const flags=(choice==="both"?[models.astra,models.sol]:[models[choice]]).flatMap(runs=>runs.flatMap(run=>run.slice(1).flat()));
+      return {label,flags,count:flags.filter(Boolean).length};
+    });
+    $("feedbackRows").innerHTML=trials.map(({label,flags,count})=>
+      `<article><div class="bar"><h3>${label}</h3><b>${count} of ${flags.length} passed</b></div>
+        <div class="flags" aria-hidden="true">${flags.map(pass=>`<i class="${pass?"active":"slash"}"></i>`).join("")}</div></article>`).join("");
+    const [blind,checks,times]=trials;
+    const who=choice==="both"?"both models":cap(choice);
+    $("searchResult").innerHTML=result(`For ${who}, feedback raised the pass rate from ${blind.count} to ${checks.count} out of ${blind.flags.length}.`,
+      `With timings, all ${times.count} passed. Timings gave no consistent extra speedup.`);
   }
-  $("winner").onclick=()=>pop("The two edits that transferred",`<p>In the original three searches, all three winning programs combined adjacent writes and kept group sizes on the CPU. Compared with the best of eight handwritten choices, they saved 8.0% at 20 steps and 10.1% at 32 steps on new inputs, both at batch four.</p><p>The follow-up started from one winner. Across 30 searches, 22 selected another change. Of those, 21 replayed the image decoder. The marks show later edits in the two language model searches, grouped by model and repeat.</p>`);
+  $("winner").onclick=()=>pop("From search to validation",`<p>In the original searches, GPT-6.1 Sol edited the whole sampler. Combining writes reduced the number of GPU operations. Keeping group sizes on the CPU avoided waits for GPU values.</p><p>On new classes and patch orders, time per decoded image fell from 42.95 to 39.51 ms at 20 steps and from 65.89 to 59.22 ms at 32 steps. Both comparisons use batches of four.</p><p>The follow-up started from one winner. Each square represents a proposed edit after the first round. Validation checked that the code ran and met numerical limits. Across 30 searches, 22 selected another change. Of those, 21 replayed the image decoder.</p>`);
   bindSegment("modelPick",draw);draw("both");
 }

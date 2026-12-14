@@ -794,3 +794,99 @@ body{overflow:hidden}
  .racebox>.bar:has(#pictureMode)>.row{display:none}
  #pictureMode button,#alignment button{font-size:.79rem;padding-inline:5px}
 }
+
+
+/* Compare the same method across batches. Each bar starts at zero change. */
+.batchStudy{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;height:100%;width:100%;gap:clamp(8px,2cqh,20px)}
+.batchStudy>.bar>span{font-size:.94rem;font-weight:550;color:var(--muted)}
+.batchStudy table{height:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;line-height:1.15;font-size:clamp(1rem,min(1.5cqw,4.2cqh),1.22rem)}
+.batchStudy :is(th,td){padding:0 1.1cqw;vertical-align:middle}
+.batchStudy thead th{font-size:.92em;color:var(--muted);border-bottom:1px solid #a3b6d2;font-weight:590;height:9%}
+.batchStudy tbody th{font-weight:540}
+.batchStudy .batchBest,.batchStudy .batchBest th{color:#104699;background:#e2efff;font-weight:700}
+.batchStudy .batchBest:is(td),.batchStudy .batchBest th{box-shadow:inset 3px 0 var(--blue)}
+.batchStudy .batchRef{background:#f2f5fa}
+.batchTable th:first-child{width:18%}
+.batchTable :is(td,th):last-child{border-left:1px solid var(--rule)}
+.batchValues{display:grid;grid-template-columns:5.5em 1fr;gap:1.7cqw;align-items:center}
+.batchValues>span:first-child{text-align:right}
+.gapChart{display:grid;grid-template-columns:minmax(0,1fr) 4.1em;gap:1cqw;align-items:center;color:var(--muted);font-size:.95em}
+.gapChart b{font-weight:570}
+.gapChart>span{position:relative;display:block;height:clamp(9px,3.5cqh,22px);background:#869fc21c;border-radius:2px}
+.gapChart>span:before{position:absolute;content:"";width:1px;top:-18%;bottom:-18%;left:50%;background:#8397b4}
+.gapChart i{position:absolute;top:0;height:100%;background:currentColor;border-radius:2px}
+.gapChart.quicker{color:#1257bf}
+.gapChart.slower{color:var(--red)}
+.gapChart.slower i{background:#e16a63}
+.sweepTable th:first-child{width:10%}
+.sweepTable th:last-child{width:44%;text-align:center}
+.sweepTable :is(th,td):nth-child(4){padding-right:3cqw}
+.sweepTable :is(th,td):last-child{padding-left:3cqw;border-left:1px solid var(--rule)}
+.sweepTable thead th{height:12%}
+.sweepTable .gapChart>span{height:clamp(12px,4.5cqh,30px)}
+@container (max-width:720px){
+  .batchStudy table{font-size:clamp(12px,3.45cqw,15px)}
+  .batchStudy>.bar{gap:4px}
+  .batchStudy>.bar>span{font-size:.84rem;text-align:right}
+  .batchStudy .switch button{padding-inline:8px}
+  .batchTable th:first-child{width:30%;padding-inline:2px}
+  .batchStudy .batchBest th{box-shadow:none}
+  .batchTable :is(th,td):not(:first-child){padding-inline:1.6cqw}
+  .batchValues{display:flex;position:relative;justify-content:space-between;gap:0;white-space:nowrap}
+  thead .batchValues{display:grid;justify-content:center;text-align:center;padding-bottom:3px}
+  thead .batchValues>span:first-child{text-align:center;color:var(--ink)}
+  .batchTable tbody .batchValues{padding-bottom:8px}
+  .batchTable .gapChart{display:contents}
+  .batchTable .gapChart>span{position:absolute;left:0;right:0;bottom:0;height:5px}
+  .sweepTable th:first-child{width:12%}
+  .sweepTable th:last-child{width:35%;line-height:1.12}
+  .sweepTable :is(th,td):nth-child(4){padding-right:2cqw}
+  .sweepTable :is(th,td):last-child{padding-left:2cqw}
+  .sweepTable .gapChart{grid-template-columns:minmax(0,1fr) 3.7em}
+  .sweepTable .gapChart>span{height:12px}
+  .sweepTable .batchBest:is(td){box-shadow:none}
+}
+
+/* Explore controls and diagrams */
+.tilebox .tilemap{gap:clamp(6px,1.8cqh,16px)}
+.tilebox #packedMap,.tilebox #rowMap{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:clamp(2px,.38cqw,4px);width:min(100%,99cqh)}
+.tilebox #packedMap i{display:block;aspect-ratio:1;min-width:0;border-radius:2px}
+.tilebox .tilemap h3{font-size:clamp(1rem,min(1.95cqw,5cqh),1.5rem)}
+.contextbox .extraClue{box-shadow:inset 0 0 0 3px #1693ff}
+.budget .budgetrows>div{grid-template-columns:13% 1fr 16%}
+.budget #limit{--slider:#c23938}
+.search .feedbackRows h3{font-size:clamp(1rem,1.55cqw,1.25rem)}
+.search .feedbackRows{gap:clamp(8px,3.5cqh,24px)}
+.search .flags i{max-height:7.3cqh;aspect-ratio:auto;height:min(2cqw,7.3cqh)}
+.search .calculator>.bar>h3{font-size:clamp(1.08rem,2cqw,1.45rem)}
+@media(max-width:680px) and (orientation:portrait){
+  .transfer .filters .switch button{padding-inline:clamp(4px,1.4cqw,7px)}
+  .transfer .matrix>div:not(.legend){grid-template-columns:1.8fr 1fr 1fr}
+  .transfer .decision .explain{gap:1.1cqh}
+  .transfer .measure{gap:3px}
+  .transfer #kernelRates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4cqw}
+  .transfer .measure+.measure{margin-top:0}
+  .transfer #kernelDelta h2{font-size:1.2rem}
+  .transfer .matrix button{height:clamp(25px,6.5cqh,40px)}
+  .tilebox .tilemap{grid-template-columns:1fr 1fr;align-content:center;gap:1.8cqh 3cqw}
+  .tilebox .tilemap h3{align-self:end;text-wrap:balance}
+  .tilebox .tilemap h3:nth-child(3){grid-row:1;grid-column:2}
+  .tilebox .tilemap .legend{grid-column:1/-1;justify-content:center}
+  .tilebox #packedMap,.tilebox #rowMap{grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,35cqh);align-self:start}
+  .tilebox .stats{gap:3vw}
+  .tilebox .stats strong{white-space:nowrap}
+  .search .flags i{height:min(4cqw,4cqh)}
+  .search .calculator>.bar{gap:1.5cqh}
+}
+
+.highlights strong{display:block;font-size:.88em;font-weight:620;color:#164eaa;white-space:nowrap;margin-top:3px}
+.highlights button:hover{background:#edf4ff;border-radius:6px}
+.highlights span{max-width:20ch}
+.highlights button{min-height:84%}
+#nineSource{flex:none}
+@media(max-width:680px) and (orientation:portrait){
+  .nine .transport{flex-wrap:wrap;justify-content:center}
+  .nine .transport input{flex:1;min-width:80px}
+  .highlights button{padding:0}
+  .highlights span{font-size:.76rem}
+}

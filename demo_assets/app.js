@@ -3,14 +3,14 @@
 const sections=[
   ["Generate", [["race","Race"],["proof","Image pairs"],["study","H20 study"],["runs","Saved runs"]]],
   ["Understand",[["nine","All nine"],["guide","LPD & methods"],["cache","Cache writes"],["activity","GPU activity"],["payback","Setup cost"]]],
-  ["Compare",[["difference","First difference"],["pairs","Close-up"],["retriever","Split attention"],["throughput","Batches"]]],
+  ["Compare",[["difference","First difference"],["pairs","Close-up"],["retriever","Split attention"],["throughput","Throughput"],["sweep","Batch sizes"]]],
   ["Explore",[["transfer","GPU choice"],["tile","Tile size"],["context","Context"],["budget","Time limit"],["search","Search"]]]
 ];
 const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-the-cache" target="_blank" rel="noopener">Source code</a>';
 const route=sections.flatMap(([,items])=>items);
 const sectionRoute=page=>route.some(([key])=>key===page);
 const visited=new Set();
-const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, retriever, throughput, transfer, tile, context, budget, search, results};
+const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, retriever, throughput, sweep, transfer, tile, context, budget, search, results};
 const names={...Object.fromEntries(STUDY.grid),88:"Scarlet macaw",96:"Toco toucan",437:"Lighthouse",33:"Sea turtle"};
 const featured=[292,258,88,96,33,437];
 const preview=k=>recordings.get(Number(k)).rows[0].images[0];
@@ -104,9 +104,9 @@ function go(next,auto=false,index=-1,fromHistory=false) {
 }
 function highlights(){
   return `<div class="highlights">
-    ${btn("cacheStudy","<b>33.1%</b><span>less time with the revised cache</span>")}
-    ${link("activity","<b>3.81×</b><span>faster with replay on H20</span>")}
-    ${link("proof","<b>6/6</b><span>images identical with range writes</span>")}
+    ${btn("cacheStudy","<b>33.1%</b><span>less time on H20<strong>Race the caches →</strong></span>")}
+    ${link("activity","<b>3.81×</b><span>faster after setup<strong>See GPU activity →</strong></span>")}
+    ${link("proof","<b>6/6</b><span>images identical<strong>Check the pixels →</strong></span>")}
   </div>`;
 }
 function footer(){
@@ -161,15 +161,15 @@ function screen(title,description,tag,html,tools="") {
 function results(finished=false){
   const artwork=[292,88,258,437].map(k=>PORTRAITS[k]);
   const actions={
-    race:"Race three methods",proof:"Check every pixel",study:"Time the cache writes",runs:"Choose a recording",
-    nine:"Race all nine",guide:"Learn how LPD works",cache:"Follow a patch",activity:"See the GPU trace",payback:"Count setup costs",
-    difference:"Find the first change",pairs:"Magnify your image",retriever:"Test split attention",throughput:"Compare batches",sweep:"Try seven batch sizes",
-    transfer:"Switch GPUs",tile:"Add one row",context:"Regroup the patches",budget:"Set a time limit",search:"See which edits won"
+    race:"Watch the race",proof:"Check all 65,536 pixels",study:"See the 33.1% saving",runs:"Choose a recording",
+    nine:"See all nine methods",guide:"Learn how LPD works",cache:"Follow a patch into memory",activity:"See why replay is 3.81× faster",payback:"When does setup pay off?",
+    difference:"See one token change",pairs:"Magnify your image",retriever:"Test split attention",throughput:"Race 1 vs. 64 images",sweep:"Try seven batch sizes",
+    transfer:"See when fusion wins",tile:"Cross the 32-row limit",context:"Regroup the patches",budget:"Fit more steps in 217 ms",search:"See which edits won"
   };
   const icons={proof:"check",study:"chip",runs:"grid",guide:"play",cache:"stack",activity:"chip",payback:"again",
     pairs:"full",retriever:"stack",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
   const visitedMark=k=>visited.has(k)?`<span class="seen" aria-label="Explored">${ico("check")}</span>`:"";
-  let title="Choose an experiment",summary="Start with the race or jump to a result. Each check mark on the right shows an experiment you’ve opened.";
+  let title="Choose an experiment",summary="Start with the race. Then follow a patch into memory, check the pixels or see which method wins on another GPU.";
   if(finished){
     const original=ref(), winner=overviewIDs.map(rowFor).reduce((a,b)=>a.total<b.total?a:b);
     const equal=original.hashes[0]===winner.hashes[0];
@@ -232,7 +232,7 @@ function home() {
         ${btn("begin",ico("play")+"Watch the demo · 60 s","bright")}
         ${btn("quick","Race all nine","glass")}
       </div>
-      <div class="captionDemo">Watch the race, see how we sped it up and check the generated images. The demo advances automatically.</div>
+      <div class="captionDemo">The demo plays automatically. Watch the race, see how the cache works and check where predictions change.</div>
       </div>
     </div></div>`;
   function reveal(v){
@@ -324,7 +324,7 @@ function proof() {
     </div>`);
   function choose(j) {
     i=(j+list.length)%list.length;
-    if(subject!==list[i]){
+    if(subject!==list[i] || (sourceMode==="recorded" && record!==recordings.get(list[i]))){
       subject=list[i];
       settings.cid=subject; settings.seed=defaultSeed(subject);
       useRecording();
@@ -355,7 +355,7 @@ function swipe(el,fn) {
 function guide(){
   const summary={
     baseline:"Give the GPU a list of cache addresses.",
-    ranged_writes:"Write the same rows as one range.",
+    ranged_writes:"Write each group as a range of consecutive rows.",
     hh_layout:"Group tokens by attention head for both writing and reading.",
     hn_layout:"Write by head, then copy into token order for reading.",
     ml_patch:"Combine writes and plan each step’s offsets on the CPU.",
@@ -422,6 +422,7 @@ document.addEventListener("click",e=>{
   else pop("Measurement details",notes[b.dataset.note]());
 });
 function takeControl(e){
+  if(e.target.closest('#pictureMode,#nineSource,#pairView,#saveRace,.switch [aria-pressed="true"]'))return;
   if(playing && e.isTrusted && e.target.closest("main button:not([data-go]), main canvas[tabindex], main input, main select, [data-slot]"))pauseTour("Exploring");
 }
 for(const event of ["click","input","change"])document.addEventListener(event,takeControl,true);
