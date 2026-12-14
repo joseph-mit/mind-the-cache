@@ -282,7 +282,7 @@ function budget(){
 
 function search(){
   screen("Three searches found the same two edits",
-    "The winners combined adjacent cache writes and kept group sizes on the CPU. On new batches of four images, they beat the best of eight handwritten programs by 8.0% at 20 steps and 10.1% at 32 steps.",
+    "Our search combined adjacent writes and kept group sizes on the CPU. It cut time per image by 9.5% against the best of eight handwritten programs. On new inputs it saved 8.0% at 20 steps and 10.1% at 32.",
     "H20 · Follow-up with GPT-6 Astra and GPT-6.1 Sol · Five searches per model and condition · Rounds 2 and 3",`
     <div class="calculator">
       <div class="bar"><h3>Follow-up · Did feedback help later edits pass?</h3>${segment("modelPick",[["both","Both"],["astra","Astra"],["sol","Sol"]],"both","Search model")}</div>
@@ -304,7 +304,7 @@ function search(){
     $("searchResult").innerHTML=result(`For ${who}, feedback raised the pass rate from ${blind.count} to ${checks.count} out of ${blind.flags.length}.`,
       `With timings, all ${times.count} passed. Timings gave no consistent extra speedup.`);
   }
-  $("winner").onclick=()=>pop("From search to validation",`<p>In the original searches, GPT-6.1 Sol edited the whole sampler. Combining writes reduced the number of GPU operations. Keeping group sizes on the CPU avoided waits for GPU values.</p><p>On new classes and patch orders, time per decoded image fell from 42.95 to 39.51 ms at 20 steps and from 65.89 to 59.22 ms at 32 steps. Both comparisons use batches of four.</p><p>The follow-up started from one winner. Each square represents a proposed edit after the first round. Validation checked that the code ran and met numerical limits. Across 30 searches, 22 selected another change. Of those, 21 replayed the image decoder.</p>`);
+  $("winner").onclick=()=>pop("From search to validation",`<p>On an H20, the median of three searches fell from 158.98 ms for the best of eight handwritten choices to 143.83 ms for whole-program search. Each request generated one image in 20 steps. GPT-6.1 Sol proposed edits across three functions in the sampler. Combining writes reduced the number of GPU operations. Keeping group sizes on the CPU avoided waits for GPU values.</p><p>On new classes and patch orders, time per decoded image fell from 42.95 to 39.51 ms at 20 steps and from 65.89 to 59.22 ms at 32 steps. Both comparisons use batches of four.</p><p>The follow-up started from one winner. Each square represents a proposed edit after the first round. Validation checked that the code ran and met numerical limits. Across 30 searches, 22 selected another change. Of those, 21 replayed the image decoder.</p>`);
   bindSegment("modelPick",draw);draw("both");
   if(chapter>=0){
     let phase=-1;

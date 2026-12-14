@@ -485,7 +485,6 @@ kbd{display:inline-block;border:1px solid var(--rule);padding:1px 5px;border-rad
   .highlights button{flex-direction:column;text-align:center;gap:3px}
   .highlights b{font-size:21px}
   .highlights span{font-size:.8rem;line-height:1.18;max-width:14ch}
-  .start{width:100%}
   .bright,.glass{font-size:.91rem;padding-inline:10px;gap:5px;flex:auto}
   .choose{font-size:.85rem;margin-bottom:0}
   .sections{gap:4px;justify-content:space-between}
@@ -705,12 +704,8 @@ body{overflow:hidden}
   .tourControls{gap:5px}
 }
 
-.beginDemo{display:grid;gap:9px}
 .tourStep{font-variant-numeric:tabular-nums;white-space:nowrap;color:#25518f}
 @media(max-width:1050px){.tourStep{display:none}}
-@media(max-width:680px) and (orientation:portrait){
-  .beginDemo{width:100%;gap:6px}
-}
 
 .catalog{grid-template-rows:auto minmax(0,1fr) auto;padding-block:clamp(14px,3.5dvh,44px) 1.5dvh;gap:clamp(12px,2.6dvh,32px)}
 .catalog>.bar p{font-size:clamp(.92rem,1.2vw,1.13rem);margin-top:6px;text-wrap:pretty}
@@ -894,9 +889,8 @@ body{overflow:hidden}
   .race .lede>.row{flex-wrap:wrap}
 }
 /* The opening keeps the main result and both viewing paths in sight. */
-.extraTour{position:absolute;right:3.3%;top:5%;min-height:39px;padding:8px 15px;font-size:.92rem;
-  color:white;background:#071b34db;border:1px solid #ffffff9e;border-radius:30px;box-shadow:0 4px 15px #07152830}
-.extraTour button:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+
+
 .highlights{padding-inline:2vw}
 .highlights button{width:25%;margin:0}
 .highlights b{font-size:clamp(23px,2.42vw,41px)}
@@ -931,12 +925,12 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
   .takeaway h1{font-size:2rem}.takeaway small{font-size:.76rem}.takeaway p{font-size:.95rem}
   .tours{flex-direction:column;gap:4px}.tours button{min-height:30px;padding:5px 12px}
   .highlights b{font-size:1.35rem}.highlights span{font-size:.79rem}.highlights button{gap:6px}
-  .extraTour{top:3%;right:2%;min-height:34px;font-size:.8rem}
+
   .lede>.row:has(#pairSource),.lede>.row:has(#pictureMode){flex-wrap:wrap;justify-content:flex-end;gap:4px}
   .lede .switch button{font-size:.82rem;padding-inline:6px}
 }
 @media(max-width:680px) and (orientation:portrait){
-  .extraTour{top:2%;right:4%;padding:6px 10px;font-size:.8rem}
+
   .highlights{padding:0}.highlights span{font-size:.68rem;line-height:1.22}.highlights strong{font-size:.97em}
   .highlights b{font-size:1.31rem}.highlights button{gap:2px}
   .catalog .tours{gap:4px}.catalog .tours button{padding:2px 6px;font-size:.74rem;min-height:26px}
@@ -959,7 +953,7 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 :is(#begin,#startMovie) svg{color:#1051b5}
 .indexMini{display:none}
 @media(prefers-reduced-motion:no-preference){
-  :is(#begin,#startMovie){animation:invitation 1.45s 1.2s ease-out 2}
+  #startMovie{animation:invitation 1.45s 1.2s ease-out 2}
   .navArrow{animation:pointRight .8s 3.6s ease-out 2}
 }
 @keyframes invitation{from{box-shadow:0 0 0 0 #e5f3ff88}to{box-shadow:0 0 0 13px #e5f3ff00}}
@@ -967,7 +961,7 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 @media(max-width:1050px){.head:has(#gpu:not([hidden])) .indexName{display:none}.head:has(#gpu:not([hidden])) .indexMini{display:inline}}
 @media(max-width:680px) and (orientation:portrait){
   :is(#begin,#startMovie){font-size:.93rem;min-height:40px;padding-inline:8px}
-  .extraTour{left:3%;right:auto;top:1.5%;font-size:.72rem;min-height:27px;padding:5px 7px}
+
   .signature{width:47%;top:10px}
   .indexName{display:none}.indexMini{display:inline}
   .intro{padding-bottom:1.6dvh}
@@ -983,14 +977,14 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 :is(#begin,#startMovie) .playDisc{background:#134db0;border-radius:50%;width:2.28em;height:2.28em;display:grid;place-items:center}
 :is(#begin,#startMovie) svg{color:#fff;width:1em;height:1em;margin-left:.15em}
 :is(#begin,#startMovie) .duration{font-size:.84em;border-left:1px solid #bfcbdd;padding-left:12px;font-weight:550}
-.catalogLink{border:0;padding:0 4px;font-size:.98rem;gap:9px;color:#e0edff}
-.catalogLink:hover{background:transparent;text-decoration:underline;text-underline-offset:5px}
-.catalogLink .navArrow{font-size:1.45em;line-height:1}
-.extraTour{display:flex;padding:0;gap:0;align-items:center;font-weight:500;backdrop-filter:blur(12px)}
-.extraTour button{padding:9px 14px;min-height:36px;gap:6px;white-space:nowrap}
-.extraTour button+button{border-left:1px solid #ffffff47}
-.extraTour button:first-child{border-radius:40px 0 0 40px}
-.extraTour button:last-child{border-radius:0 40px 40px 0}
+
+
+
+
+
+
+
+
 .intro .openingText p{max-width:min(40vw,506px)}
 .intro h1{font-size:clamp(38px,min(5.2vw,8.3dvh),81px)}
 .rowCue,.film .filmCue{font-weight:420;font-size:clamp(.79rem,1.05cqw,.92rem);color:#485e79;line-height:1.18}
@@ -1028,8 +1022,8 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 }
 @media(max-width:1100px){
   :is(#begin,#startMovie){padding-right:14px;gap:9px}
-  .extraTour button{padding:7px 10px}
-  .catalogLink{font-size:.9rem}
+
+
   .intro .openingText p{max-width:43vw}
 }
 @media(max-height:665px) and (orientation:landscape){
@@ -1037,17 +1031,17 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
   .intro .openingText p{max-width:397px}
   .intro h1{font-size:45px}
   :is(#begin,#startMovie){min-height:40px;font-size:1rem;padding:5px 12px 5px 6px}
-  .extraTour button{padding-block:4px;min-height:28px}
+
 }
 @media(max-width:680px) and (orientation:portrait){
  .intro h1{font-size:min(9.7vw,4.7dvh)}
  .intro .openingText p{max-width:42ch}
  :is(#begin,#startMovie){min-height:40px;font-size:.95rem;gap:6px;padding:5px 12px 5px 6px}
  :is(#begin,#startMovie) .duration{padding-left:7px}
- .catalogLink{padding-inline:0;font-size:.86rem}
- .extraTour{left:4%;right:4%;top:2%;justify-content:space-around;min-height:30px;font-size:.77rem}
- .extraTour button{flex:auto;min-height:30px;padding:5px 6px}
- .signature{top:57px;width:56%}
+
+
+
+ .signature{top:3%;width:56%}
  .film button>span{font-size:.78rem;gap:1px}
  .film button{gap:3px}
  .film button canvas{max-height:calc(100% - 79px);max-width:92%}
@@ -1097,10 +1091,43 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
   .titleShot:after{background:linear-gradient(90deg,#061225,#061225b8 17%,transparent 48%,transparent 87%,#061225)}
 }
 .hero{container-type:size}
-.intro{gap:clamp(10px,2.6cqh,24px)}
-.intro h1{font-size:clamp(36px,min(4.85cqw,9.2cqh),72px);line-height:1.01}
-.openingText{gap:clamp(9px,2.1cqh,18px)}
-.intro .openingText p{max-width:min(40cqw,500px);font-size:clamp(.97rem,min(1.36cqw,2.9cqh),1.2rem);line-height:1.4}
+/* Both films and their shortcuts stay together on the solid side of the cover. */
+.beginDemo{display:grid;width:clamp(368px,41cqw,522px);gap:clamp(7px,1.5cqh,12px);container-type:inline-size}
+.coverFilms,.coverLinks{display:grid;gap:2cqw}
+.coverFilms{grid-template-columns:1.13fr 1fr}
+.coverLinks{grid-template-columns:1fr 1.1fr .94fr}
+.coverFilms :is(#begin,#deeper),.coverLinks button{border-radius:50px;white-space:nowrap;line-height:1.1}
+.coverFilms :is(#begin,#deeper){gap:2cqw;padding:1.25cqw 2.2cqw 1.25cqw 1.4cqw;min-height:42px;font-size:3.37cqw;font-weight:630}
+.coverFilms #begin .duration,.coverFilms #deeper .duration{border-left:1px solid #afbed6;font-size:.85em;font-weight:550;padding-left:2cqw}
+.coverFilms #begin .playDisc{width:2.08em;height:2.08em}
+.coverFilms #deeper{background:#1558c4;border:1px solid #7fafff;color:#fff}
+.coverFilms #deeper svg{width:1.02em;height:1.02em}
+.coverFilms #deeper .duration{border-color:#ffffff73}
+.coverFilms #deeper:hover{background:#246ae1}
+.coverLinks button{min-height:35px;padding:2.2cqw 1cqw;border:1px solid #91aaca;background:#102944;color:#fff;font-size:2.96cqw;gap:1.4cqw}
+.coverLinks button svg{color:#b9d8ff}
+.coverLinks button:hover,.coverLinks button:focus-visible{background:#e8f2ff;color:#0b264c;border-color:white}
+.coverLinks button:is(:hover,:focus-visible) svg{color:#114eb1}
+@media(prefers-reduced-motion:no-preference){
+  .cover:not(:has(#cinema)) #begin{animation:invitation 1.4s .22s ease-out 1}
+}
+@container (max-height:610px){
+  .beginDemo{width:clamp(368px,40cqw,454px);gap:7px}
+  .coverFilms :is(#begin,#deeper){padding-block:4px}
+  .coverLinks button{padding-block:6px;min-height:32px}
+}
+@media(max-width:680px) and (orientation:portrait){
+  .beginDemo{width:min(100%,450px);gap:8px}
+  .coverLinks button{font-size:3.13cqw}
+  .coverFilms :is(#begin,#deeper){min-height:41px}
+}
+.intro{gap:clamp(9px,1.95cqh,19px)}
+.intro h1{font-size:clamp(36px,min(4.85cqw,8.7cqh),72px);line-height:1.01}
+.intro h1 em{font-size:.91em;white-space:nowrap}
+.openingText{gap:clamp(8px,1.45cqh,14px)}
+.intro .evidenceLink{display:inline;color:white;line-height:inherit;font-weight:650;text-decoration:underline;text-decoration-color:#8eb6ee;text-underline-offset:3px}
+.intro .evidenceLink:hover{color:#c3daff;text-decoration-color:white}
+.intro .openingText p{max-width:min(42cqw,530px);font-size:clamp(.96rem,min(1.32cqw,2.72cqh),1.18rem);line-height:1.35}
 .scorecard{display:flex;gap:clamp(12px,2.2cqw,32px)}
 .scorecard button{display:grid;text-align:left;justify-items:start;gap:2px;border-top:1px solid #6e8aac;padding-top:8px;color:#fff}
 .scorecard button:hover{border-color:#ff8f84;color:#bcd9ff}
@@ -1112,9 +1139,16 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 .tableline[data-family]{border-left:3px solid #3979d0}
 .tableline[data-family="read"]{border-color:#0c887d}
 .tableline[data-family] span:first-child{font-weight:600}
+@container (max-height:670px){
+  .intro{gap:1.7cqh}
+  .intro .openingText{gap:1.4cqh}
+  .intro h1{font-size:min(4.8cqw,8.5cqh)}
+  .intro .subjects button{width:min(4.5cqw,8.3cqh)}
+  .intro .choose{margin-bottom:0}
+}
 @container (max-height:560px){
-  .intro{gap:10px}
-  .intro h1{font-size:min(5.1cqw,8.9cqh)}
+  .intro{gap:9px}
+  .intro h1{font-size:min(5.1cqw,8.3cqh)}
   .intro .openingText p{font-size:.95rem;max-width:min(45cqw,455px)}
   .intro .subjects button{width:min(5.3cqw,8.2cqh)}
   .intro .openingText{gap:9px}
@@ -1144,6 +1178,7 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
  #skipTitle{font-size:.9rem;padding-inline:9px}
  .intro{padding:0 6vw 2.1cqh;gap:1.3cqh}
  .intro h1{font-size:min(9cqw,5.5cqh)}
+ .intro h1 em{font-size:.88em}
  .intro .openingText p{font-size:.95rem;max-width:86cqw}
  .intro .openingText .condition{font-size:.77rem}
  .intro .openingText{gap:9px}
