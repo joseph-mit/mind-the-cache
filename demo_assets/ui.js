@@ -131,9 +131,9 @@ function drawGrid(id,src,layout,step,{focus=-1,light=false,marks=[],fresh=false,
 }
 function magnify(id,src,p) {
   paint($(id),loadImage(src),(ctx,im)=>{
-    const unit=im.naturalWidth/16;
+    const crop=squareCrop(im),unit=crop.size/16;
     const x=clamp(p%16-1,0,13),y=clamp((p>>4)-1,0,13);
-    ctx.drawImage(im,x*unit,y*unit,3*unit,3*unit,0,0,300,300);
+    ctx.drawImage(im,crop.x+x*unit,crop.y+y*unit,3*unit,3*unit,0,0,300,300);
     ctx.strokeStyle="#fff";ctx.lineWidth=8;ctx.strokeRect((p%16-x)*100,(Math.floor(p/16)-y)*100,100,100);
     ctx.strokeStyle="#ef4545";ctx.lineWidth=4;ctx.strokeRect((p%16-x)*100,(Math.floor(p/16)-y)*100,100,100);
   });

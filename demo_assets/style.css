@@ -890,3 +890,97 @@ body{overflow:hidden}
   .highlights button{padding:0}
   .highlights span{font-size:.76rem}
 }
+
+/* The timing view always identifies and shows the chosen image source. */
+.nine .methodStat img{aspect-ratio:1;object-fit:cover}
+.nine .methodStat img[data-subject="96"]{object-position:right center}
+@media(max-width:680px) and (orientation:portrait){
+  .nine .methodPanel{position:relative}
+  .nine .methodPanel>div:first-child{min-height:46px;padding-left:56px}
+  .nine .methodStat{position:absolute;top:7px;left:0;display:block}
+  .nine .methodStat img{width:46px}
+  .nine .methodStat .stat{display:none}
+  .nine .methodPanel .row{gap:5px}
+  .nine .methodPanel button{padding-inline:6px;font-size:.81rem}
+  .nine .ranking .hbar{height:min(4.7cqh,23px)}
+  .race .lede>.row{flex-wrap:wrap}
+}
+/* The opening keeps the main result and both viewing paths in sight. */
+.extraTour{position:absolute;right:3.3%;top:5%;min-height:39px;padding:8px 15px;font-size:.92rem;
+  color:white;background:#071b34db;border:1px solid #ffffff9e;border-radius:30px;box-shadow:0 4px 15px #07152830}
+.extraTour:hover{background:white;color:var(--ink)}
+.highlights{padding-inline:2vw}
+.highlights button{width:25%;margin:0}
+.highlights b{font-size:clamp(23px,2.42vw,41px)}
+.highlights span{font-size:clamp(.83rem,1.09vw,1.05rem)}
+.highlights strong{font-size:.93em}
+.recordGrid img,.proofview img{object-fit:cover}
+img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:90% center}
+#tokenMap{width:100%;aspect-ratio:1;object-fit:contain}
+#changes>.picture:has(#tokenMap){justify-self:center}
+.catalog>.bar .tours{flex-shrink:0}
+.catalog .tours button{white-space:nowrap}
+.catalog .bar{gap:14px}
+.ending{display:grid;grid-template-columns:40% 1fr;align-items:stretch;min-height:0;background:#091b35;color:white;overflow:hidden;border-radius:14px}
+.endingPhoto{position:relative;min-height:0}
+.endingPhoto img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.endingPhoto span{position:absolute;left:14px;bottom:12px;font-size:.85rem;background:#0c1e38cc;border-radius:20px;padding:4px 11px}
+.screen.finale{padding-block:3dvh;grid-template-rows:minmax(0,1fr) auto;gap:2.7dvh}
+.takeaway{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:2.6dvh 3.2vw;gap:2.4dvh}
+.takeaway h1{font-size:clamp(32px,min(4vw,6.6dvh),68px);color:white;text-wrap:balance}
+.takeaway p{color:#dce9fa;font-size:clamp(1rem,1.32vw,1.3rem);line-height:1.46;max-width:53ch}
+.takeaway small{color:#b7c9e6}.takeaway .secondary{color:white;background:transparent;border-color:#ffffff73}
+.takeaway .secondary:hover{background:#28476c}
+.followUps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4vw}
+.followUp{display:flex;align-items:start;text-align:left;flex-direction:column;border:1px solid #cad8ea;
+  background:#fff;gap:.9dvh;border-radius:13px;padding:2dvh 1.6vw;justify-content:start}
+.followUp strong{font:400 clamp(25px,3.1vw,52px)/1.05 Georgia,serif;color:#1451a5;letter-spacing:-.035em}
+.followUp b{font-size:clamp(.91rem,1.19vw,1.24rem);font-weight:580;line-height:1.2}
+.followUp span{margin-top:auto;color:#1b55ab;font-size:clamp(.82rem,1vw,1.1rem)}
+.followUp:hover{border-color:#487ec0;box-shadow:0 3px 16px #244f8717}
+@media(max-width:1100px){
+  .takeaway{gap:1.5dvh;padding:2dvh 2.1vw}.takeaway button{font-size:.83rem;padding-inline:10px}
+  .takeaway h1{font-size:2rem}.takeaway small{font-size:.76rem}.takeaway p{font-size:.95rem}
+  .tours{flex-direction:column;gap:4px}.tours button{min-height:30px;padding:5px 12px}
+  .highlights b{font-size:1.35rem}.highlights span{font-size:.79rem}.highlights button{gap:6px}
+  .extraTour{top:3%;right:2%;min-height:34px;font-size:.8rem}
+  .lede>.row:has(#pairSource),.lede>.row:has(#pictureMode){flex-wrap:wrap;justify-content:flex-end;gap:4px}
+  .lede .switch button{font-size:.82rem;padding-inline:6px}
+}
+@media(max-width:680px) and (orientation:portrait){
+  .extraTour{top:2%;right:4%;padding:6px 10px;font-size:.8rem}
+  .highlights{padding:0}.highlights span{font-size:.68rem;line-height:1.22}.highlights strong{font-size:.97em}
+  .highlights b{font-size:1.31rem}.highlights button{gap:2px}
+  .catalog .tours{gap:4px}.catalog .tours button{padding:2px 6px;font-size:.74rem;min-height:26px}
+  .catalog>.bar{gap:4px}.catalog>.bar h1{font-size:1.66rem}
+  .takeaway{gap:8px;padding:12px 15px}
+  .takeaway .eyebrow{font-size:.73rem}.takeaway p{font-size:.89rem;line-height:1.31}
+  .takeaway small{font-size:.69rem}.takeaway h1{font-size:1.68rem}
+  .takeaway button{min-height:34px;padding-inline:8px;font-size:.79rem}
+  .ending{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .endingPhoto span{font-size:.7rem;bottom:5px;left:8px}
+  .screen.finale{padding-block:1.4dvh;gap:1.5dvh}
+  .followUps{grid-template-columns:1fr 1fr;gap:6px}
+  .followUp{padding:8px 9px;gap:5px}.followUp strong{font-size:1.45rem}
+  .followUp b{font-size:.87rem}.followUp span{font-size:.75rem}
+  .lede>.row:has(#pairSource),.lede>.row:has(#pictureMode){justify-content:space-between;width:100%}
+  #tokenMap{max-width:min(30cqh,50cqw)}
+}
+/* Keep the first action visible throughout the opening dissolve. */
+#begin{padding-inline:clamp(15px,2.1vw,34px);min-height:clamp(46px,6.75dvh,64px);font-size:clamp(1rem,1.29vw,1.3rem);font-weight:650;box-shadow:0 0 0 1px #ffffff78}
+#begin svg{color:#1051b5}
+.indexMini{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #begin{animation:invitation 1.45s 1.2s ease-out 2}
+  .navArrow{animation:pointRight .8s 3.6s ease-out 2}
+}
+@keyframes invitation{from{box-shadow:0 0 0 0 #e5f3ff88}to{box-shadow:0 0 0 13px #e5f3ff00}}
+@keyframes pointRight{0%,100%{transform:none}50%{transform:translateX(3px)}}
+@media(max-width:1050px){.head:has(#gpu:not([hidden])) .indexName{display:none}.head:has(#gpu:not([hidden])) .indexMini{display:inline}}
+@media(max-width:680px) and (orientation:portrait){
+  #begin{font-size:.93rem;min-height:40px;padding-inline:8px}
+  .extraTour{left:3%;right:auto;top:1.5%;font-size:.72rem;min-height:27px;padding:5px 7px}
+  .signature{width:47%;top:10px}
+  .indexName{display:none}.indexMini{display:inline}
+  .intro{padding-bottom:1.6dvh}
+}

@@ -5,6 +5,8 @@ const gpuLabel=data=>esc(data.gpu.replace("NVIDIA ","").replace(" Workstation Ed
 const runSubject=data=>recordings.get(data.cid)===data?names[data.cid]:cap(STUDY.classes[data.cid]);
 const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(runSubject(data))} · Batch ${data.batch} · ${data.groups.length} steps`;
 let showingStudy=false;
+// Keep the selected source when moving between the race, a pair and all nine.
+let outputRecord=null;
 const liveData=()=>!showingStudy && !!record;
 const fullRun=()=>record?.rows.length===9?record:recordings.get(subject);
 function showStudy(){go("study",true)}
@@ -38,21 +40,22 @@ function race(){
   const goal=Math.min(...rows.map(r=>r.total)), end=Math.max(...rows.map(r=>r.total)), leader=rows.find(r=>r.total===goal);
   const b=rows[0], delta=actual?rows.slice(1).map(x=>compareIDs(b.tokens[k],x.tokens[k],layout)):null;
   const stable=actual&&delta.every(x=>x&&!x.changed.length);
-  const canIllustrate=illustrated()&&(!actual||(!pair&&stable));
-  let photo=canIllustrate;
+  const canIllustrate=actual&&illustrated();
+  if(chapter>=0)outputRecord=null;
+  let photo=!actual||(canIllustrate&&outputRecord!==record);
   const message=chapter>=0?
     "The baseline lists each address. Range writes specify the endpoints. The search winner also plans the writes in advance.":actual?
-    (scheduled?"The baseline lists each address. Range writes specify the endpoints. Compare progress at the same time or predictions at the same step.":"The clock shows each method’s progress. Choose Same step to compare predictions at the same point in generation."):
+    (canIllustrate?"The model draws a new image from a class and a seed. The photo illustrates its progress. Range writes replace the baseline’s list of addresses with two endpoints per group.":scheduled?"The baseline lists each address. Range writes specify the endpoints. Compare progress at the same time or predictions at the same step.":"Choose Same step to compare predictions at the same point in generation."):
     "First reuse memory and prepare the attention masks. Then replace each list of addresses with a range. The clock shows how much time each change saves.";
-  const more=chapter>=0||!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
+  const more=!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
     backend?btn("raceMore","Run all nine","solid"):link("nine","Recorded nine","solid");
   screen(actual?"Which version finishes first?":"Can better memory use shorten the wait?",message,
-    actual?runLabel():"H20 · One image · 20 steps · Median of 7 blocks · Photo illustrates the measured total times",`
+    actual?runLabel():`H20 · One image · 20 steps · Median of 7 blocks · Photo illustration · ${names[subject]}`,`
     <div class="racebox">
       <div class="bar">
         ${segment("alignment",[["time","Same time"],["step","Same step"]],"time","Playback alignment")}
-        ${canIllustrate&&actual?segment("pictureMode",[["photo","Photo illustration"],["output","GPU output"]],"photo","Image source"):""}
-        <div class="row">${samplePicker()}${!actual?'<small>Measured times · Illustrative reveal</small>':!scheduled?'<small>Ranges show how many patches could be ready</small>':btn("saveRace",ico("save")+"Save","quiet")}</div>
+        ${canIllustrate?segment("pictureMode",[["photo","Photo illustration"],["output","See generated image"]],photo?"photo":"output","Image source"):""}
+        <div class="row">${samplePicker()}${!actual?'<small>Photo illustration · Measured times</small>':!scheduled?'<small>Ranges show how many patches could be ready</small>':btn("saveRace",ico("save")+"Save","quiet")}</div>
       </div>
       <div id="lanes" class="lanes ${rows.length===2?"two":""}">
         ${rows.map((r,i)=>`<article id="lane${i}"><h3>${r.name}</h3><span>${r.desc}</span>
@@ -92,28 +95,30 @@ function race(){
       drawGrid("c"+i,photo?PORTRAITS[subject]:r.src,layout,step,{marks});
       $("lane"+i).classList.toggle("ready",done);
       $("progress"+i).style.width=(100*(byStep?time/layout.n:Math.min(1,time/r.total)))+"%";
-      text("detail"+i,byStep&&actual&&i?`${marks.length} of ${count} differ`:done?"Image decoded":
+      text("detail"+i,byStep&&actual&&i?`${marks.length} of ${count} differ`:done?"GPU finished":
         step===layout.n?"Decoding pixels":(actual||byStep?"":"≈ ")+amount+" / 256 patches");
     });
     const complete=byStep?time===layout.n:time>=end-1e-5;
     let msg;
-    if(byStep&&actual)msg=result("Red outlines mark different predictions.",stable?"All token IDs match.":"A different prediction can affect the next group.");
+    if(byStep&&actual)msg=result(stable?"All 256 GPU token IDs match.":"Red outlines mark differences in GPU token IDs.",
+      photo?"The photo illustrates patch positions. The model draws a new image from a class and a seed.":"Compare each method with the baseline at the same step.");
     else if(byStep)msg=result("The two writers use the same positions.", "The paired image test checks the original tokens and pixels.");
     else if(complete){
       const saving=b.total-goal;
       const outcome=actual?(rows.length===2?equality(rows[1],k):stable?(rows.every(r=>r.hashes&&r.hashes[k]===b.hashes[k])?"All 256 tokens and all 65,536 pixels match.":"All 256 token positions agree for this image."):"At least one implementation changed the sampled tokens."):
         "Changing just the write saved 16.5%. All 16 paired images matched pixel for pixel in a separate test.";
-      msg=result(saving>0?`${leader.name} saved ${saving.toFixed(1)} ms.`:"The baseline finished first.",outcome);
+      msg=result(saving>0?`${leader.name} saved ${saving.toFixed(1)} ms.`:"The baseline finished first.",actual&&photo?"GPU results · "+outcome:outcome);
     }else if(time>=goal-1e-5){
       const left=Math.max(0,b.total-time);
       const remaining=left>0?(baseLeft?`${baseLeft} patches and ${left.toFixed(1)} ms left for the baseline.`:`${left.toFixed(1)} ms left for the baseline.`):"The other runs are still finishing.";
       msg=result(leader.name+" finished first.",remaining);
     }else msg=result(rows.length===2?"One clock, two methods.":"One clock, three methods.",
-      actual?(photo?"Each photograph follows the steps timed on the GPU. Select GPU output to see the generated images.":"The clock runs in slow motion. Each step reveals part of the final image."):"The recorded totals set the pace. The patches illustrate the prediction order.");
+      actual?(photo?"Each photograph follows the steps timed on the GPU. The model draws a new image from a class and a seed.":"The clock runs in slow motion. Each step reveals part of the final image."):"The recorded totals set the pace. The patches illustrate the prediction order.");
     if(lastMessage!==msg){$("outcome").innerHTML=msg;lastMessage=msg}
   }
   if($("pictureMode"))bindSegment("pictureMode",mode=>{
     photo=mode==="photo";
+    outputRecord=photo?null:record;
     update(time);
   });
   function toggle(){
@@ -155,7 +160,7 @@ function nine() {
   const source=fresh?runLabel(data):"Separate recording · "+runLabel(data).replace(/^Recorded · /,"");
   const layout=schedule(data.groups,data.order);
   const pictureRace=illustrated()&&fresh;
-  let usePhoto=pictureRace;
+  let usePhoto=pictureRace&&outputRecord!==data;
   const items=ids.map(id=>({id,ms:data.rows.find(r=>r.id===id).total}));
   const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
   const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
@@ -167,7 +172,7 @@ function nine() {
     </div><div class="methodPanel" id="methodPanel"></div></div>
     <div class="film" id="film" hidden>${items.map(({id,ms},i)=>`<button data-watch="${i}">
       ${board("film"+i,methods[id][0])}<span><strong>${methods[id][0]}</strong><b>${ms.toFixed(1)} ms</b><small id="state${i}"></small></span></button>`).join("")}</div>
-    <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("clock",0,max,max,"Common clock","any")}<b id="clockLabel"></b>${pictureRace?segment("nineSource",[["photo","Photo"],["output","GPU output"]],"photo","Image source"):""}</div>`,
+    <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("clock",0,max,max,"Common clock","any")}<b id="clockLabel"></b>${pictureRace?segment("nineSource",[["photo","Photo"],["output","See generated image"]],usePhoto?"photo":"output","Image source"):""}</div>`,
     `<div class="row">${fresh?samplePicker():""}${btn("viewNine","Image grid","secondary")}${btn("runAll",backend?ico("chip")+"Run all nine":ico("grid")+"Subjects","secondary")}</div>`);
   $("runAll").onclick=backend?()=>openSettings(true):gallery;
   if(fresh)bindSample();
@@ -180,10 +185,10 @@ function nine() {
     all("[data-method]").forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
     $("methodPanel").innerHTML=`<div><h2>${info[0]}</h2>
       <p>${other?.fallback?"Fallback to library attention on this server. ":""}${info[1]}</p></div>
-      <div class="methodStat"><img alt="Selected output" src="${other.images[k]}">
-      ${stat((refTime/ms).toFixed(2)+"×","vs. baseline")}${stat(match+"/256","token matches")}</div>
-      <div><p>${equality(other,k,data)}</p>
-      <div class="row">${i?btn("compare","Compare tokens","solid"):""}${fresh&&i?btn("pairRace","Race pair","secondary"):""}${link("guide","LPD & methods","quiet")}</div></div>`;
+      <div class="methodStat"><img data-subject="${usePhoto?subject:""}" alt="${usePhoto?"Photo illustration of "+names[subject]:"GPU output from "+info[0]}" src="${usePhoto?PORTRAITS[subject]:other.images[k]}">
+      ${stat((refTime/ms).toFixed(2)+"×","vs. baseline")}${stat(match+"/256","GPU token matches")}</div>
+      <div><p>GPU results · ${equality(other,k,data)}</p>
+      <div class="row">${i?btn("compare","Compare GPU tokens","solid"):""}${fresh&&i?btn("pairRace","Race pair","secondary"):""}${link("guide","LPD & methods","quiet")}</div></div>`;
     if($("compare"))$("compare").onclick=()=>{if(!fresh)useRecording();reading=id;go("difference")};
     if($("pairRace"))$("pairRace").onclick=()=>chooseCompare(id);
   }
@@ -217,21 +222,23 @@ function nine() {
     $("numbers").hidden=grid;$("film").hidden=!grid;
     text("viewNine",grid?"Timings":"Image grid");
     if(pictureRace){
-      $("nineSource").hidden=!grid;
-      document.querySelector(".lede p").textContent=grid?
-        (usePhoto?"Each copy of your photograph follows a different GPU recording. Switch to GPU output to see what the model drew.":"These are the nine generated images. Select one to compare its time and token matches with the baseline."):
-        "Each row shows one timed request, including decoding. Select a method to inspect the generated image and compare its tokens with the baseline.";
+      const action=grid?"Select an image to inspect its timings.":"Select a method to compare its GPU results with the baseline.";
+      document.querySelector(".lede p").textContent=usePhoto?
+        "The photo illustrates the recorded timings. The model draws a new image from a class and a seed. "+action:
+        "These images come from the recorded GPU run. "+action;
     }
     frame(t);
   }
-  if(pictureRace){
-    $("nineSource").hidden=true;
-    bindSegment("nineSource",v=>{usePhoto=v==="photo";view(true)});
-  }
+  if(pictureRace)bindSegment("nineSource",v=>{
+    usePhoto=v==="photo";
+    outputRecord=usePhoto?null:data;
+    show(methodIndex);
+    view(grid);
+  });
   $("viewNine").onclick=()=>view(!grid);
   all("[data-watch]").forEach((b,i)=>b.onclick=()=>{view(false);show(i)});
   currentDraw=()=>frame(t);
-  frame(max);
+  view(false);
   if(chapter>=0){
     let stage=-1;
     chapterFrame=seconds=>{

@@ -10,21 +10,20 @@ const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-t
 const route=sections.flatMap(([,items])=>items);
 const sectionRoute=page=>route.some(([key])=>key===page);
 const visited=new Set();
-const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, retriever, throughput, sweep, transfer, tile, context, budget, search, results};
+const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, retriever, throughput, sweep, transfer, tile, context, budget, search, results, findings};
 const names={...Object.fromEntries(STUDY.grid),88:"Scarlet macaw",96:"Toco toucan",437:"Lighthouse",33:"Sea turtle"};
 const featured=[292,258,88,96,33,437];
-const preview=k=>recordings.get(Number(k)).rows[0].images[0];
 let firstVisit=!location.hash||location.hash==="#home";
 const illustrated=()=>sourceMode==="recorded"&&record===recordings.get(subject);
 const visualSource=()=>illustrated()?PORTRAITS[subject]:ref().images[sampleIndex];
 let subject=292, page="home", section=0, goAuto=false;
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
-const chapters=[
+const overview=[
   ["race","Race"],["nine","All nine"],["guide","LPD"],["cache","Cache"],["activity","GPU time"],["payback","Setup"],["difference","Tokens"]
 ];
-const chapterStarts=prefix([8,9,8,9,8,9,9]);
-const tourLength=chapterStarts.at(-1);
+const further=[["throughput","Batches"],["transfer","GPUs"],["tile","Tiles"],["context","Context"],["search","Search"]];
+let chapters=overview, chapterStarts=prefix([8,9,8,9,8,9,9]), tourLength=60;
 let chapter=-1, chapterFrame=null, tourClock=0, elapsed=0, playing=false;
 function pauseTour(reason="Paused"){
   playing=false;
@@ -61,7 +60,7 @@ function resumeTour(carry=0){
 }
 function openChapter(index,paused=false,due=null){
   if(index<0){go("home");return}
-  if(index>=chapters.length){go("results");return}
+  if(index>=chapters.length){go("findings");return}
   if(sourceMode!=="recorded")useRecording();
   if(index===0)compareID=null;
   if(chapters[index][0]==="difference"){reading="fused_reader"}
@@ -69,14 +68,19 @@ function openChapter(index,paused=false,due=null){
   if(paused)chapterFrame(10);
   else resumeTour(due===null?0:Math.min(500,performance.now()-due));
 }
+function startFurther(){
+  chapters=further;chapterStarts=prefix(further.map(()=>10));tourLength=chapterStarts.at(-1);
+  useRecording();openChapter(0);
+}
 function startTour(){
+  chapters=overview;chapterStarts=prefix([8,9,8,9,8,9,9]);tourLength=chapterStarts.at(-1);
   useRecording();
   openChapter(0);
 }
 function go(next,auto=false,index=-1,fromHistory=false) {
   showingStudy=next==="study";
   if(!Object.hasOwn(pages,next))next="home";
-  const continuing=chapter>=0 && (index>=0 || next==="results");
+  const continuing=chapter>=0 && (index>=0 || next==="findings");
   pauseTour();
   if($("modal").open)closePop();
   stop();
@@ -96,23 +100,29 @@ function go(next,auto=false,index=-1,fromHistory=false) {
     catch{location.hash=next}
   }
   showSource();
-  if(page==="results")results(continuing);
-  else pages[page]();
+  pages[page]();
   footer();
   window.scrollTo(0,0);
   $("main").focus({preventScroll:true});
 }
 function highlights(){
+  const r=recordings.get(subject),b=r.rows[0],f=r.rows.find(x=>x.id==="fused_reader");
+  const changed=compareIDs(b.tokens[0],f.tokens[0],schedule(r.groups,r.order)).changed.length;
   return `<div class="highlights">
-    ${btn("cacheStudy","<b>33.1%</b><span>less time on H20<strong>Race the caches →</strong></span>")}
-    ${link("activity","<b>3.81×</b><span>faster after setup<strong>See GPU activity →</strong></span>")}
-    ${link("proof","<b>6/6</b><span>images identical<strong>Check the pixels →</strong></span>")}
+    ${btn("cacheStudy","<b>33.1%</b><span>less time on H20<strong>Compare writes →</strong></span>")}
+    ${link("activity","<b>3.81×</b><span>faster after setup<strong>Why it’s faster →</strong></span>")}
+    ${link("proof","<b>6/6</b><span>range-write pairs<strong>Check pixels →</strong></span>")}
+    ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>See why →</strong></span>")}
   </div>`;
 }
 function footer(){
   if(page==="home"){
     $("foot").innerHTML=highlights();
     $("cacheStudy").onclick=showStudy;
+    return;
+  }
+  if(page==="findings"){
+    $("foot").innerHTML=`<div class="footrow">${link("home","Home","quiet")}${link("guide","LPD & methods","quiet")}${link("cache","Follow a patch","solid forward")}</div>`;
     return;
   }
   if(page==="results"){
@@ -127,7 +137,7 @@ function footer(){
   }
   const i=route.findIndex(([k])=>k===page);
   const guided=chapter>=0;
-  const [next,label]=guided?(chapters[chapter+1]||["results","Experiments"]):(route[i+1]||["results","Experiments"]);
+  const [next,label]=guided?(chapters[chapter+1]||["findings","Results"]):(route[i+1]||["results","Experiments"]);
   const back=guided?chapter>0:i>0;
   const bar=guided?`<div class="tourControls">
     <span class="tourStep">Demo · ${chapter+1} of ${chapters.length}</span>
@@ -158,7 +168,7 @@ function screen(title,description,tag,html,tools="") {
   document.querySelector(".sections .sel").setAttribute("aria-current","step");
 }
 // The gallery artwork illustrates the four topics. Experiments use the selected GPU run.
-function results(finished=false){
+function results(){
   const artwork=[292,88,258,437].map(k=>PORTRAITS[k]);
   const actions={
     race:"Watch the race",proof:"Check all 65,536 pixels",study:"See the 33.1% saving",runs:"Choose a recording",
@@ -169,15 +179,10 @@ function results(finished=false){
   const icons={proof:"check",study:"chip",runs:"grid",guide:"play",cache:"stack",activity:"chip",payback:"again",
     pairs:"full",retriever:"stack",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
   const visitedMark=k=>visited.has(k)?`<span class="seen" aria-label="Explored">${ico("check")}</span>`:"";
-  let title="Choose an experiment",summary="Start with the race. Then follow a patch into memory, check the pixels or see which method wins on another GPU.";
-  if(finished){
-    const original=ref(), winner=overviewIDs.map(rowFor).reduce((a,b)=>a.total<b.total?a:b);
-    const equal=original.hashes[0]===winner.hashes[0];
-    title=winner===original?"The baseline finished first.":`${names[subject]} · ${(original.total-winner.total).toFixed(1)} ms saved`;
-    summary=`${winner===original?"Baseline":"The "+methods[winner.id][0].toLowerCase()} took ${two(winner.total)} ms. ${equal?"All 65,536 pixels matched the baseline.":"Some pixels changed."} Try another experiment below.`;
-  }
+  const title="What would you like to see?";
+  const summary="Play the two demos in order, or choose a result below.";
   $("main").innerHTML=`<div class="screen catalog">
-    <div class="bar"><div><h1>${title}</h1><p>${summary}</p></div>${btn("watchAgain",ico("play")+(finished?"Watch again":"Watch demo · 60 s"),"secondary")}</div>
+    <div class="bar"><div><h1>${title}</h1><p>${summary}</p></div><div class="row tours">${btn("watchAgain",ico("play")+"How it works · 60 s","solid")}${btn("deeper",ico("play")+"Five results · 50 s","secondary")}</div></div>
     <div class="collection">${sections.map(([heading,items],i)=>{
       const first=items[0][0];
       return `<section aria-label="${heading}">
@@ -193,6 +198,43 @@ function results(finished=false){
     <div class="provenance"><span>Selected run · ${esc(runSubject(record))} · ${record.groups.length} steps</span>${repository}</div>
   </div>`;
   $("watchAgain").onclick=startTour;
+  $("deeper").onclick=startFurther;
+}
+
+function findings(){
+  const r=recordings.get(subject);
+  const base=r.rows[0],win=r.rows.find(x=>x.id==="ml_patch");
+  const fused=r.rows.find(x=>x.id==="fused_reader");
+  const diff=compareIDs(base.tokens[0],fused.tokens[0],schedule(r.groups,r.order));
+  const start=earliest(diff.counts);
+  const speed=(base.total/win.total).toFixed(2);
+  const extras=chapters===further;
+  const cards=extras?[
+    ["sweep","16 → 24","Fusion gives way to direct reading","Compare all seven batch sizes"],
+    ["budget","217 ms","The faster cache fits four more steps","Set your own time limit"],
+    ["payback","6 requests","Replay overtakes the prepared sampler","Compare total waiting time"],
+    ["study","33.1%","Less time with the revised cache","Separate their contributions"]
+  ]:[
+    ["proof","6 of 6","Range writes kept every pixel","Inspect the generated images"],
+    ["pairs","Step "+start,"First change with fused attention","See where it happened"],
+    ["tile","32 → 33","One row doubles the space reserved","Change the size of a GPU tile"],
+    ["search","10.1%","Search beat the best hand edit at 32 steps","See the two winning edits"]
+  ];
+  $("main").innerHTML=`<div class="screen finale">
+    <div class="ending">
+      <div class="endingPhoto"><img data-subject="${subject}" src="${PORTRAITS[subject]}" alt="${names[subject]} illustration"><span>${names[subject]} · Photo</span></div>
+      <div class="takeaway">
+        <div class="eyebrow"><i></i>${extras?"Hardware and workload":"Your race · "+names[subject]}</div>
+        <h1>${extras?"The fastest method depends on the job.":speed+"× as fast. Every pixel matched."}</h1>
+        <p>${extras?"At 24 images per batch, fusing attention saved time on the A100 and cost time on the H20. Benchmark both readers on the GPU you plan to use.":"The search winner cut the wait from "+two(base.total)+" to "+two(win.total)+" ms. A different change, fusing attention, altered "+diff.changed.length+" of 256 predictions."}</p>
+        <div class="row">${btn("continueDemo",ico("play")+(extras?"Replay the race · 60 s":"See five more results · 50 s"),"solid")}
+        ${link("results","All experiments","secondary")}</div>
+        <small>${extras?"One GPU at a time · Compare identical workloads within each experiment":"Recorded on "+gpuLabel(r)+" · 32 steps · One image per method"}</small>
+      </div>
+    </div>
+    <div class="followUps">${cards.map(([key,number,label,action])=>link(key,`<strong>${number}</strong><b>${label}</b><span>${action} →</span>`,"followUp")).join("")}</div>
+  </div>`;
+  $("continueDemo").onclick=extras?startTour:startFurther;
 }
 
 function enableLive(){
@@ -208,6 +250,7 @@ function home() {
   const welcome=firstVisit&&!reduced.matches;
   firstVisit=false;
   const chosen=recordings.get(subject);
+  outputRecord=null;
   const order=schedule(chosen.groups,chosen.order);
   if(sourceMode==="recorded"&&record!==chosen)useRecording();
   $("main").innerHTML=`<div class="hero">
@@ -225,16 +268,19 @@ function home() {
       <h1>How much faster<br>can we draw <em>exactly<br>the same image?</em></h1>
       <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. Their memory addresses are consecutive. <strong>We write each group as a range</strong> and replay each step on the GPU.</p>
       </div></div>
-      <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
-      <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
       <div class="beginDemo">
       <div class="row start">
         ${btn("begin",ico("play")+"Watch the demo · 60 s","bright")}
         ${btn("quick","Race all nine","glass")}
       </div>
-      <div class="captionDemo">The demo plays automatically. Watch the race, see how the cache works and check where predictions change.</div>
+      <div class="captionDemo">Start here. The race and the results play automatically.</div>
       </div>
-    </div></div>`;
+      <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
+      <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
+    </div>
+    ${btn("deeper",ico("play")+"Part 2 · Five findings · 50 s","extraTour")}
+    </div>`;
+  $("deeper").onclick=startFurther;
   function reveal(v){
     let n=Math.round(v);
     text("artlabel",names[subject]+"  ·  Photo  /  "+order.offsets[n]+" of 256 patches");
@@ -274,11 +320,12 @@ function gallery(){
   go("runs");
 }
 function runs(){
+  outputRecord=null;
   screen("Choose a recorded race",
-    "These are the images the model generated for the six subjects. Select a subject to replay the same input with three or nine methods. The clock follows the recorded GPU times.",
+    "Choose a photograph to illustrate the race. Each model run starts from the class name and a seed. The clock follows the recorded GPU times.",
     "RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per method",`
     <div class="recordGrid">${featured.map(k=>`<button data-pick="${k}">
-      <img src="${preview(k)}" alt=""><span>${names[k]} <b>▶</b></span></button>`).join("")}</div>
+      <img src="${PORTRAITS[k]}" data-subject="${k}" alt=""><span>${names[k]} <b>▶</b></span></button>`).join("")}</div>
     <div class="bar runFiles"><span>Have a recording of your own?</span>${btn("savedRuns","Open or save a run","secondary")}</div>`,
     segment("recordCount",[[3,"Three methods"],[9,"All nine"]],raceCount,"Methods to race"));
   bindSegment("recordCount",v=>{raceCount=+v});
@@ -298,14 +345,15 @@ function proof() {
       same:a.hashes[0]===b.hashes[0],src:a.images[0]};
   });
   const matched=checks.filter(c=>c.same&&c.matches===256).length;
+  let photo=true;
   const first=subject;
   let i=list.indexOf(first);
   screen("Range writes preserved every pixel",
-    "These are the model’s outputs. We changed indexed writes to range writes and kept the random draws fixed. We checked every token and every pixel.",
+    "We replaced indexed writes with range writes. Each photo labels a test. We compared the generated images pixel by pixel, holding the random draws fixed.",
     "Recorded · RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per request",`
     <div class="split proofview">
       <div class="contact" role="group" aria-label="Select a generated image">
-        ${list.map((k,j)=>`<button data-check="${j}" aria-label="${names[k]}"><img src="${checks[j].src}" alt=""></button>`).join("")}
+        ${list.map((k,j)=>`<button data-check="${j}" aria-label="${names[k]}"><img src="${PORTRAITS[k]}" data-subject="${k}" alt=""></button>`).join("")}
       </div>
       <div class="explain">
         <h2>${matched} of ${list.length} pairs matched exactly.</h2>
@@ -321,7 +369,8 @@ function proof() {
         </div>
         <p class="pairnote">A separate 20-step test gave the same result. All 16 image pairs matched across 1,048,576 pixels.</p>
       </div>
-    </div>`);
+    </div>`,segment("proofSource",[["photo","Photo"],["output","See generated image"]],"photo","Image source"));
+  bindSegment("proofSource",v=>{photo=v==="photo";choose(i)});
   function choose(j) {
     i=(j+list.length)%list.length;
     if(subject!==list[i] || (sourceMode==="recorded" && record!==recordings.get(list[i]))){
@@ -329,7 +378,9 @@ function proof() {
       settings.cid=subject; settings.seed=defaultSeed(subject);
       useRecording();
     }
-    $("proofImg").src=checks[i].src;
+    $("proofImg").src=photo?PORTRAITS[list[i]]:checks[i].src;
+    $("proofImg").dataset.subject=photo?list[i]:"";
+    document.querySelector(".proofview h2").textContent=photo?"All six generated pairs matched.":"Generated from the class and seed.";
     text("pixelCheck",checks[i].matches+" of 256 tokens match. "+(checks[i].same?"All 65,536 pixels match.":"The decoded pixels differ."));
     $("proofImg").alt=names[list[i]];
     text("proofName",names[list[i]]);
@@ -404,7 +455,7 @@ function labelFullScreen(){
 }
 labelFullScreen();
 $("full").onclick=fullscreen;
-$("index").innerHTML=ico("grid")+"All experiments";
+$("index").innerHTML=ico("grid")+'<span class="indexName">All '+route.length+' experiments</span><span class="indexMini">All '+route.length+'</span><span class="navArrow" aria-hidden="true">→</span>';
 $("gpu").innerHTML=ico("chip")+"Live GPU";
 $("gpu").onclick=()=>openSettings(false);
 $("dismiss").onclick=closePop;
@@ -415,14 +466,15 @@ document.addEventListener("click",e=>{
   if(!b)return;
   if(b.dataset.go){
     if(b.dataset.go==="race")compareID=null;
-    if(page==="home" && b.dataset.go!=="home" && sourceMode==="recorded")useRecording();
+    if(b.dataset.go==="pairs" && page==="findings")reading="fused_reader";
+    if(page==="home" && b.dataset.go!=="home")useRecording();
     if(b.dataset.go==="difference" && page!=="pairs")reading="fused_reader";
     go(b.dataset.go,["race","nine","difference","study","activity"].includes(b.dataset.go))
   }
   else pop("Measurement details",notes[b.dataset.note]());
 });
 function takeControl(e){
-  if(e.target.closest('#pictureMode,#nineSource,#pairView,#saveRace,.switch [aria-pressed="true"]'))return;
+  if(e.target.closest('#pairSource,#pictureMode,#nineSource,#pairView,#saveRace,.switch [aria-pressed="true"]'))return;
   if(playing && e.isTrusted && e.target.closest("main button:not([data-go]), main canvas[tabindex], main input, main select, [data-slot]"))pauseTour("Exploring");
 }
 for(const event of ["click","input","change"])document.addEventListener(event,takeControl,true);
