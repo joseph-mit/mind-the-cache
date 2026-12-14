@@ -1,21 +1,21 @@
 "use strict";
 
 const sections=[
-  ["Generate", [["home","Subjects"],["race","Three-way race"],["proof","Image pairs"],["runs","Saved runs"]]],
+  ["Generate", [["race","Race"],["proof","Image pairs"],["study","H20 study"],["runs","Saved runs"]]],
   ["Understand",[["nine","All nine"],["guide","LPD & methods"],["cache","Cache writes"],["activity","GPU activity"],["payback","Setup cost"]]],
   ["Compare",[["difference","First difference"],["pairs","Close-up"],["throughput","Batches"]]],
   ["Explore",[["transfer","GPU choice"],["tile","Tile size"],["context","Context"],["budget","Time limit"],["search","Search"]]]
 ];
 const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-the-cache" target="_blank" rel="noopener">Source code</a>';
 const route=sections.flatMap(([,items])=>items);
-const pages={home, race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
-const subjects={portrait:"Tiger", ...Object.fromEntries(STUDY.grid)};
+const sectionRoute=page=>route.some(([key])=>key===page);
+const visited=new Set();
+const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
+const subjects=Object.fromEntries(STUDY.grid);
 const names={...subjects,88:"Scarlet macaw",437:"Lighthouse",33:"Sea turtle"};
-const featured=["portrait",258,88,96,33,437];
-const preview=k=>recordings.get(cidFor(k)).rows[0].images[0];
-const coverPhoto=k=>k==="portrait"?photos.portrait:Number(k)===88?preview(k):PORTRAITS[k]??preview(k);
-const cidFor=k=>k==="portrait"?292:Number(k);
-let subject="portrait", page="home", section=0, goAuto=false;
+const featured=[292,258,88,96,33,437];
+const preview=k=>recordings.get(Number(k)).rows[0].images[0];
+let subject=292, page="home", section=0, goAuto=false;
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
 const chapters=[
@@ -62,7 +62,7 @@ function openChapter(index,paused=false,due=null){
   if(index>=chapters.length){go("results");return}
   if(sourceMode!=="recorded")useRecording();
   if(index===0)compareID=null;
-  if(chapters[index][0]==="difference"){useLast=true;reading="fused_reader"}
+  if(chapters[index][0]==="difference"){reading="fused_reader"}
   go(chapters[index][0],false,index);
   if(paused)chapterFrame(10);
   else resumeTour(due===null?0:Math.min(500,performance.now()-due));
@@ -73,27 +73,29 @@ function startTour(){
 }
 function go(next,auto=false,index=-1) {
   showingStudy=next==="study";
-  if(!showingStudy && !Object.hasOwn(pages,next))next="home";
+  if(!Object.hasOwn(pages,next))next="home";
   const continuing=chapter>=0 && (index>=0 || next==="results");
   pauseTour();
   if($("modal").open)closePop();
   stop();
   currentDraw=null;chapterFrame=null;chapter=index;elapsed=0;
   goAuto=auto;
-  page=showingStudy?"race":next;
+  page=next;
+  if(sectionRoute(next))visited.add(next);
   section=sections.findIndex(([,items])=>items.some(([k])=>k===page));
   all("#chapters button").forEach((button,i)=>{
     if(page==="home"?i===0:section>=0&&i===section+1)button.setAttribute("aria-current","true");
     else button.removeAttribute("aria-current");
   });
-  $("main").className=page;
+  $("main").className=showingStudy?"race":page;
   document.body.className=page==="home"?"cover":"";
   if(location.hash!=="#"+next){
     try{history[continuing?"replaceState":"pushState"](null,"","#"+next)}
     catch{location.hash=next}
   }
   showSource();
-  pages[page]();
+  if(page==="results")results(continuing);
+  else pages[page]();
   footer();
   window.scrollTo(0,0);
   $("main").focus({preventScroll:true});
@@ -102,7 +104,7 @@ function highlights(){
   return `<div class="highlights">
     ${btn("cacheStudy","<b>33.1%</b><span>less time with the revised cache</span>")}
     ${link("activity","<b>3.81×</b><span>faster with replay on H20</span>")}
-    ${link("proof","<b>6/6</b><span>pixel matches with range writes</span>")}
+    ${link("proof","<b>6/6</b><span>images identical with range writes</span>")}
   </div>`;
 }
 function footer(){
@@ -111,74 +113,111 @@ function footer(){
     $("cacheStudy").onclick=showStudy;
     return;
   }
+  if(page==="results"){
+    const next=route.find(([k])=>!visited.has(k));
+    $("foot").innerHTML=`<div class="footrow">
+      ${link("home","Home","quiet")}
+      <span class="visitCount">${visited.size} of ${route.length} explored</span>
+      ${next?link(next[0],"Next · "+next[1],"solid forward"):btn("forward",ico("play")+"Watch again","solid forward")}
+    </div>`;
+    if($("forward"))$("forward").onclick=startTour;
+    return;
+  }
   const i=route.findIndex(([k])=>k===page);
   const guided=chapter>=0;
   const [next,label]=guided?(chapters[chapter+1]||["results","Experiments"]):(route[i+1]||["results","Experiments"]);
-  const back=guided?chapter>0:i>1;
+  const back=guided?chapter>0:i>0;
   const bar=guided?`<div class="tourControls">
     <span class="tourStep">Demo · ${chapter+1} of ${chapters.length}</span>
     ${btn("pauseTour",ico("play")+"Resume demo","pauseTour")}
     <progress id="tourProgress" max="${tourLength}" value="${chapterStarts[chapter]}" aria-label="Tour progress"></progress>
     <span id="timeLeft">Paused</span>
-  </div>`:page==="results"?"":btn("tour",ico("play")+"Watch demo · 60 s","quiet");
+  </div>`:`<span class="routeCount">${sections[section][0]} · ${i+1} of ${route.length}</span>`;
   $("foot").innerHTML=`<div class="footrow">
-    ${btn("back",back?"Back":"Home","quiet")}${bar}
-    ${btn("forward",page==="results"?ico("play")+"Watch again":"Next · "+label,"solid forward")}
+    ${btn("back",back?"Previous":"Home","quiet")}${bar}
+    ${btn("forward","Next · "+label,"solid forward")}
   </div>`;
   $("back").onclick=()=>guided?openChapter(chapter-1):go(back?route[i-1][0]:"home");
   $("forward").onclick=()=>{
     if(guided)openChapter(chapter+1);
-    else if(page==="results")startTour();
-    else{if(next==="difference"){useLast=true;reading="fused_reader"}go(next,true)}
+    else{if(next==="difference"){reading="fused_reader"}go(next,true)}
   };
-  if($("tour"))$("tour").onclick=startTour;
   if(guided)$("pauseTour").onclick=()=>playing?pauseTour():resumeTour();
 }
 function screen(title,description,tag,html,tools="") {
   const items=sections[section][1];
+  const noteKey=showingStudy?"race":page;
   const tabs=items.map(([k,label])=>link(k,label,page===k?"sel":"")).join("");
   $("main").innerHTML=`<div class="screen">
     <nav class="sections" aria-label="${sections[section][0]} experiments">${tabs}</nav>
     <div class="lede"><div><h1>${title}</h1><p>${description}</p></div>${tools}</div>
     <div class="visual">${html}</div>
-    <div class="provenance"><span>${tag}</span>${notes[page]?note(page):repository}</div></div>`;
+    <div class="provenance"><span>${tag}</span>${notes[noteKey]?note(noteKey):repository}</div></div>`;
   document.querySelector(".sections .sel").setAttribute("aria-current","step");
 }
-function results(){
-  $("main").innerHTML=`<div class="screen directory">
-    <div class="bar"><h1>All experiments</h1>${repository}</div>
-    <div class="discover">
-      ${btn("cacheStudy","<b>33.1%</b><span>less time per image with the revised cache on H20</span>")}
-      ${link("activity","<b>3.81×</b><span>faster with replay on H20, from 223.37 to 58.66 ms</span>")}
-      ${link("difference","<b>1 → 176</b><span>token differences in the Samoyed from step 8 to step 32</span>")}
-    </div>
-    <div class="topics">${sections.map(([heading,items])=>`<section><h2>${heading}</h2>
-      ${items.map(([k,label])=>link(k,k==="nine"?"Race all nine":label)).join("")}</section>`).join("")}</div>
-    </div>`;
-  $("cacheStudy").onclick=showStudy;
+// The gallery artwork illustrates the four topics. Experiments use the selected GPU run.
+function results(finished=false){
+  const artwork=[photos.portrait,PORTRAITS[88],PORTRAITS[258],preview(437)];
+  const actions={
+    race:"Race three methods",proof:"Check every pixel",study:"Time the cache writes",runs:"Choose a recording",
+    nine:"Race all nine",guide:"Learn how LPD works",cache:"Follow a patch",activity:"See the GPU trace",payback:"Count setup costs",
+    difference:"Find the first change",pairs:"Magnify your image",throughput:"Compare batches",sweep:"Try seven batch sizes",
+    transfer:"Switch GPUs",tile:"Add one row",context:"Regroup the patches",budget:"Set a time limit",search:"See which edits won"
+  };
+  const icons={proof:"check",study:"chip",runs:"grid",guide:"play",cache:"stack",activity:"chip",payback:"again",
+    pairs:"full",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
+  const visitedMark=k=>visited.has(k)?`<span class="seen" aria-label="Explored">${ico("check")}</span>`:"";
+  let title="Choose an experiment",summary="Start with the race or pick a question to investigate. A check mark on the right shows what you’ve seen.";
+  if(finished){
+    const original=ref(), winner=overviewIDs.map(rowFor).reduce((a,b)=>a.total<b.total?a:b);
+    const equal=original.hashes[0]===winner.hashes[0];
+    title=winner===original?"The baseline finished first.":`${names[subject]} · ${(original.total-winner.total).toFixed(1)} ms saved`;
+    summary=`${winner===original?"Baseline":"The "+methods[winner.id][0].toLowerCase()} took ${two(winner.total)} ms. ${equal?"All 65,536 pixels matched the baseline.":"Some pixels changed."} Try another experiment below.`;
+  }
+  $("main").innerHTML=`<div class="screen catalog">
+    <div class="bar"><div><h1>${title}</h1><p>${summary}</p></div>${btn("watchAgain",ico("play")+(finished?"Watch again":"Watch demo · 60 s"),"secondary")}</div>
+    <div class="collection">${sections.map(([heading,items],i)=>{
+      const first=items[0][0];
+      return `<section aria-label="${heading}">
+        <button class="feature" data-go="${first}">
+          <img src="${artwork[i]}" alt="">
+          <span class="chapterName">${heading}</span>
+          <span class="chapterAction">${actions[first]} ${ico("play")}</span>
+        </button>
+        <div class="shortcuts">${items.slice(1).map(([k])=>link(k,
+          ico(icons[k])+`<span>${actions[k]}</span>`+(visitedMark(k)||'<b aria-hidden="true">›</b>'),"shortcut")).join("")}</div>
+      </section>`;
+    }).join("")}</div>
+    <div class="provenance"><span>Selected run · ${esc(runSubject(record))} · ${record.groups.length} steps</span>${repository}</div>
+  </div>`;
+  $("watchAgain").onclick=startTour;
 }
+
 function enableLive(){
   const button=$("quick");
   if(!button)return;
   button.innerHTML=ico("chip")+"Generate live";
   button.onclick=()=>{
-    settings.cid=cidFor(subject);settings.seed=defaultSeed(settings.cid);
+    settings.cid=subject;settings.seed=defaultSeed(settings.cid);
     runGPU(false);
   };
 }
 function home() {
+  const chosen=recordings.get(subject);
+  const order=schedule(chosen.groups,chosen.order);
+  if(sourceMode==="recorded"&&record!==chosen)useRecording();
   $("main").innerHTML=`<div class="hero">
-    <div class="hero-art"><div class="portrait" data-class="${cidFor(subject)}">
-      <img id="subjectPhoto" alt="${names[subject]}" src="${coverPhoto(subject)}">
-      <div class="dissolve" aria-hidden="true">${range(256).map(i=>`<i style="--step:${plan.when[i]}"></i>`).join("")}</div>
-      <div class="signature"><div id="artlabel"></div>${slider("portraitStep",1,20,20,"Preview illustration at generation step")}</div>
+    <div class="hero-art"><div class="portrait" data-class="${subject}">
+      <img id="subjectPhoto" alt="${names[subject]}" src="${preview(subject)}">
+      <div class="dissolve" aria-hidden="true">${range(256).map(i=>`<i style="--step:${order.when[i]}"></i>`).join("")}</div>
+      <div class="signature"><div id="artlabel"></div>${slider("portraitStep",1,order.n,order.n,"Preview the recording by step")}</div>
     </div></div>
     <div class="intro">
       <div class="eyebrow"><i></i>Autoregressive image generation</div>
       <h1>How much faster<br>can we draw <em>exactly<br>the same image?</em></h1>
       <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. <strong>We store them side by side</strong> so the GPU can write a whole group in one range.</p>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
-      <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${coverPhoto(k)}"></button>`).join("")}</div>
+      <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${preview(k)}"></button>`).join("")}</div>
       <div class="beginDemo">
       <div class="row start">
         ${btn("begin",ico("play")+"Watch the demo · 60 s","bright")}
@@ -189,15 +228,15 @@ function home() {
     </div></div>`;
   function reveal(v){
     let n=Math.round(v);
-    text("artlabel",names[subject]+"  ·  Illustration  /  "+plan.offsets[n]+" of 256 patches");
-    slide("portraitStep",n,`Step ${n} of 20`);
-    all(".dissolve i").forEach((cell,i)=>cell.classList.toggle("revealed",plan.when[i]<=n));
+    text("artlabel",names[subject]+"  ·  "+order.offsets[n]+" of 256 patches");
+    slide("portraitStep",n,`Step ${n} of ${order.n}`);
+    all(".dissolve i").forEach((cell,i)=>cell.classList.toggle("revealed",order.when[i]<=n));
   }
   function animate(){
     stop();
-    if(reduced.matches){reveal(20);return}
+    if(reduced.matches){reveal(order.n);return}
     reveal(3);
-    play(3,20,2100,reveal);
+    play(3,order.n,2100,reveal);
   }
   all("[data-photo]").forEach(el=>el.onclick=()=>selectSubject(el.dataset.photo));
   watch("portraitStep",v=>{stop();reveal(v)});
@@ -207,8 +246,8 @@ function home() {
   animate();
 }
 function selectSubject(k) {
-  subject=k;
-  settings.cid=cidFor(k);
+  subject=Number(k);
+  settings.cid=Number(k);
   settings.seed=defaultSeed(settings.cid);
   useRecording();
   go("home");
@@ -229,13 +268,13 @@ function runs(){
   bindSegment("recordCount",v=>{raceCount=+v});
   $("savedRuns").onclick=sourceDialog;
   all("[data-pick]").forEach(b=>b.onclick=()=>{
-    subject=b.dataset.pick;
-    settings.cid=cidFor(subject);settings.seed=defaultSeed(settings.cid);
+    subject=Number(b.dataset.pick);
+    settings.cid=subject;settings.seed=defaultSeed(settings.cid);
     useRecording();go(raceCount===9?"nine":"race",true);
   });
 }
 function proof() {
-  const list=featured.map(cidFor);
+  const list=featured.map(Number);
   const checks=list.map(id=>{
     const {rows}=recordings.get(id);
     const a=rows[0],b=rows.find(r=>r.id==="ranged_writes");
@@ -243,7 +282,7 @@ function proof() {
       same:a.hashes[0]===b.hashes[0],src:a.images[0]};
   });
   const matched=checks.filter(c=>c.same&&c.matches===256).length;
-  const first=cidFor(subject);
+  const first=subject;
   let i=list.indexOf(first);
   screen("Did any pixels change?",
     "We changed how the model writes to memory, from indexed writes to range writes. With the same random draws, we compared every predicted token and every decoded pixel.",
@@ -269,6 +308,11 @@ function proof() {
     </div>`);
   function choose(j) {
     i=(j+list.length)%list.length;
+    if(subject!==list[i]){
+      subject=list[i];
+      settings.cid=subject; settings.seed=defaultSeed(subject);
+      useRecording();
+    }
     $("proofImg").src=checks[i].src;
     text("pixelCheck",checks[i].matches+" of 256 tokens match. "+(checks[i].same?"All 65,536 pixels match.":"The decoded pixels differ."));
     $("proofImg").alt=names[list[i]];
@@ -355,8 +399,9 @@ document.addEventListener("click",e=>{
   if(!b)return;
   if(b.dataset.go){
     if(b.dataset.go==="race")compareID=null;
-    if(b.dataset.go==="difference"){useLast=true;reading="fused_reader"}
-    go(b.dataset.go,["race","nine","difference"].includes(b.dataset.go))
+    if(page==="home" && b.dataset.go!=="home")useRecording();
+    if(b.dataset.go==="difference" && page!=="pairs")reading="fused_reader";
+    go(b.dataset.go,["race","nine","difference","study","activity"].includes(b.dataset.go))
   }
   else pop("Measurement details",notes[b.dataset.note]());
 });

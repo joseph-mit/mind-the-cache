@@ -32,11 +32,15 @@ function check() {
       assert.equal(b.added,n===1?1:layout.groups[n-2]);
     }
   }
+  const firstChanges = [[292,8,96],[258,15,117],[88,14,145],[96,25,29],[33,10,115],[437,13,108]];
+  for(const [cid,step,total] of firstChanges) {
+    const data=recordings.get(cid);
+    const comparison=compareIDs(data.rows[0].tokens[0],data.rows[8].tokens[0],schedule(data.groups,data.order));
+    assert.equal(earliest(comparison.counts),step);
+    assert.equal(comparison.counts[step-1],1);
+    assert.equal(comparison.counts.at(-1),total);
+  }
   const data=recordings.get(258);
-  const comparison=compareIDs(data.rows[0].tokens[0],data.rows[8].tokens[0],schedule(data.groups,data.order));
-  assert.equal(earliest(comparison.counts),8);
-  assert.equal(comparison.counts[7],1);
-  assert.equal(comparison.counts[31],176);
   const fastest=n=>profile(n).sort((a,b)=>a.total-b.total)[0].name;
   assert.equal(fastest(1),"Eager");
   assert.equal(fastest(3),"Prepared");

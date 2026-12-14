@@ -3,7 +3,7 @@
 function cache() {
   const fromRun=liveData();
   const layout=fromRun?schedule(record.groups,record.order):plan;
-  const image=fromRun?ref().images[sampleIndex]:coverPhoto(subject);
+  const image=fromRun?ref().images[sampleIndex]:preview(subject);
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
   screen("One range writes a whole group of patches",
@@ -143,10 +143,8 @@ function payback() {
   };
 }
 
-let useLast=true;
-const selectedRun=()=>useLast&&record?record:recordings.get(258);
 function difference(){
-  const data=selectedRun(),k=data===record?sampleIndex:0;
+  const data=record,k=sampleIndex;
   const layout=schedule(data.groups,data.order);
   const choices=data.rows.map(r=>r.id).filter(x=>x!=="baseline");
   if(!choices.includes(reading))reading=choices.at(-1);
@@ -173,8 +171,7 @@ function difference(){
       </div>
       ${player(N)}
       <div id="changeNote"></div>
-    </div>`,record&&record!==recordings.get(258)?btn("switchCase",useLast?"Try Samoyed":"Back to run","secondary"):link("pairs","Inspect a photo pair","secondary"));
-  if($("switchCase"))$("switchCase").onclick=()=>{useLast=!useLast;reading="fused_reader";go("difference")};
+    </div>`,link("pairs","Magnify this pair","secondary"));
   $("reading").onchange=e=>{reading=e.target.value;go("difference")};
   bindSample();
   let lastDrawn=-1;

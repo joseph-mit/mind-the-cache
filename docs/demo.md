@@ -14,7 +14,7 @@ The model predicts distant patches in groups. We use their prediction order to p
 4. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
 5. **GPU time.** Replaying a recorded sequence of operations closes gaps between launches. Warm image latency falls from 223.37 to 58.66 ms on the H20.
 6. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
-7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 8. By step 32, 176 of 256 token positions differ.
+7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 15. By step 32, 117 of 256 token positions differ.
 
 The four sections stay visible throughout the tour. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** examines tokens, images and batch sizes. **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
 
@@ -29,7 +29,7 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | Close-up | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
 | Batches | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 
-We chose six recordings to make the patch order easy to follow. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
+We chose six recordings for visual clarity. The opening image and the baseline in each comparison come from the same run. The photographs on the experiment cards are illustrations. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
 
 The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 
