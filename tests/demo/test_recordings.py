@@ -25,7 +25,12 @@ def recording(cid):
 class RecordingTests(unittest.TestCase):
     def test_page_assets(self):
         html = ROOT.joinpath("lab.html").read_text(encoding="utf8")
-        files = re.findall(r'(?:src|href)="demo_assets/([\w.-]+)"', html)
+        files = re.findall(r'(?:src|href)="demo_assets/([\w.-]+)(?:\?v=[0-9a-f]+)?"', html)
+        versions = dict(re.findall(r'demo_assets/([\w.-]+)\?v=([0-9a-f]+)"', html))
+        self.assertEqual(set(versions), set(files))
+        for asset, version in versions.items():
+            digest = hashlib.sha256(ASSETS.joinpath(asset).read_bytes()).hexdigest()
+            self.assertEqual(version, digest[:12], asset)
         self.assertEqual(len(set(files)), len(files))
         self.assertEqual(sum(f.startswith("run-") for f in files), 6)
         for filename in files:
