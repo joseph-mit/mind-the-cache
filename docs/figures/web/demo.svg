@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1240 308" width="1240" height="308" role="img" aria-labelledby="title description">
-<title id="title">Interactive demo · Mind the Cache</title>
-<desc id="description">Follow a tiger from the first patch to the final image, then compare how quickly three implementations finish.</desc>
+<title id="title">Live GPU demo · Mind the Cache</title>
+<desc id="description">Choose a subject and time nine implementations of LPD on the MIT GPU server.</desc>
 <defs>
   <clipPath id="screen"><rect width="1240" height="308" rx="24"/></clipPath>
   <linearGradient id="shadow">
@@ -43,14 +43,14 @@
   <rect x="858.5625" y="-25.0625" width="35.4" height="35.4" opacity="0.06" fill="#225189"><animate attributeName="opacity" values="0.06;0.06;0;0;0.06" keyTimes="0;0.449;0.519;.91;1" dur="7s" repeatCount="indefinite"/></rect>
   <rect x="858.5625" y="10.25" width="35.4" height="35.4" opacity="0.06" fill="#225189"><animate attributeName="opacity" values="0.06;0.06;0;0;0.06" keyTimes="0;0.451;0.521;.91;1" dur="7s" repeatCount="indefinite"/></rect>
   <path d="M54 52h37" stroke="#ff8175" stroke-width="3"/>
-  <text x="106" y="60" font-family="Arial, sans-serif" font-size="22" font-weight="bold" letter-spacing="3.4" fill="#d0e3ff">INTERACTIVE DEMO</text>
+  <text x="106" y="60" font-family="Arial, sans-serif" font-size="22" font-weight="bold" letter-spacing="3.4" fill="#d0e3ff">LIVE GPU DEMO</text>
   <g font-family="Georgia, 'Times New Roman', serif" font-size="56" letter-spacing="-1.4">
     <text x="51" y="129" fill="#ffffff">How much faster can we</text>
     <text x="51" y="189" fill="#ffffff">draw <tspan font-style="italic" fill="#c3daff">exactly the same image?</tspan></text>
   </g>
   <circle cx="82" cy="251" r="28" fill="#fff"/>
   <path d="M76 239l19 12-19 12z" fill="#0d2f59"/>
-  <text x="130" y="260" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="27">Explore the demo</text>
+  <text x="130" y="260" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="27">Open live demo</text>
   <path d="M382 251h31m-10-10 10 10-10 10" stroke="#b1d7ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 </svg>

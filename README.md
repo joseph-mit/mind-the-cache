@@ -8,7 +8,11 @@
 </p>
 
 <p align="center">
-  <a href="https://joseph-mit.github.io/mind-the-cache/"><img src="docs/figures/web/demo.svg" width="97%" alt="Interactive demo. How much faster can we draw exactly the same image? Open the demo and compare the three runs."></a>
+  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><img src="docs/figures/web/demo.svg" width="97%" alt="Open the live GPU demo at MIT. Choose a subject and run nine versions of LPD."></a>
+</p>
+
+<p align="center">
+  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><strong>Run on MIT’s GPU</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/">Replay saved runs</a>&emsp;·&emsp;<a href="docs/demo.md">How to read the results</a>
 </p>
 
 <p align="center">

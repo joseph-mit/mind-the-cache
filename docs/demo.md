@@ -1,8 +1,14 @@
 # Mind the Cache · Interactive demo
 
-[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Press **Watch the demo** for the tiger, or select another subject on Home. The opening compares the revised cache with released LPD and step replay with eager PyTorch. Both results stay visible on Home. You can follow the tour without installing anything or connecting to a GPU.
+[**Run on MIT’s GPU**](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/) or [replay the six recorded comparisons](https://joseph-mit.github.io/mind-the-cache/).
 
-[![Follow a tiger from the first prediction to the finished image.](figures/web/demo.svg)](https://joseph-mit.github.io/mind-the-cache/)
+Choose **Samoyed** on the MIT site and press **Race nine live**. The server runs each method separately so the nine implementations can use the same GPU without competing with one another. The browser plays their timings side by side. Open **Compare → Close-up** and switch from **Range writes** to **Fused reader** to see where the predictions first differ.
+
+The photograph illustrates progress. The model receives a class label and a seed. The token and pixel comparisons use the images it actually generated. You can save those outputs with the run.
+
+[![Open the live GPU demo at MIT.](figures/web/demo.svg)](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
+
+For a one-minute introduction, choose **Watch the demo**. If the GPU is busy or offline, the recorded version has the same tour and interactive comparisons. It uses timings and predictions saved on a previous run.
 
 ## Follow the tour
 
@@ -33,7 +39,7 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | Throughput | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 | [Batch sizes](https://joseph-mit.github.io/mind-the-cache/#sweep) | H20, seven batch sizes, 20 steps | Time per decoded image for direct, fused and PyTorch attention. |
 
-The selected Home photograph illustrates patch order in both races and on the token maps. Each GPU run starts from a class and a random seed. We compare the token IDs and hashes of decoded pixels from the runs. The close-up shows which positions changed and lets you inspect individual token IDs. **Save** includes the generated samples in the recording.
+A red square marks a changed token at that grid position. A change to one token can affect several image regions when the decoder converts tokens to pixels. The separate RGB check compares hashes of the full decoded images.
 
 The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 
