@@ -1,9 +1,8 @@
 "use strict";
 
 let sourceMode="recorded", backend=null, record=recordings.get(292), sampleIndex=0, controller=null;
-let settings={cid:292, seed:10, cfg:7, top_k:0, temperature:1, batch_size:1,repeats:1};
-const defaultSeed=cid=>({292:10,437:34,88:8,483:12,980:16,817:32,973:25,985:13}[cid]||0);
-const livePage=()=>["home","race","nine","difference","cache"].includes(page);
+let settings={cid:292, seed:record.seed, cfg:7, top_k:0, temperature:1, batch_size:1,repeats:1};
+const defaultSeed=cid=>recordings.get(cid)?.seed??({483:12,980:16,817:32,973:25,985:13}[cid]??0);
 const endpoint=(name,params={})=>"api/"+name+"?"+new URLSearchParams(params);
 const service=document.documentElement.dataset.service;
 const headers={"X-Cache-Demo":"1"};
@@ -16,17 +15,15 @@ async function checkBackend(){
     const server=await res.json();
     if(server.grid_side!==16 || !server.gpu || !server.variants?.length || server.gpu==="CPU")throw Error();
     backend=server;
-    if(page==="home" && sourceMode==="recorded" && !explicitChoice && !$("modal").open){
-      sourceMode="live";record=null;go("home");
-    }
+    if(page==="home" && !$("modal").open)enableLive();
   } catch {backend=null}
   showSource();
 }
 let explicitChoice=false;
 function showSource() {
-  const active=livePage() && (page==="home" || record && (page!=="difference"||useLast) && (page!=="nine"||record.rows.length===9));
-  const live=sourceMode==="live"&&active;
-  $("source").innerHTML=ico(live?"chip":"stack")+(live?"Live GPU":active&&sourceMode==="import"?"Saved run":"Recorded");
+  $("gpu").hidden=service!=="gpu" || location.protocol==="file:";
+  $("gpu").title=backend?"Choose a class and generate images":"Check the GPU connection";
+  $("index").classList.toggle("current",page==="results");
 }
 function useRecording() {
   sourceMode="recorded";
@@ -34,23 +31,15 @@ function useRecording() {
   compareID=null;sampleIndex=0;useLast=false;reading="fused_reader";
 }
 async function sourceDialog(){
-  const status=backend?esc(backend.gpu)+" · "+backend.steps+" steps":"New images require the GPU server. You can replay all six subjects here.";
-  pop("Choose an experiment",`
-    <div class="mode">
-      <button id="offline">${ico("stack")}<span><strong>Recorded experiments</strong>Replay the measured results and explore how the model works offline.</span></button>
-      <button id="online" ${backend?"":"disabled"}>${ico("chip")}<span><strong>Live GPU</strong>${status}</span></button>
-    </div>
-    ${backend?btn("configure","Choose a class and settings","quiet"):location.protocol==="file:"||service!=="gpu"?"":btn("retry","Check connection","quiet")}
-    <hr>
+  const status=backend?esc(backend.gpu)+" · "+backend.steps+" steps":"Use one of the six recordings or open a run from your computer.";
+  pop("Open or save a run",`
+    ${service==="gpu"&&!backend?'<p>The GPU is offline. '+status+'</p>'+btn("retry","Check connection","secondary"):""}
     <h3>Open a saved race</h3>
     <p>Choose a JSON recording. Your file stays in this browser.</p><input type="file" id="local" accept=".json,application/json">
     <p class="error" id="localNote" role="status"></p>
     ${record?btn("resume","Show last run","solid")+" "+btn("download",ico("save")+"Save run","quiet"):""}
     <div id="legacy"></div>`);
-  $("offline").onclick=()=>{explicitChoice=true;useRecording();go("home")};
-  $("online").onclick=()=>{explicitChoice=true;sourceMode="live";record=null;go("home")};
-  if($("configure"))$("configure").onclick=()=>openSettings(false);
-  if($("retry"))$("retry").onclick=async()=>{await checkBackend();sourceDialog()};
+  if($("retry"))$("retry").onclick=async()=>{await checkBackend();if(backend)openSettings(false);else sourceDialog()};
   if($("download"))$("download").onclick=exportRun;
   if($("resume"))$("resume").onclick=()=>go("race");
   $("local").onchange=async e=>{
@@ -81,6 +70,7 @@ function exportRun(){
   a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const aliases={dog:207,puppy:207,retriever:207,cat:281,lighthouse:437,car:817,bird:88,fish:1,
+  "scarlet macaw":88,"toco toucan":96,"sea turtle":33,turtle:33,
   butterfly:323,fox:277,plane:404,apple:948,flower:985,mountain:970,penguin:145,volcano:980};
 function resolveSubject(input) {
   const s=input.toLowerCase().trim();

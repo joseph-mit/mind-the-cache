@@ -36,7 +36,7 @@ class RecordingTests(unittest.TestCase):
             run, images = recording(cid)
             with self.subTest(cid=cid):
                 self.assertEqual(run["cid"], cid)
-                self.assertEqual(run["boundary"], "legacy")
+                self.assertEqual(run["boundary"], "after_sample")
                 self.assertEqual(len(run["groups"]), 32)
                 self.assertEqual(sum(run["groups"]), 256)
                 self.assertEqual(sorted(run["order"]), list(range(256)))
@@ -61,10 +61,11 @@ class RecordingTests(unittest.TestCase):
     def test_first_difference(self):
         run, _ = recording(258)
         tokens = {row["id"]: row["tokens"][0] for row in run["rows"]}
+        self.assertEqual(run["seed"], 8)
         changed = [tokens["baseline"][p] != tokens["fused_reader"][p] for p in run["order"]]
-        self.assertEqual(sum(changed[:sum(run["groups"][:20])]), 0)
-        self.assertEqual(sum(changed[:sum(run["groups"][:21])]), 1)
-        self.assertEqual(sum(changed), 91)
+        self.assertEqual(sum(changed[:sum(run["groups"][:7])]), 0)
+        self.assertEqual(sum(changed[:sum(run["groups"][:8])]), 1)
+        self.assertEqual(sum(changed), 176)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the playback checks")
     def test_playback(self):

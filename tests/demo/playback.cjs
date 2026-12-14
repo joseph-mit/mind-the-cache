@@ -21,7 +21,7 @@ function check() {
         const [lo,hi] = progressAt(row, layout, t, "legacy");
         assert.equal(hi,i+1);
         assert.equal(lo,row.id==="ml_patch"?i+1:i);
-        assert.equal(progressAt(row,layout,t,"after_sample")[0],i+1);
+        assert.deepEqual(progressAt(row,layout,t,data.boundary),[i+1,i+1]);
       });
       assert.equal(progressAt(row,layout,row.total,"legacy")[0],layout.n);
     }
@@ -34,12 +34,15 @@ function check() {
   }
   const data=recordings.get(258);
   const comparison=compareIDs(data.rows[0].tokens[0],data.rows[8].tokens[0],schedule(data.groups,data.order));
-  assert.equal(earliest(comparison.counts),21);
-  assert.equal(comparison.counts[20],1);
-  assert.equal(comparison.counts[31],91);
+  assert.equal(earliest(comparison.counts),8);
+  assert.equal(comparison.counts[7],1);
+  assert.equal(comparison.counts[31],176);
   const fastest=n=>profile(n).sort((a,b)=>a.total-b.total)[0].name;
   assert.equal(fastest(1),"Eager");
+  assert.equal(fastest(3),"Prepared");
   assert.equal(fastest(4),"Prepared");
+  assert.equal(fastest(5),"Prepared");
+  assert.equal(fastest(6),"Step replay");
   assert.equal(fastest(8),"Step replay");
   assert.equal(perImage("RandAR","H20",24).f.toFixed(2),"49.81");
   assert.equal(perImage("RandAR","A100",24).f.toFixed(2),"62.74");

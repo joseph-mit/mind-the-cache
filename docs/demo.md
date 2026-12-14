@@ -1,18 +1,21 @@
 # Mind the Cache · Interactive demo
 
-[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Choose a subject, then press **Play comparison**. You can follow the tour without installing anything or connecting to a GPU.
+[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Choose a subject, then press **Play 60-second tour**. You can follow the tour without installing anything or connecting to a GPU.
 
 [![Follow a tiger from the first prediction to the finished image.](figures/web/demo.svg)](https://joseph-mit.github.io/mind-the-cache/)
 
-## Try it in 90 seconds
+## Follow the tour
 
-1. **Choose a subject and press Play comparison.** The clock pauses when the first image is ready. Press **Continue** to see whether every token and pixel matched.
-2. **Open Understand and click a patch.** The red outline shows where the model puts that patch in memory. Advance one step to see what replaces its temporary marker.
-3. **Choose GPU activity, then Setup cost.** Switch from one request to four and then eight. A faster warm run can take longer overall if you only need one image.
-4. **Open Compare → First difference.** Step 21 of the Samoyed run contains one changed token. Select **Final step** to see where the two samples diverged.
-5. **Open Explore → Tile size.** Increase the row count from 32 to 33. A single extra row changes how much space the kernel reserves.
+The model predicts distant patches in groups. We use their prediction order to place them side by side in memory. The GPU can then write each group as a range. The tour advances automatically and holds briefly at the first finish and the first changed token.
 
-Press **F** for fullscreen and **Space** to pause or resume playback. Measurement details under each experiment identify the workload, hardware and timing method.
+1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner also prepares the positions for each step in advance.
+2. **All nine.** Watch the same input pass through nine implementations. Select a row to see its time and compare its output with the baseline.
+3. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
+4. **GPU time.** Replaying a recorded sequence of operations closes gaps between launches. Warm image latency falls from 223.37 to 58.66 ms on the H20.
+5. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
+6. **Tokens.** In the featured Samoyed, the baseline and fused reader first differ at one position in step 8. By step 32, 176 of 256 token positions differ.
+
+Use **Full screen** or **F** for a presentation. Adjusting a control pauses the tour. **Resume tour** returns to guided playback. **All experiments** opens the complete collection, including comparisons across devices, batch sizes and generation schedules.
 
 ## What the clocks measure
 
@@ -23,11 +26,13 @@ Press **F** for fullscreen and **Space** to pause or resume playback. Measuremen
 | Close-up | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
 | Batches | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 
-The first recordings timed most steps just before sampling. The next timestamp confirms that the preceding group finished. The display gives both bounds and reveals the lower count. **Same step** compares the exact token IDs at a common point in the prediction order. The pictures reveal pieces of the final decoded image. The model decodes the complete grid once.
+The six subjects were selected for visibility before timing. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
+
+The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 
 ## Save and reopen a run
 
-On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Save run** from the source menu. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
+On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Recordings** → **Open or save a run** → **Save run**. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
 
 ## Use the local trace viewer
 
