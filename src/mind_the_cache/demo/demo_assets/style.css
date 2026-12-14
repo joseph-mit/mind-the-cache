@@ -1066,11 +1066,13 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 .titleCopy h1{font:400 clamp(42px,min(6.5cqw,11cqh),100px)/1.09 Georgia,serif;letter-spacing:-.06em;margin:3cqh 0 2.2cqh}
 .titleCopy h1 em{color:#b6d9ff}
 .titleCopy p{max-width:min(41cqw,536px);font-size:clamp(1rem,1.4cqw,1.4rem);line-height:1.47;color:#e2edff}
-.titleFigures{display:flex;gap:min(3cqw,46px);margin:4cqh 0 1.9cqh}
+.titleCopy .titleScope{margin-top:1.5cqh}
+.titleScope strong{color:white;font-weight:650}
+.titleFigures{display:flex;gap:min(3cqw,46px);margin:3cqh 0 1.9cqh}
 .titleFigures>div{border-top:1px solid #acc1e298;padding-top:1cqh;width:min(18.5cqw,238px)}
 .titleFigures b{display:block;font:400 clamp(45px,min(5.2cqw,9cqh),82px)/1.07 Georgia,serif;letter-spacing:-.042em;color:#c7e2ff}
 .titleFigures span{display:block;line-height:1.29;font-size:clamp(.9rem,1.31cqw,1.19rem);margin-top:1cqh}
-.titleCopy small{color:#bdcee7;display:block;font-size:clamp(.79rem,1cqw,.96rem)}
+.titleCopy small{max-width:min(46cqw,535px);color:#bdcee7;display:block;font-size:clamp(.79rem,1cqw,.96rem)}
 .titleCopy .row{margin-top:4cqh;gap:1.5cqw}
 #skipTitle{font-size:1rem;background:#101e336b}
 #skipTitle:hover{background:#ffffff22}
@@ -1127,13 +1129,13 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
 .openingText{gap:clamp(8px,1.45cqh,14px)}
 .intro .evidenceLink{display:inline;color:white;line-height:inherit;font-weight:650;text-decoration:underline;text-decoration-color:#8eb6ee;text-underline-offset:3px}
 .intro .evidenceLink:hover{color:#c3daff;text-decoration-color:white}
-.intro .openingText p{max-width:min(42cqw,530px);font-size:clamp(.96rem,min(1.32cqw,2.72cqh),1.18rem);line-height:1.35}
+.intro .openingText p{max-width:min(42cqw,530px);font-size:clamp(.96rem,min(1.32cqw,2.67cqh),1.18rem);line-height:1.33}
 .scorecard{display:flex;gap:clamp(12px,2.2cqw,32px)}
 .scorecard button{display:grid;text-align:left;justify-items:start;gap:2px;border-top:1px solid #6e8aac;padding-top:8px;color:#fff}
 .scorecard button:hover{border-color:#ff8f84;color:#bcd9ff}
 .scorecard span{font-size:clamp(.83rem,1.09cqw,1.02rem);color:#c7dbf5;font-weight:450}
 .scorecard strong{font-size:clamp(.98rem,1.43cqw,1.31rem);font-weight:590;letter-spacing:-.015em}
-.intro .openingText .condition{font-size:clamp(.77rem,1.01cqw,.92rem);color:#c0d5ed;margin-top:-.6cqh}
+.intro .openingText .condition{font-size:clamp(.77rem,1cqw,.9rem);color:#c0d5ed;margin-top:-.6cqh}
 .film button[data-family]{border-left:3px solid #3979d0}
 .film button[data-family="read"]{border-color:#0c887d}
 .tableline[data-family]{border-left:3px solid #3979d0}
@@ -1168,12 +1170,12 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
  .titleShot:after{background:linear-gradient(0deg,#061225 2%,transparent 72%)}
  .titleCopy{width:100%;margin:0}
  .titleCopy h1{margin:1.7cqh 0;font-size:9.3cqw}
- .titleCopy p{max-width:none;font-size:1rem}
+ .titleCopy p{max-width:none;font-size:1rem;line-height:1.35}
  .titleFigures{gap:5cqw;margin:2.6cqh 0 1.5cqh}
  .titleFigures>div{flex:1}
  .titleFigures b{font-size:11cqw}
  .titleFigures span{font-size:3.34cqw}
- .titleCopy small{font-size:2.94cqw}
+ .titleCopy small{max-width:100%;font-size:3.1cqw}
  .titleCopy .row{gap:12px;margin-top:2.9cqh}
  #skipTitle{font-size:.9rem;padding-inline:9px}
  .intro{padding:0 6vw 2.1cqh;gap:1.3cqh}

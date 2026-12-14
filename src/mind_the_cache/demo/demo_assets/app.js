@@ -111,7 +111,7 @@ function highlights(){
   const changed=compareIDs(b.tokens[0],f.tokens[0],schedule(r.groups,r.order)).changed.length;
   return `<div class="highlights">
     ${link("activity","<b>3.81×</b><span>vs. eager PyTorch<strong>See GPU replay →</strong></span>")}
-    ${link("search","<b>9.5%</b><span>less time vs. best of 8<strong>See code search →</strong></span>")}
+    ${link("search","<b>9.5%</b><span>less time per image<strong>Winning edits →</strong></span>")}
     ${link("proof","<b>50,000</b><span>image pairs tested<strong>Check quality →</strong></span>")}
     ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>With fusion →</strong></span>")}
   </div>`;
@@ -140,7 +140,7 @@ function footer(){
   const [next,label]=guided?(chapters[chapter+1]||["findings","Results"]):(route[i+1]||["results","Experiments"]);
   const back=guided?chapter>0:i>0;
   const bar=guided?`<div class="tourControls">
-    <span class="tourStep">Demo · ${chapter+1} of ${chapters.length}</span>
+    <span class="tourStep">${chapters===further?"GPUs &amp; batches":"Demo"} · ${chapter+1} of ${chapters.length}</span>
     ${btn("pauseTour",ico("play")+"Resume demo","pauseTour")}
     <progress id="tourProgress" max="${tourLength}" value="${chapterStarts[chapter]}" aria-label="Tour progress"></progress>
     <span id="timeLeft">Paused</span>
@@ -180,7 +180,7 @@ function results(){
     pairs:"full",retriever:"stack",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
   const visitedMark=k=>visited.has(k)?`<span class="seen" aria-label="Explored">${ico("check")}</span>`:"";
   const title="What would you like to see?";
-  const summary="Play the two demos in order, or choose a result below.";
+  const summary="Watch how we sped up one image, then see how the winner changes with the GPU and batch size.";
   $("main").innerHTML=`<div class="screen catalog">
     <div class="bar"><div><h1>${title}</h1><p>${summary}</p></div><div class="row tours">${btn("watchAgain",ico("play")+"Watch the demo · 60 s","solid")}${btn("deeper",ico("play")+"GPUs &amp; batches · 50 s","secondary")}</div></div>
     <div class="collection">${sections.map(([heading,items],i)=>{
@@ -226,7 +226,7 @@ function findings(){
       <div class="takeaway">
         <div class="eyebrow"><i></i>${extras?"Hardware and workload":"Your race · "+names[subject]}</div>
         <h1>${extras?"The fastest method depends on the job.":speed+"× as fast. Every pixel matched."}</h1>
-        <p>${extras?"At 24 images per batch, fusing attention saved time on the A100 and cost time on the H20. Benchmark both readers on the GPU you plan to use.":"The search winner cut the wait from "+two(base.total)+" to "+two(win.total)+" ms. A different change, fusing attention, altered "+diff.changed.length+" of 256 predictions."}</p>
+        <p>${extras?"At 24 images per batch, fusion saved 18.0% on the A100 and took 7.2% longer on the H20. Benchmark both readers on the GPU you plan to use.":"The search winner cut the wait from "+two(base.total)+" to "+two(win.total)+" ms. A different change, fusing attention, altered "+diff.changed.length+" of 256 predictions."}</p>
         <div class="row">${btn("continueDemo",ico("play")+(extras?"Replay the race · 60 s":"GPUs &amp; batches · 50 s"),"solid")}
         ${link("results","All experiments","secondary")}</div>
         <small>${extras?"One GPU at a time · Compare identical workloads within each experiment":"Recorded on "+gpuLabel(r)+" · 32 steps · One image per method"}</small>
@@ -259,12 +259,13 @@ function showIntro(){
     <div class="titleCopy">
       <div class="eyebrow"><i></i>Mind the Cache · MIT TinyML</div>
       <h1>We made <em>LPD</em> faster.</h1>
-      <p>Locality-aware Parallel Decoding (LPD) generates images in groups of patches. We changed how the GPU stores and reuses each group.</p>
+      <p>In Locality-aware Parallel Decoding (LPD), updating GPU memory took longer than computing attention. We found a way to plan the writes before drawing a single patch.</p>
+      <p class="titleScope">We tested <strong>nine implementations</strong> and checked image quality on <strong>50,000 pairs</strong>.</p>
       <div class="titleFigures">
         <div><b>33.1%</b><span>less time per image<br>than released LPD</span></div>
         <div><b>3.81×</b><span>as fast as eager PyTorch<br>with GPU replay</span></div>
       </div>
-      <small>Two experiments on one NVIDIA H20 · 20 steps after setup</small>
+      <small>Both tests measured time per image on an NVIDIA H20, excluding setup.</small>
       <div class="row">
         ${btn("startMovie",$("begin").innerHTML,"bright",'aria-label="Watch the demo · 60 s"')}
         ${btn("skipTitle","Go to home →","glass")}
@@ -317,18 +318,18 @@ function home() {
       <div class="opening">
       <div class="openingText">
       <h1>We made LPD faster.<br><em>33.1% less time per image.</em></h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. They sit side by side in GPU memory. We write each group as one range and replay the GPU steps for new images.</p>
-      <p class="discovery">We also built ${link("transfer","two attention kernels","evidenceLink")}. At 24 images per batch, switching GPUs reversed which one was faster.</p>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. We noticed that their memory slots are consecutive. Two addresses tell the GPU where to write the entire group.</p>
+      <p class="discovery">We built ${link("transfer","two attention kernels","evidenceLink")} and replayed GPU operations across images. Our ${link("search","code search","evidenceLink")} beat the best of eight handwritten versions.</p>
       <div class="scorecard">
         ${btn("originalScore",'<span>Released LPD → our cache</span><strong>242.49 → 162.27 ms</strong>')}
         ${link("activity",'<span>Eager PyTorch → our replay</span><strong>223.37 → 58.66 ms</strong>')}
       </div>
-      <p class="condition">Two H20 experiments · One image · 20 steps after setup</p>
+      <p class="condition">Both tests measured time per image on an NVIDIA H20, excluding setup.</p>
       </div></div>
       <div class="beginDemo" role="group" aria-label="Watch or explore">
         <div class="coverFilms">
           ${btn("begin",'<span class="playDisc">'+ico("play")+'</span>Watch the demo<span class="duration">60 s</span>',"bright",'aria-label="Watch the demo · 60 s"')}
-          ${btn("deeper",ico("play")+'GPUs &amp; batches<span class="duration">50 s</span>',"",'aria-label="GPUs &amp; batches · 50 s"')}
+          ${btn("deeper",ico("play")+'GPUs &amp; batches<span class="duration">50 s</span>',"",'aria-label="GPUs &amp; batches · 50 s" title="Compare 1 and 64 images, switch GPUs and see which changes saved time."')}
         </div>
         <div class="coverLinks">
           ${btn("quick",ico("stack")+"Race all nine")}
