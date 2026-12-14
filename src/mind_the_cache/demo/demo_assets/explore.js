@@ -121,13 +121,13 @@ function context(){
     text("gain",Math.abs(priors[1]-priors[0])+" links differ");
     priors.forEach((n,i)=>{
       text("prior"+i,n+" earlier patches");
-      drawGrid("context"+i,ref().images[sampleIndex],plan,0,{focus:p});
-      const im=loadImage(ref().images[sampleIndex]);
+      drawGrid("context"+i,visualSource(),plan,0,{focus:p});
+      const im=loadImage(visualSource());
       if(!im.naturalWidth)return;
-      const ctx=$("context"+i).getContext("2d"),d=im.naturalWidth/16;
+      const ctx=$("context"+i).getContext("2d"),crop=squareCrop(im),d=crop.size/16;
       for(let pos=0;pos<n;pos++){
         const loc=plan.order[pos],x=loc%16,y=loc>>4;
-        ctx.drawImage(im,x*d,y*d,d,d,x*40,y*40,40,40);
+        ctx.drawImage(im,crop.x+x*d,crop.y+y*d,d,d,x*40,y*40,40,40);
         if(pos>=priors[1-i]){ctx.strokeStyle="#1693ff";ctx.lineWidth=5;ctx.strokeRect(x*40+3,y*40+3,34,34)}
       }
     });

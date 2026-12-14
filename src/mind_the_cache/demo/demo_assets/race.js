@@ -38,17 +38,20 @@ function race(){
   const goal=Math.min(...rows.map(r=>r.total)), end=Math.max(...rows.map(r=>r.total)), leader=rows.find(r=>r.total===goal);
   const b=rows[0], delta=actual?rows.slice(1).map(x=>compareIDs(b.tokens[k],x.tokens[k],layout)):null;
   const stable=actual&&delta.every(x=>x&&!x.changed.length);
+  const canIllustrate=illustrated()&&(!actual||(!pair&&stable));
+  let photo=canIllustrate;
   const message=chapter>=0?
-    "The baseline lists each memory address. Range writes specify just the endpoints. The search winner also plans the writes ahead. All three start together on this clock.":actual?
-    (scheduled?"Each method ran separately on the same GPU. Compare progress at the same time, or choose Same step to check whether the predictions match.":"The clock shows each method’s progress. Choose Same step to compare predictions at the same point in generation."):
+    "The baseline lists each address. Range writes specify the endpoints. The search winner also plans the writes in advance.":actual?
+    (scheduled?"The baseline lists each address. Range writes specify the endpoints. Compare progress at the same time or predictions at the same step.":"The clock shows each method’s progress. Choose Same step to compare predictions at the same point in generation."):
     "First reuse memory and prepare the attention masks. Then replace a list of addresses with a single range. The clock shows how much time each change saves.";
   const more=chapter>=0||!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
     backend?btn("raceMore","Run all nine","solid"):link("nine","Recorded nine","solid");
   screen(actual?"Which version finishes first?":"Can better memory use shorten the wait?",message,
-    actual?runLabel():"H20 · One image · 20 steps · 7 blocks · Median times include decoding",`
+    actual?runLabel():"H20 · One image · 20 steps · Median of 7 blocks · Photo illustrates the measured total times",`
     <div class="racebox">
       <div class="bar">
         ${segment("alignment",[["time","Same time"],["step","Same step"]],"time","Playback alignment")}
+        ${canIllustrate&&actual?segment("pictureMode",[["photo","Photo illustration"],["output","GPU output"]],"photo","Image source"):""}
         <div class="row">${samplePicker()}${!actual?'<small>Measured times · Illustrative reveal</small>':!scheduled?'<small>Ranges show how many patches could be ready</small>':btn("saveRace",ico("save")+"Save","quiet")}</div>
       </div>
       <div id="lanes" class="lanes ${rows.length===2?"two":""}">
@@ -86,7 +89,7 @@ function race(){
       const amount=count===upper?count:count+"–"+upper;
       if(i===0&&count<256&&actual)baseLeft=count===upper?String(256-count):`${256-upper}–${256-count}`;
       const marks=byStep&&actual&&i>0?delta[i-1].changed.filter(p=>layout.when[p]<=step):[];
-      drawGrid("c"+i,r.src,layout,step,{marks});
+      drawGrid("c"+i,photo?PORTRAITS[subject]:r.src,layout,step,{marks});
       $("lane"+i).classList.toggle("ready",done);
       $("progress"+i).style.width=(100*(byStep?time/layout.n:Math.min(1,time/r.total)))+"%";
       text("detail"+i,byStep&&actual&&i?`${marks.length} of ${count} differ`:done?"Image decoded":
@@ -106,9 +109,13 @@ function race(){
       const remaining=left>0?(baseLeft?`${baseLeft} patches and ${left.toFixed(1)} ms left for the baseline.`:`${left.toFixed(1)} ms left for the baseline.`):"The other runs are still finishing.";
       msg=result(leader.name+" finished first.",remaining);
     }else msg=result(rows.length===2?"One clock, two methods.":"One clock, three methods.",
-      actual?"The clock runs in slow motion. Each step reveals part of the final image.":"The recorded totals set the pace. The patches illustrate the prediction order.");
+      actual?(photo?"Each photograph follows the steps timed on the GPU. Select GPU output to see the generated images.":"The clock runs in slow motion. Each step reveals part of the final image."):"The recorded totals set the pace. The patches illustrate the prediction order.");
     if(lastMessage!==msg){$("outcome").innerHTML=msg;lastMessage=msg}
   }
+  if($("pictureMode"))bindSegment("pictureMode",mode=>{
+    photo=mode==="photo";
+    update(time);
+  });
   function toggle(){
     if(anim){stop();return}
     const limit=byStep?layout.n:end;
@@ -147,6 +154,7 @@ function nine() {
   const data=fullRun(),fresh=data===record,k=fresh?sampleIndex:0;
   const source=fresh?runLabel(data):"Separate recording · "+runLabel(data).replace(/^Recorded · /,"");
   const layout=schedule(data.groups,data.order);
+  const pictureRace=illustrated()&&fresh;
   const items=ids.map(id=>({id,ms:data.rows.find(r=>r.id===id).total}));
   const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
   const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
@@ -188,7 +196,7 @@ function nine() {
       if(grid) {
         const r=data.rows[i];
         const [lo,hi]=progressAt(r,layout,n,data.boundary);
-        drawGrid("film"+i,r.images[k],layout,lo);
+        drawGrid("film"+i,pictureRace&&chapter>=0?PORTRAITS[subject]:r.images[k],layout,lo);
         const done=n>=r.total;
         $("film"+i).parentNode.classList.toggle("finished",done);
         text("state"+i,done?"Ready":lo===layout.n?"Decoding":layout.offsets[lo]+(lo!==hi?"–"+layout.offsets[hi]:"")+" / 256");
@@ -207,6 +215,11 @@ function nine() {
     grid=on;
     $("numbers").hidden=grid;$("film").hidden=!grid;
     text("viewNine",grid?"Timings":"Image grid");
+    if(pictureRace&&chapter>=0){
+      document.querySelector(".lede p").textContent=grid?
+        "Each copy of the photograph follows a different GPU recording. All nine start together. The times include decoding.":
+        "The fastest method is selected below. Its image comes from the GPU. Select another row to inspect that method.";
+    }
     frame(t);
   }
   $("viewNine").onclick=()=>view(!grid);

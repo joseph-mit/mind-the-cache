@@ -3,12 +3,12 @@
 function cache() {
   const fromRun=liveData();
   const layout=fromRun?schedule(record.groups,record.order):plan;
-  const image=fromRun?ref().images[sampleIndex]:preview(subject);
+  const image=visualSource();
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
   screen("One range replaces a list of addresses",
     "The cache stores clues for later predictions. We place patches in prediction order, so the GPU can write a group in one range. Select a patch to see its address.",
-    fromRun?runLabel():"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
+    fromRun?(illustrated()?"Photo illustration · "+runLabel():runLabel()):"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
       <div class="explain">
@@ -154,7 +154,7 @@ function difference(){
   const start=earliest(counts), N=counts.length;
   const label=esc(runSubject(data));
   screen(start?`${label} · The first change appears at step ${start}`:`${label} · All 256 tokens match`,
-    "Each token represents a patch. Changing the order of calculations can affect rounding. Once the model samples a different token, later patches see different clues.",
+    "These are the generated images. Each token represents a patch. Small rounding differences can change one token, giving every later prediction a different set of clues.",
     runLabel(data),`
     <div class="drift">
       <div class="bar"><div class="row">${options("reading","Compare with baseline",choices.map(id=>[id,methods[id][0]]),reading)}${data===record?samplePicker():""}</div>

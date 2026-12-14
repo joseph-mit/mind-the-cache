@@ -30,7 +30,7 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | Split attention | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
 | Batches | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 
-We chose six recordings for visual clarity. The opening image and the baseline in each comparison come from the same run. The photographs on the experiment cards are illustrations. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
+The opening photograph illustrates the order in which the model predicts patches. Choose **GPU output** in the race to see the generated image. Image pairs, first difference and close-up always show model outputs. The measurements come from six runs selected for visual clarity. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.
 
 The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on the CPU. **Step replay** records GPU operations for repeated use. The [batch experiment](https://joseph-mit.github.io/mind-the-cache/#throughput) compares sampling rates after warmup. The [setup experiment](https://joseph-mit.github.io/mind-the-cache/#payback) includes preparation and image decoding, with batch size fixed at one.
 
@@ -73,3 +73,7 @@ A trace is one JSON file with schema `mind-the-cache.demo-trace.v1`:
 
 The server validates every trace when it starts and stops with the reason if one is
 malformed. `pytest tests/demo` checks the validation, the class mapping and the server.
+
+## Photographs
+
+The tiger, scarlet macaw and Samoyed also appear in the [opening illustration](figures/hero.svg). The [loggerhead turtle](https://commons.wikimedia.org/wiki/File:FGBNMS_Loggerhead_Turtle_(48779583252).jpg) is a public domain photograph from NOAA. [Portland Head lighthouse](https://commons.wikimedia.org/wiki/File:Portland_Head_lighthouse.jpg) is by Kimmann, released under CC0.

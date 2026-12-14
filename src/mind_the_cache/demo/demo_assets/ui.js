@@ -9,7 +9,7 @@ const number = n => Math.round(n).toLocaleString("en-US");
 const ms = n => n>=10000 ? (n/1000).toFixed(2)+" s" : number(n)+" ms";
 const pct = n => (100*n).toFixed(1)+"%";
 const cap = name => name.charAt(0).toUpperCase()+name.slice(1);
-const photos = {...GALLERY,...PAIRS};
+const photos = PAIRS;
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 const artwork = new Map();
 const paths = {
@@ -91,11 +91,17 @@ function pickCell(canvas,selected,fn) {
     if(delta){e.preventDefault();e.stopPropagation();fn(clamp(selected()+delta,0,255))}
   };
 }
+function squareCrop(im) {
+  const size=Math.min(im.naturalWidth,im.naturalHeight);
+  const x=(im.naturalWidth-size)*(im.src===PORTRAITS[96] ? .9 : .5);
+  return {x,y:(im.naturalHeight-size)/2,size};
+}
 function drawGrid(id,src,layout,step,{focus=-1,light=false,marks=[],fresh=false,dim=false}={}) {
   const canvas=$(id), pic=loadImage(src);
   paint(canvas,pic,(ctx,im)=>{
     const size=canvas.width/16;
-    ctx.drawImage(im,0,0,canvas.width,canvas.height);
+    const crop=squareCrop(im);
+    ctx.drawImage(im,crop.x,crop.y,crop.size,crop.size,0,0,canvas.width,canvas.height);
     const box=p=>[p%16*size,(p>>4)*size];
     for (let p=0;p<256;p++) {
       const [x,y]=box(p), s=layout.when[p];
