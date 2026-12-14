@@ -137,6 +137,8 @@ main:not(.home){background:linear-gradient(180deg,#f4f7fb 0,#fff 36%,#fcfdff 90%
 .sections .sel span{color:#b6d3fe}
 .sections.chapters .sel:after{content:"";position:absolute;bottom:0;background:#f77764;width:35%;height:3px}
 .directory{grid-template-rows:auto auto 1fr;gap:clamp(17px,4dvh,42px);padding-block:clamp(20px,5dvh,66px)}
+.repoLink{font-size:.94rem;color:#244e85;text-underline-offset:4px;white-space:nowrap}
+.repoLink:hover{color:var(--blue)}
 .discover,.topics{display:grid;gap:1.7vw;grid-template-columns:repeat(3,1fr)}
 .discover button{display:grid;justify-content:start;align-content:start;gap:6px;border-top:1px solid #9eafc6;padding-top:1.8dvh}
 .discover button:hover{border-color:#1761bf}
