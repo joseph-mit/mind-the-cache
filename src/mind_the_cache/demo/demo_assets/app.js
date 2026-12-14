@@ -17,6 +17,7 @@ let firstVisit=!location.hash||location.hash==="#home";
 let subject=292, page="home", section=0, goAuto=false;
 const visualSource=()=>PORTRAITS[subject];
 const photoLabel=()=>esc(names[subject])+" · Photo illustration";
+const tabLabel=(key,label)=>key==="nine" && record.rows.length<ids.length?"Timings":label;
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
 const overview=[
@@ -111,7 +112,7 @@ function highlights(){
   const changed=compareIDs(b.tokens[0],f.tokens[0],schedule(r.groups,r.order)).changed.length;
   return `<div class="highlights">
     ${link("activity","<b>3.81×</b><span>vs. eager PyTorch<strong>See GPU replay →</strong></span>")}
-    ${link("search","<b>9.5%</b><span>less time per image<strong>Winning edits →</strong></span>")}
+    ${link("search","<b>9.5%</b><span>less time per image<strong>LLM search →</strong></span>")}
     ${link("proof","<b>50,000</b><span>image pairs tested<strong>Check quality →</strong></span>")}
     ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>With fusion →</strong></span>")}
   </div>`;
@@ -147,7 +148,7 @@ function footer(){
   </div>`:`<span class="routeCount">${sections[section][0]} · ${i+1} of ${route.length}</span>`;
   $("foot").innerHTML=`<div class="footrow">
     ${btn("back",back?"Previous":"Home","quiet")}${bar}
-    ${btn("forward","Next · "+label,"solid forward")}
+    ${btn("forward","Next · "+tabLabel(next,label),"solid forward")}
   </div>`;
   $("back").onclick=()=>guided?openChapter(chapter-1):go(back?route[i-1][0]:"home");
   $("forward").onclick=()=>{
@@ -156,10 +157,9 @@ function footer(){
   };
   if(guided)$("pauseTour").onclick=()=>playing?pauseTour():resumeTour();
 }
-function screen(title,description,tag,html,tools="") {
+function screen(title,description,tag,html,tools="",noteKey=showingStudy?"race":page) {
   const items=sections[section][1];
-  const noteKey=showingStudy?"race":page;
-  const tabs=items.map(([k,label])=>link(k,label,page===k?"sel":"")).join("");
+  const tabs=items.map(([k,label])=>link(k,tabLabel(k,label),page===k?"sel":"")).join("");
   $("main").innerHTML=`<div class="screen">
     <nav class="sections" aria-label="${sections[section][0]} experiments">${tabs}</nav>
     <div class="lede"><div><h1>${title}</h1><p>${description}</p></div>${tools}</div>
@@ -172,7 +172,7 @@ function results(){
   const artwork=[292,88,258,437].map(k=>PORTRAITS[k]);
   const actions={
     race:"Watch the race",proof:"Check all 65,536 pixels",study:"See the 33.1% saving",runs:"Choose a recording",
-    nine:"See all nine methods",guide:"Learn how LPD works",cache:"Follow a patch into memory",activity:"See why replay is 3.81× faster",payback:"When does setup pay off?",
+    nine:record.rows.length===ids.length?"See all nine methods":"Compare this run’s methods",guide:"Learn how LPD works",cache:"Follow a patch into memory",activity:"See why replay is 3.81× faster",payback:"When does setup pay off?",
     difference:"Find the first change",pairs:"Inspect a patch",retriever:"Test split attention",throughput:"Race 1 vs. 64 images",sweep:"Try seven batch sizes",
     transfer:"See when fusion wins",tile:"Cross the 32-row limit",context:"Regroup the patches",budget:"Fit more steps in 217 ms",search:"See which edits won"
   };
@@ -318,7 +318,7 @@ function home() {
       <div class="openingText">
       <h1>We made LPD faster.<br><em>33.1% less time per image.</em></h1>
       <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. We noticed that their memory slots are consecutive. Two addresses tell the GPU where to write the entire group.</p>
-      <p class="discovery">We built ${link("transfer","two attention kernels","evidenceLink")} and replayed GPU operations across images. Our ${link("search","code search","evidenceLink")} beat the best of eight handwritten versions.</p>
+      <p class="discovery">We built ${link("transfer","two attention kernels","evidenceLink")} and replayed GPU operations across images. Our ${link("search","LLM search","evidenceLink")} beat the best of eight handwritten versions.</p>
       <div class="scorecard">
         ${btn("originalScore",'<span>Released LPD → our cache</span><strong>242.49 → 162.27 ms</strong>')}
         ${link("activity",'<span>Eager PyTorch → our replay</span><strong>223.37 → 58.66 ms</strong>')}
@@ -336,7 +336,7 @@ function home() {
           ${btn("replayIntro",ico("again")+"Replay intro")}
         </div>
       </div>
-      <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
+      <div class="choose"><span>${sourceMode==="recorded"?"Choose a subject":"Recorded subjects"}</span><strong>${names[subject]}</strong></div>
       <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
     </div>
     </div>`;
@@ -425,9 +425,9 @@ function proof() {
         <p class="pairnote"><strong>Quality at scale.</strong> In a separate test, all 2,048 numbers used to score image quality matched for each of 50,000 image pairs.</p>
       </div>
     </div>`);
-  function choose(j) {
+  function choose(j,activate=true) {
     i=(j+list.length)%list.length;
-    if(subject!==list[i] || (sourceMode==="recorded" && record!==recordings.get(list[i]))){
+    if(activate){
       subject=list[i];
       settings.cid=subject; settings.seed=defaultSeed(subject);
       useRecording();
@@ -443,7 +443,7 @@ function proof() {
   all("[data-check]").forEach((b,j)=>b.onclick=()=>choose(j));
   $("nextImage").onclick=$("advanceImage").onclick=()=>choose(i+1);
   swipe($("proofImg"),d=>choose(i+d));
-  choose(i<0?0:i);
+  choose(i<0?0:i,false);
 }
 function swipe(el,fn) {
   let start;
@@ -470,7 +470,7 @@ function guide(){
   };
   screen("How LPD draws an image",
     "Locality-aware Parallel Decoding (LPD) predicts a group of patches at a time. Each patch gets a code called a token. A cache stores clues from earlier groups. A decoder turns the 256 tokens into pixels.",
-    photoLabel()+' · <a class="repoLink" href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Original LPD paper</a>',`
+    (showOutput()?"Baseline · "+imageLabel()+" · "+esc(runSubject(record)):photoLabel())+' · <a class="repoLink" href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Original LPD paper</a>',`
     <div class="primer">
       <div class="progression">
         ${[6,12,17,20].map(n=>`<div>${board("example"+n,"Illustration at step "+n)}<span>Step ${n}</span></div>`).join("")}
@@ -481,7 +481,7 @@ function guide(){
   const data=record,layout=schedule(data.groups,data.order);
   const stages=[6,12,17,20];
   const checkpoints=stages.map(n=>Math.max(1,Math.round(n*layout.n/20)));
-  const image=visualSource();
+  const image=runImage(ref());
   stages.forEach((n,i)=>{
     const title="Step "+checkpoints[i];
     const canvas=$("example"+n);
@@ -494,7 +494,16 @@ function guide(){
     stages.forEach((n,i)=>$("example"+n).classList.toggle("inFocus",i===focus));
   };
   currentDraw();
-  all("[data-explain]").forEach(b=>b.onclick=()=>{methodIndex=ids.indexOf(b.dataset.explain);go("nine")});
+  all("[data-explain]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.explain;
+    if(!rowFor(id)){
+      pop(methods[id][0],`<p>${methods[id][1]}</p><p>This method was not timed in the selected run.</p>`+
+        (backend?btn("measureAll","Run all nine","solid"):""));
+      if($("measureAll"))$("measureAll").onclick=extendRun;
+      return;
+    }
+    methodIndex=ids.indexOf(id);go("nine");
+  });
 }
 function fullscreen(){
   if(document.fullscreenElement)document.exitFullscreen();
@@ -520,8 +529,9 @@ document.addEventListener("click",e=>{
   if(b.dataset.go){
     if(b.dataset.go==="race")compareID=null;
     if(b.dataset.go==="pairs" && page==="findings")reading="fused_reader";
-    if(page==="home" && b.dataset.go!=="home")useRecording();
-    if(b.dataset.go==="difference" && page!=="pairs")reading="fused_reader";
+    // The fusion statistic on Home always describes the featured recording.
+    if(page==="home" && b.closest(".highlights") && b.dataset.go==="difference")useRecording();
+    if(b.dataset.go==="difference" && !["pairs","retriever","difference"].includes(page))reading="fused_reader";
     go(b.dataset.go,["race","nine","difference","study","activity"].includes(b.dataset.go))
   }
   else pop("Measurement details",notes[b.dataset.note]());

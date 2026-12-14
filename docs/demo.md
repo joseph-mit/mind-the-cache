@@ -4,7 +4,7 @@
 
 Choose **Samoyed** on the MIT site and press **Race nine live**. The server runs each method separately so the nine implementations can use the same GPU without competing with one another. The browser plays their timings side by side. Open **Compare → Close-up** and switch from **Range writes** to **Fused reader** to see where the predictions first differ.
 
-The photograph illustrates progress. The model receives a class label and a seed. The token and pixel comparisons use the images it actually generated. You can save those outputs with the run.
+Home and the guided tour use photographs to illustrate prediction order. The model receives a class label and a seed. Live races and reopened runs show the images each method generated. In **Compare**, you can inspect those outputs for the six recordings as well.
 
 [![Open live interactive demo on MIT’s GPU.](figures/web/live-interactive-demo.svg)](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
 
@@ -24,7 +24,11 @@ The model predicts distant patches in groups. LPD already stores each group in c
 
 **GPUs & batches** takes 50 seconds. It compares one image with 64, switches GPUs and shows how adding a single row doubles the space reserved for a calculation. The last two experiments change which patches can see one another and examine the edits found by program search.
 
-The four sections stay visible as the demo plays. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** follows the selected image from its first differing token to a [close-up](https://joseph-mit.github.io/mind-the-cache/#pairs). A separate [golden retriever experiment](https://joseph-mit.github.io/mind-the-cache/#retriever) compares three versions of split attention. **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
+The four sections stay visible as the demo plays. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** follows the selected image from its first differing token to a [close-up](https://joseph-mit.github.io/mind-the-cache/#pairs). **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
+
+In [Split attention](https://joseph-mit.github.io/mind-the-cache/#retriever), the two images come from the baseline and fixed-tile reader in the selected run. For the recorded Samoyed, 77 of 256 tokens differ, starting at step 15. The three-method race omits this reader. Choose **Run all nine** or open a nine-method recording to see the comparison.
+
+**Three variants on L40S** opens a separate experiment on a golden retriever. The maps show where fixed tiles, tuned tiles and two kernels disagree with the same baseline. Choose **Back to selected run** to return to your subject and batch position.
 
 Use **Full screen** or **F** for a presentation. Adjusting a control pauses the tour. **Resume demo** returns to guided playback. **All 19 experiments** opens the complete collection, including comparisons across devices, batch sizes and generation schedules.
 
@@ -35,7 +39,8 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | Six subjects, nine implementations each | RTX PRO 6000 Blackwell Max-Q, one image, 32 steps | One measured request per method, including decoding. The page compares token IDs and the RGB bytes of the final images. |
 | H20 study and GPU activity | [H20 timing blocks and traces](reproduce.md) | Separate controlled experiments. The 3.81× speedup compares warm, single-image requests with weights loaded. |
 | First difference and close-up | Selected run, same input and random draws | Inspect matching coordinates or jump to each changed token. |
-| Split attention | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
+| Split attention | Selected run, baseline and fixed tiles | Red squares locate different token IDs. Timings cover the entire batch. |
+| Three variants on L40S | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Golden retriever, seed 0, 20 steps. Clocks give medians across five timing blocks. |
 | Throughput | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 | [Batch sizes](https://joseph-mit.github.io/mind-the-cache/#sweep) | H20, seven batch sizes, 20 steps | Time per decoded image for direct, fused and PyTorch attention. |
 

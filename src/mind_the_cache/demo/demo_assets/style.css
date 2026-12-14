@@ -604,7 +604,7 @@ body{overflow:hidden}
 }
 
 [hidden]{display:none!important}
-.film{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.9cqh 2.5cqw;flex:1;min-height:0}
+.film{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(var(--rows,3),minmax(0,1fr));gap:1.9cqh 2.5cqw;flex:1;min-height:0}
 .film button{justify-content:flex-start;gap:1.6cqw;min-height:0;padding:0 1.1cqw 0 0;border-radius:10px;background:#f4f7fc}
 .film button:hover{background:#e4eeff}
 .film canvas{border-radius:9px;height:100%;width:auto;max-width:53%;object-fit:contain}
@@ -1193,4 +1193,53 @@ img[data-subject="96"],.nine .methodStat img[data-subject="96"]{object-position:
  .scorecard button{padding-top:4px;gap:2px}
  .scorecard strong{font-size:.96rem}
  .scorecard span{font-size:.78rem}
+}
+
+/* Compare the same patch in two generated images and their magnified regions. */
+.splitMissing{max-width:38rem;align-self:center;text-align:center}
+.splitMissing p{margin:1rem auto 1.4rem;line-height:1.5}
+.splitMissing .row{justify-content:center;flex-wrap:wrap}
+.studyMaps{width:100%}
+.studyMaps .legend .past{background:#d9e5f7}
+.studyMaps .legend .diff{background:#df4645}
+.readerMaps{display:grid;align-self:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw;min-height:0}
+.readerMaps article{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;gap:1.6cqh;
+  justify-items:center;text-align:center}
+.readerMaps h3{font-size:clamp(1rem,1.8cqw,1.35rem)}
+.readerMaps p{font-size:.91rem;line-height:1.25;margin:3px auto 0;color:var(--muted);max-width:34ch}
+.readerMaps article>div:first-child p{min-height:2.5em}
+.readerMaps canvas{align-self:center;cursor:crosshair;height:100%;width:auto;max-width:100%;
+  max-height:29cqw;aspect-ratio:1}
+.readerMaps strong{color:#b72930}
+@media(max-width:680px) and (orientation:portrait){
+  .readerMaps{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:1.2cqh}
+  .readerMaps article{grid-template-columns:minmax(0,1fr) 60%;grid-template-rows:auto auto;
+    text-align:left;align-content:center;justify-items:start;gap:3px 3cqw}
+  .readerMaps canvas{grid-column:1;grid-row:1/3;justify-self:center;height:min(34cqw,19cqh);max-height:none}
+  .readerMaps article>div:first-child p{min-height:0}
+  .readerMaps p,.readerMaps strong,.studyMaps>.bar{font-size:.8rem}
+  .readerMaps h3{font-size:.94rem}
+  .studyMaps .legend{font-size:.76rem}
+  .studyMaps .finding{font-size:.82rem}
+  .studyMaps .finding strong{display:block}
+}
+.pairsbox .pairvisual.outputs{gap:2cqw}
+.pairsbox .outputs .paired{width:min(30%,48cqh)}
+.pairsbox .outputs .magnified{width:32%;min-width:0}
+.pairsbox .outputs .zooms canvas{width:min(46%,22cqh)}
+@media(max-width:680px) and (orientation:portrait){
+  .pairsbox .pairvisual.outputs{gap:1.5cqh 3cqw}
+  .pairsbox .outputs .paired{width:min(47%,28cqh)}
+  .pairsbox .outputs .magnified{width:100%;grid-template-columns:1fr 1fr}
+  .pairsbox .outputs .zooms canvas{width:46%}
+}
+
+.nine .lede #sample{flex:none}
+.film.shortGrid button{flex-direction:column;justify-content:center;text-align:center;padding:1cqh}
+.film.shortGrid button canvas{width:min(88%,52cqh);height:auto;max-width:90%;max-height:calc(100% - 116px)}
+@media(max-width:680px) and (orientation:portrait){
+  .film.shortGrid{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .film.shortGrid button{flex-direction:row;text-align:left;justify-content:flex-start;gap:4cqw}
+  .film.shortGrid button canvas{width:auto;height:100%;max-height:100%;max-width:42%}
+  .film.shortGrid .filmCue{min-height:0}
 }

@@ -3,12 +3,12 @@
 function cache() {
   const fromRun=liveData();
   const layout=fromRun?schedule(record.groups,record.order):plan;
-  const image=visualSource();
+  const image=runImage(ref());
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
   screen("Each group needs just two addresses",
     "The cache holds clues from earlier predictions. LPD puts each group in consecutive slots. A range write needs just the start and end. Select a patch to find its slot.",
-    `${photoLabel()} · ${fromRun?runLabel():"LPD · 16 × 16 patches · 20-step order · H20 write comparison"}`,`
+    `${showOutput()?"Baseline · "+imageLabel():photoLabel()} · ${fromRun?runLabel():"LPD · 16 × 16 patches · 20-step order · H20 write comparison"}`,`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
       <div class="explain">
@@ -145,17 +145,18 @@ function payback() {
 }
 
 function difference(){
-  const data=record,k=sampleIndex,image=visualSource();
+  const data=record,k=sampleIndex;
   const layout=schedule(data.groups,data.order);
   const choices=data.rows.map(r=>r.id).filter(x=>x!=="baseline");
   if(!choices.includes(reading))reading=choices.at(-1);
   const get=id=>data.rows.find(r=>r.id===id);
+  const image=runImage(get(reading));
   const delta=compareIDs(get("baseline").tokens[k],get(reading).tokens[k],layout);
   const counts=delta.counts, edges=layout.offsets;
   const start=earliest(counts), N=counts.length;
   screen(start?`The first change appears at step ${start}`:"All 256 tokens match",
-    `Red squares mark where ${methods[reading][0]} predicted a different token from the baseline. The photo illustrates the positions. A rounding change can influence later predictions.`,
-    `${photoLabel()} · ${runLabel(data)}`,`
+    `Red squares mark where ${methods[reading][0]} predicted a different token from the baseline. ${showOutput()?"The map shows the selected method’s output.":"The photo illustrates the positions."} A rounding change can affect later predictions.`,
+    `${imageLabel()} · ${runLabel(data)}`,`
     <div class="drift">
       <div class="bar"><div class="row">${options("reading","Compare with baseline",choices.map(id=>[id,methods[id][0]]),reading)}${samplePicker()}</div>
         ${btn("first",start?"First change · "+start:"All match","secondary")}${btn("end","Final step","quiet")}</div>
@@ -168,7 +169,7 @@ function difference(){
           ${key([["past","Matching tokens"],["diff","Changed tokens"]])}
         </div>
         <div id="changes" class="changes">
-          <div class="picture" style="width:min(100%,55cqh);aspect-ratio:auto">${board("tokenMap",photoLabel()+", changed token positions in red")}</div>
+          <div class="picture" style="width:min(100%,55cqh);aspect-ratio:auto">${board("tokenMap",methods[reading][0]+" · "+imageLabel()+", changed token positions in red")}</div>
         </div>
       </div>
       ${player(N)}
@@ -198,100 +199,166 @@ function difference(){
   if(goAuto&&start&&!reduced.matches){seek(Math.max(1,start-6));$("play").click()}
 }
 
+// Both inspectors take their pixels, token positions and timings from one run.
+function inspectRunPair(row,name=methods[row.id][0]){
+  const source=ref(), k=sampleIndex;
+  const layout=schedule(record.groups,record.order);
+  const comparison=compareIDs(source.tokens[k],row.tokens[k],layout);
+  const unit=record.batch>1?" per batch":"";
+  inspectPair({
+    layout,changed:comparison.changed,first:earliest(comparison.counts),
+    image:source.images[k],other:row.images[k],name,
+    tokenIDs:p=>`Baseline ${source.tokens[k][p]} · ${name} ${row.tokens[k][p]}`,
+    summary:result(`Baseline ${two(source.total)} ms vs. ${name} ${two(row.total)} ms${unit}.`,equality(row,k))
+  });
+}
+
 function pairs(){
   const choices=record.rows.filter(row=>row.id!=="baseline");
   if(!choices.some(row=>row.id===reading))reading=choices.at(-1).id;
-  const layout=schedule(record.groups,record.order);
-  const source=ref(),k=sampleIndex;
   screen("Inspect a patch",
-    "Select a patch to magnify the photo and compare the run’s token IDs. Red shading marks changed tokens. RGB checks use the run’s pixel hashes.",
-    runLabel(),comparisonView(`<div class="row">${options("reader","Compare with baseline",choices.map(({id})=>[id,methods[id][0]]),reading)}${samplePicker()}</div>`),
+    "Select a patch in either image to magnify both outputs. Red shading marks different token IDs. RGB checks compare the original pixels.",
+    imageLabel()+" · "+runLabel(),
+    comparisonView(`<div class="row">${options("reader","Compare with baseline",choices.map(({id})=>[id,methods[id][0]]),reading)}${samplePicker()}</div>`),
     link("difference","First change","secondary"));
   bindSample();
-  function select(id){
-    reading=id;
-    const row=rowFor(id),comparison=compareIDs(source.tokens[k],row.tokens[k],layout);
-    const first=earliest(comparison.counts);
-    inspectPair({
-      layout,changed:comparison.changed,first,
-      tokenIDs:p=>`Baseline ${source.tokens[k][p]} · ${methods[id][0]} ${row.tokens[k][p]}`,
-      summary:result(`Baseline ${two(source.total)} ms vs. ${two(row.total)} ms.`,equality(row,k))
-    });
-  }
-  $("reader").onchange=e=>select(e.target.value);
-  select(reading);
+  $("reader").onchange=e=>{reading=e.target.value;inspectRunPair(rowFor(reading))};
+  inspectRunPair(rowFor(reading));
 }
 
-const splitReaders=["Baseline","Fixed tiles","Tuned tiles","Two kernels"];
+// The nine-way race measures one split reader. Tuned tiles and two kernels
+// exist only in the independent L40S experiment, never in the selected run.
+const splitID="split_unified_fixed";
 function retriever(){
-  const details=[
-    "",
-    "Split attention uses one kernel and the same tile size for every group.",
-    "Split attention tests tile sizes and picks one for each group shape.",
-    "Separate kernels process earlier patches and new positions. A final operation combines their results."
-  ];
-  screen("Split attention · Three ways to read the cache",
-    "Red shading marks token changes from a separate golden retriever experiment. Select a patch to zoom into the photo and check whether the token matched the baseline.",
-    "L40S · Golden retriever · 20 steps · Median of five timing blocks",
-    comparisonView(segment("reader",splitReaders.slice(1).map((s,i)=>[i+1,s]),1,"Split attention variant")),
-    link("pairs","Close-up","secondary"));
-  function select(id){
-    const row=STUDY.samples[id],a=STUDY.samples[0];
-    inspectPair({
-      layout:plan,changed:row.changed,first:row.first,
-      summary:result(`Baseline ${a.clock.at(-1)} ms vs. ${row.clock.at(-1)} ms.`,details[id])
-    });
+  const row=rowFor(splitID);
+  const title="Split attention · "+esc(runSubject(record));
+  const studyButton=btn("openStudy","Three variants on L40S","secondary");
+  if(!row){
+    const action=backend?btn("runSplit",ico("chip")+"Run all nine","solid"):
+      link("runs","Choose a recording","solid");
+    screen(title,"This run did not include split attention.",runLabel(),
+      `<div class="splitMissing"><h2>${record.rows.length} methods in this run</h2>
+      <p>Compare the methods you timed, or ${backend?"run all nine methods to include fixed tiles":"open a nine-method recording to inspect fixed tiles"}.</p>
+      <div class="row">${link("pairs","Compare methods","secondary")}${action}</div></div>`,studyButton);
+    if(backend)$("runSplit").onclick=extendRun;
+  }else{
+    reading=splitID;
+    screen(title,row.fallback?
+      "The GPU used library attention for this run. Red squares mark token IDs that differ from the baseline.":
+      "One kernel reads the cache in fixed-size tiles. Red squares mark tokens that differ from the baseline. Select a patch to compare both outputs.",
+      imageLabel()+" · "+runLabel(),
+      comparisonView(`<div class="row">${link("difference","First difference","secondary")}${samplePicker()}</div>`),
+      studyButton);
+    bindSample();
+    inspectRunPair(row,row.fallback?"Library fallback":"Fixed tiles");
   }
-  bindSegment("reader",v=>select(+v));
-  select(1);
+  $("openStudy").onclick=splitStudy;
 }
 
+const splitReaders=["Baseline",...STUDY.samples.slice(1).map(row=>row.name)];
+function splitStudy(){
+  const [baseline,...readers]=STUDY.samples;
+  // The published maps are final spatial masks. Their first-change steps
+  // were measured separately, so do not infer them from a tour schedule.
+  const changed=[...new Set(readers.flatMap(r=>r.changed))].sort((a,b)=>a-b);
+  const details=[
+    "One kernel uses the same tile size for every group.",
+    "One kernel uses a tile size tuned to each group shape.",
+    "Two kernels read earlier patches and new positions separately."
+  ];
+  screen("L40S study · Golden retriever",
+    "In this separate experiment, all three readers started from the same input. Red squares mark different token IDs from the baseline. Select a patch to check it across all three maps.",
+    "Golden retriever · Class 207 · Seed 0 · L40S · 20 steps · Median of five timing blocks",
+    `<div class="pairsbox studyMaps">
+      <div class="bar"><b>Baseline · ${baseline.clock.at(-1)} ms</b>${key([["past","Matches"],["diff","Differs"]])}</div>
+      <div class="readerMaps">${readers.map((row,i)=>`<article>
+        <div><h3>${row.name} · ${row.clock.at(-1)} ms</h3><p>${details[i]}</p></div>
+        ${board("map"+i,row.name+", compare a token with the baseline",true)}
+        <div><strong>${row.changed.length} of 256 differ</strong><p>First change at step ${row.first}</p></div>
+      </article>`).join("")}</div>
+      ${patchControls()}
+      <div id="outcome" aria-live="polite"></div>
+    </div>`,btn("backToRun","Back to selected run","secondary"),"splitStudy");
+  $("backToRun").onclick=()=>go("retriever");
+  browsePatches(changed,readers.map((_,i)=>"map"+i),(picked,position)=>{
+    const statuses=readers.map((row,i)=>{
+      const ctx=$("map"+i).getContext("2d");
+      ctx.clearRect(0,0,640,640);
+      for(let p=0;p<256;p++){
+        ctx.fillStyle=row.changed.includes(p)?"#df4645":"#d9e5f7";
+        ctx.fillRect((p%16)*40+1,(p>>4)*40+1,38,38);
+      }
+      ctx.strokeStyle="#091e3c";ctx.lineWidth=6;
+      ctx.strokeRect((picked%16)*40+2,(picked>>4)*40+2,36,36);
+      return row.name+" "+(row.changed.includes(picked)?"differ":"match");
+    });
+    $("outcome").innerHTML=result(position,statuses.join(" · "));
+  });
+}
+
+function patchControls(){
+  return `<div class="transport patchPicker">${btn("previousPatch","Previous","secondary")}${slider("patchChoice",1,256,1,"Inspect a patch")}<b id="patchIndex"></b>${btn("nextPatch","Next change","solid")}</div>`;
+}
 function comparisonView(controls){
   return `<div class="pairsbox">
     <div class="bar">${controls}<label><input id="showMarks" type="checkbox" checked> Mark changes</label></div>
-    <div class="pairvisual">
-      <div class="paired" style="width:min(80%,43cqh)">${board("pairA",photoLabel()+", select a patch",true)}<b id="firstName">${photoLabel()}</b></div>
+    <div class="pairvisual outputs">
+      <div class="paired">${board("pairA","Baseline, select a patch",true)}<b id="firstName">Baseline</b></div>
+      <div class="paired">${board("pairB","Comparison, select a patch",true)}<b id="secondName"></b></div>
       <div class="magnified">
-        <div class="zooms"><canvas id="zoomA" width="300" height="300" role="img" aria-label="${photoLabel()}, magnified 3 × 3 area"></canvas></div>
+        <div class="zooms">
+          <canvas id="zoomA" width="300" height="300" role="img" aria-label="Baseline, magnified 3 × 3 area"></canvas>
+          <canvas id="zoomB" width="300" height="300" role="img" aria-label="Comparison, magnified 3 × 3 area"></canvas>
+        </div>
         <div id="pairStats" aria-live="polite"></div>
       </div>
     </div>
-    <div class="transport patchPicker">${btn("previousPatch","Previous","secondary")}${slider("patchChoice",1,256,1,"Inspect a patch")}<b id="patchIndex"></b>${btn("nextPatch","Next change","solid")}</div>
+    ${patchControls()}
     <div id="outcome"></div>
   </div>`;
 }
-function inspectPair({layout,changed,first,tokenIDs,summary}){
-  const image=visualSource();
-  const sequence=changed.length?changed:range(256);
-  let picked=sequence[0];
+function inspectPair({layout,changed,first,tokenIDs,summary,image,other,name}){
+  text("secondName",name);
+  $("pairB").setAttribute("aria-label",name+", select a patch");
+  $("zoomB").setAttribute("aria-label",name+", magnified 3 × 3 area");
   $("outcome").innerHTML=summary;
-  $("patchChoice").setAttribute("aria-label",changed.length?"Browse changed tokens":"Browse matching tokens");
-  text("previousPatch",changed.length?"Prev. change":"Prev. patch");
-  text("nextPatch",changed.length?"Next change":"Next patch");
-  const draw=()=>{
+  browsePatches(changed,["pairA","pairB"],(picked,position,status)=>{
     const marks=$("showMarks").checked?changed:[];
     drawGrid("pairA",image,layout,layout.n,{focus:picked,marks});
     magnify("zoomA",image,picked);
+    drawGrid("pairB",other,layout,layout.n,{focus:picked,marks});
+    magnify("zoomB",other,picked);
+    $("pairStats").innerHTML=`<strong>${changed.length} of 256 tokens ${changed.length===1?"differs":"differ"}</strong>
+      <p>${first?"First change at step "+first+".":"All token IDs match."}<br>${position} · ${status}
+      <br>${tokenIDs(picked)}</p>`;
+  });
+  $("showMarks").onchange=currentDraw;
+}
+
+function browsePatches(changed,boards,render){
+  const sequence=changed.length?changed:range(256);
+  let picked=sequence[0];
+  const sliderEl=$("patchChoice");
+  sliderEl.setAttribute("aria-label",changed.length?"Browse changed tokens":"Browse matching tokens");
+  sliderEl.max=Math.max(2,sequence.length);
+  sliderEl.disabled=sequence.length<2;
+  text("previousPatch",changed.length?"Prev. change":"Prev. patch");
+  text("nextPatch",changed.length?"Next change":"Next patch");
+  function draw(){
     const index=sequence.indexOf(picked);
     const status=changed.includes(picked)?"differs":"matches";
     const position=`Row ${1+(picked>>4)}, column ${1+picked%16}`;
-    $("pairStats").innerHTML=`<strong>${changed.length} of 256 tokens ${changed.length===1?"differs":"differ"}</strong>
-      <p>${first?"First change at step "+first+".":"All token IDs match."}<br>${position} · ${status}
-      ${tokenIDs?"<br>"+tokenIDs(picked):""}</p>`;
     text("patchIndex",index<0?"Match":`${index+1} / ${sequence.length}`);
-    const sliderEl=$("patchChoice");
-    sliderEl.max=Math.max(2,sequence.length);
-    sliderEl.disabled=sequence.length<2;
     slide("patchChoice",Math.max(1,index+1),position+", "+status);
     for(const id of ["previousPatch","nextPatch"])$(id).disabled=sequence.length===1&&index===0;
-  };
+    render(picked,position,status);
+  }
   function choose(p){picked=p;draw()}
   function move(delta){
     const i=sequence.indexOf(picked);
     choose(sequence[i<0?(delta>0?0:sequence.length-1):(i+delta+sequence.length)%sequence.length]);
   }
-  pickCell($("pairA"),()=>picked,choose);
-  $("showMarks").onchange=draw;
+  for(const id of boards)pickCell($(id),()=>picked,choose);
   $("nextPatch").onclick=()=>move(1);
   $("previousPatch").onclick=()=>move(-1);
   watch("patchChoice",n=>choose(sequence[n-1]));
