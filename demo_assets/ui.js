@@ -67,6 +67,7 @@ function closePop() {if($("modal").open) $("modal").close()}
 function loadImage(src) {
   if (!artwork.has(src)) {
     const pic=new Image();
+    pic.addEventListener("load",()=>currentDraw?.(),{once:true});
     pic.src=src;
     artwork.set(src,pic);
   }
@@ -78,7 +79,7 @@ function paint(canvas,pic,draw) {
     if(canvas.isConnected)draw(canvas.getContext("2d"),pic);
   };
   if(pic.complete && pic.naturalWidth)update();
-  else pic.onload=()=>{ if(canvas.isConnected && currentDraw)currentDraw() };
+  else canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
 }
 function pickCell(canvas,selected,fn) {
   canvas.onclick=e=>{
@@ -140,14 +141,10 @@ function stop() {
   anim=0; onStop=null;
   document.body.classList.remove("replaying");
 }
-// Hold the same frame long enough to read the comparison, then resume on the same clock.
-function playbackValue(from,to,duration,ms,holdAt,holdMs=2400) {
-  const hold=holdAt>from && holdAt<to ? duration*(holdAt-from)/(to-from) : Infinity;
-  if(ms>=hold && ms<hold+holdMs)return holdAt;
-  const active=ms>=hold?ms-holdMs:ms;
-  return active>=duration?to:from+(to-from)*clamp(active/duration,0,1);
+function playbackValue(from,to,duration,ms) {
+  return ms>=duration?to:from+(to-from)*clamp(ms/duration,0,1);
 }
-function play(from,to,duration,draw,finish,button,holdAt) {
+function play(from,to,duration,draw,finish,button) {
   stop();
   const origin=performance.now();
   document.body.classList.add("replaying");
@@ -156,14 +153,14 @@ function play(from,to,duration,draw,finish,button,holdAt) {
     onStop=()=>{button.innerHTML=ico("play")+"Play"};
   }
   function tick(now) {
-    const value=playbackValue(from,to,duration,now-origin,holdAt);
+    const value=playbackValue(from,to,duration,now-origin);
     draw(value);
     if(value!==to)anim=requestAnimationFrame(tick);
     else {stop();if(finish)finish()}
   }
   anim=requestAnimationFrame(tick);
 }
-function timeline(title,max,initial,render,{pause=0,rate=240,first=1}={}) {
+function timeline(title,max,initial,render,{rate=240,first=1}={}) {
   let n=initial;
   function seek(v) {
     n=Math.round(v);
@@ -177,7 +174,7 @@ function timeline(title,max,initial,render,{pause=0,rate=240,first=1}={}) {
     if(n===max)n=first;
     play(n,max,Math.max(280,(max-n)*rate),seek,()=>{
       $("play").innerHTML=ico("again")+"Replay";
-    },$("play"),pause);
+    },$("play"));
   };
   watch("timeline",v=>{stop();seek(v);$("play").innerHTML=ico("play")+"Play"});
   seek(n);

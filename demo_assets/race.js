@@ -173,10 +173,9 @@ function nine() {
       <div class="methodStat"><img alt="Selected output" src="${other.images[k]}">
       ${stat((refTime/ms).toFixed(2)+"×","vs. baseline")}${stat(match+"/256","token matches")}</div>
       <div><p>${equality(other,k,data)}</p>
-      <div class="row">${i?btn("compare","Compare tokens","solid"):""}${fresh&&i?btn("pairRace","Race pair","secondary"):""}${btn("how","All methods","quiet")}</div></div>`;
+      <div class="row">${i?btn("compare","Compare tokens","solid"):""}${fresh&&i?btn("pairRace","Race pair","secondary"):""}${link("guide","LPD & methods","quiet")}</div></div>`;
     if($("compare"))$("compare").onclick=()=>{if(!fresh)useRecording();reading=id;useLast=true;go("difference")};
     if($("pairRace"))$("pairRace").onclick=()=>chooseCompare(id);
-    $("how").onclick=()=>pop("What each method changes",ids.map(v=>`<p><strong>${methods[v][0]}.</strong> ${methods[v][1]}</p>`).join(""));
   }
   all("[data-method]").forEach((b,i)=>b.onclick=()=>show(i));show(methodIndex);
   swipe($("methodPanel"),d=>show((methodIndex+d+9)%9));

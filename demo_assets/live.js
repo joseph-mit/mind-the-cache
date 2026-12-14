@@ -27,7 +27,7 @@ function showSource() {
 function useRecording() {
   sourceMode="recorded";
   record=recordings.get(cidFor(subject));
-  compareID=null;sampleIndex=0;useLast=false;reading="fused_reader";
+  compareID=null;sampleIndex=0;useLast=true;reading="fused_reader";
 }
 async function sourceDialog(){
   const status=backend?esc(backend.gpu)+" · "+backend.steps+" steps":"Use one of the six recordings or open a run from your computer.";

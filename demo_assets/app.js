@@ -1,14 +1,14 @@
 "use strict";
 
 const sections=[
-  ["Generate", [["home","Subjects"],["race","Three-way race"],["proof","Image pairs"]]],
-  ["Understand",[["nine","All nine"],["cache","Cache writes"],["activity","GPU activity"],["payback","Setup cost"]]],
+  ["Generate", [["home","Subjects"],["race","Three-way race"],["proof","Image pairs"],["runs","Saved runs"]]],
+  ["Understand",[["nine","All nine"],["guide","LPD & methods"],["cache","Cache writes"],["activity","GPU activity"],["payback","Setup cost"]]],
   ["Compare",[["difference","First difference"],["pairs","Close-up"],["throughput","Batches"]]],
   ["Explore",[["transfer","GPU choice"],["tile","Tile size"],["context","Context"],["budget","Time limit"],["search","Search"]]]
 ];
-const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-the-cache" target="_blank" rel="noopener">Source code ↗</a>';
+const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-the-cache" target="_blank" rel="noopener">Source code</a>';
 const route=sections.flatMap(([,items])=>items);
-const pages={home, race, proof, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
+const pages={home, race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
 const subjects={portrait:"Tiger", ...Object.fromEntries(STUDY.grid)};
 const names={...subjects,437:"Lighthouse",33:"Sea turtle"};
 const featured=["portrait",258,88,96,33,437];
@@ -19,22 +19,27 @@ let subject="portrait", page="home", section=0, goAuto=false;
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
 const chapters=[
-  ["race","Race"],["nine","All nine"],["cache","Cache"],["activity","GPU time"],["payback","Setup"],["difference","Tokens"]
+  ["race","Race"],["nine","All nine"],["guide","LPD"],["cache","Cache"],["activity","GPU time"],["payback","Setup"],["difference","Tokens"]
 ];
-const chapterLength=10;
+const chapterStarts=prefix([8,9,8,9,8,9,9]);
+const tourLength=chapterStarts.at(-1);
 let chapter=-1, chapterFrame=null, tourClock=0, elapsed=0, playing=false;
-function pauseTour(){
+function pauseTour(reason="Paused"){
   playing=false;
   cancelAnimationFrame(tourClock);
   document.body.classList.remove("touring");
-  if($("pauseTour"))$("pauseTour").innerHTML=ico("play")+"Resume tour";
+  if($("pauseTour")){
+    $("pauseTour").innerHTML=ico("play")+"Resume demo";
+    text("timeLeft",reason);
+  }
 }
 function resumeTour(carry=0){
   if(chapter<0 || !chapterFrame || playing)return;
   stop();
   playing=true;
   document.body.classList.add("touring");
-  $("pauseTour").innerHTML=ico("pause")+"Pause tour";
+  $("pauseTour").innerHTML=ico("pause")+"Pause demo";
+  const chapterLength=chapterStarts[chapter+1]-chapterStarts[chapter];
   const start=performance.now()-elapsed*1000-carry;
   let lastSecond=-1;
   function tick(now){
@@ -43,12 +48,11 @@ function resumeTour(carry=0){
     if(elapsed>=chapterLength){openChapter(chapter+1,false,start+1000*chapterLength);return}
     const second=Math.floor(elapsed);
     if(second!==lastSecond){
-      const left=chapterLength*(chapters.length-chapter)-second;
-      text("timeLeft",left+" s left");
+      text("timeLeft","Next in "+(chapterLength-second)+" s");
       lastSecond=second;
     }
-    $("tourProgress").value=chapter*chapterLength+elapsed;
-    chapterFrame(elapsed);
+    $("tourProgress").value=chapterStarts[chapter]+elapsed;
+    chapterFrame(elapsed*10/chapterLength);
     tourClock=requestAnimationFrame(tick);
   }
   tick(performance.now());
@@ -58,9 +62,9 @@ function openChapter(index,paused=false,due=null){
   if(index>=chapters.length){go("results");return}
   if(sourceMode!=="recorded")useRecording();
   if(index===0)compareID=null;
-  if(chapters[index][0]==="difference"){useLast=false;reading="fused_reader"}
+  if(chapters[index][0]==="difference"){useLast=true;reading="fused_reader"}
   go(chapters[index][0],false,index);
-  if(paused)chapterFrame(chapterLength);
+  if(paused)chapterFrame(10);
   else resumeTour(due===null?0:Math.min(500,performance.now()-due));
 }
 function startTour(){
@@ -78,6 +82,10 @@ function go(next,auto=false,index=-1) {
   goAuto=auto;
   page=showingStudy?"race":next;
   section=sections.findIndex(([,items])=>items.some(([k])=>k===page));
+  all("#chapters button").forEach((button,i)=>{
+    if(page==="home"?i===0:section>=0&&i===section+1)button.setAttribute("aria-current","true");
+    else button.removeAttribute("aria-current");
+  });
   $("main").className=page;
   document.body.className=page==="home"?"cover":"";
   if(location.hash!=="#"+next){
@@ -93,8 +101,8 @@ function go(next,auto=false,index=-1) {
 function highlights(){
   return `<div class="highlights">
     ${btn("cacheStudy","<b>33.1%</b><span>less time with the revised cache</span>")}
-    ${link("activity","<b>3.81×</b><span>faster on H20 after setup</span>")}
-    ${link("proof","<b>6/6</b><span>images matched pixel for pixel</span>")}
+    ${link("activity","<b>3.81×</b><span>faster with replay on H20</span>")}
+    ${link("proof","<b>6/6</b><span>pixel matches with range writes</span>")}
   </div>`;
 }
 function footer(){
@@ -105,46 +113,43 @@ function footer(){
   }
   const i=route.findIndex(([k])=>k===page);
   const guided=chapter>=0;
-  const [next,label]=guided?(chapters[chapter+1]||["results","Results"]):(route[i+1]||["results","Results"]);
+  const [next,label]=guided?(chapters[chapter+1]||["results","Experiments"]):(route[i+1]||["results","Experiments"]);
   const back=guided?chapter>0:i>1;
   const bar=guided?`<div class="tourControls">
-    ${btn("pauseTour",ico("play")+"Resume tour","pauseTour")}
-    <progress id="tourProgress" max="${chapterLength*chapters.length}" value="${chapterLength*chapter}" aria-label="Tour progress"></progress>
-    <span id="timeLeft">${chapterLength*(chapters.length-chapter)} s left</span>
-  </div>`:page==="results"?"":btn("tour",ico("play")+"Play tour","quiet");
+    <span class="tourStep">Demo · ${chapter+1} of ${chapters.length}</span>
+    ${btn("pauseTour",ico("play")+"Resume demo","pauseTour")}
+    <progress id="tourProgress" max="${tourLength}" value="${chapterStarts[chapter]}" aria-label="Tour progress"></progress>
+    <span id="timeLeft">Paused</span>
+  </div>`:page==="results"?"":btn("tour",ico("play")+"Watch demo · 60 s","quiet");
   $("foot").innerHTML=`<div class="footrow">
     ${btn("back",back?"Back":"Home","quiet")}${bar}
-    ${btn("forward",page==="results"?ico("play")+"Replay tour":"Next · "+label,"solid forward")}
+    ${btn("forward",page==="results"?ico("play")+"Watch again":"Next · "+label,"solid forward")}
   </div>`;
-  $("back").onclick=()=>guided?openChapter(chapter-1,!playing):go(back?route[i-1][0]:"home");
+  $("back").onclick=()=>guided?openChapter(chapter-1):go(back?route[i-1][0]:"home");
   $("forward").onclick=()=>{
-    if(guided)openChapter(chapter+1,!playing);
+    if(guided)openChapter(chapter+1);
     else if(page==="results")startTour();
-    else{if(next==="difference"){useLast=false;reading="fused_reader"}go(next,true)}
+    else{if(next==="difference"){useLast=true;reading="fused_reader"}go(next,true)}
   };
   if($("tour"))$("tour").onclick=startTour;
   if(guided)$("pauseTour").onclick=()=>playing?pauseTour():resumeTour();
 }
 function screen(title,description,tag,html,tools="") {
-  const guided=chapter>=0;
-  const items=guided?chapters:sections[section][1];
-  const tabs=items.map(([k,label],i)=>guided?
-    `<button data-chapter="${i}" class="${k===page?"sel":""}"><span>${i+1}</span>${label}</button>`:
-    link(k,label,page===k?"sel":"")).join("");
+  const items=sections[section][1];
+  const tabs=items.map(([k,label])=>link(k,label,page===k?"sel":"")).join("");
   $("main").innerHTML=`<div class="screen">
-    <nav class="sections${guided?" chapters":""}" aria-label="${guided?"Guided tour":sections[section][0]} experiments">${tabs}</nav>
+    <nav class="sections" aria-label="${sections[section][0]} experiments">${tabs}</nav>
     <div class="lede"><div><h1>${title}</h1><p>${description}</p></div>${tools}</div>
     <div class="visual">${html}</div>
-    <div class="provenance"><span>${tag}</span>${note(page)}</div></div>`;
+    <div class="provenance"><span>${tag}</span>${notes[page]?note(page):repository}</div></div>`;
   document.querySelector(".sections .sel").setAttribute("aria-current","step");
-  for(const b of all("[data-chapter]"))b.onclick=()=>openChapter(+b.dataset.chapter,!playing);
 }
 function results(){
   $("main").innerHTML=`<div class="screen directory">
     <div class="bar"><h1>All experiments</h1>${repository}</div>
     <div class="discover">
       ${btn("cacheStudy","<b>33.1%</b><span>less time per image with the revised cache on H20</span>")}
-      ${link("activity","<b>3.81×</b><span>faster on H20 after setup, from 223.37 to 58.66 ms</span>")}
+      ${link("activity","<b>3.81×</b><span>faster with replay on H20, from 223.37 to 58.66 ms</span>")}
       ${link("difference","<b>1 → 176</b><span>token differences in the Samoyed from step 8 to step 32</span>")}
     </div>
     <div class="topics">${sections.map(([heading,items])=>`<section><h2>${heading}</h2>
@@ -171,12 +176,15 @@ function home() {
     <div class="intro">
       <div class="eyebrow"><i></i>Autoregressive image generation</div>
       <h1>How much faster<br>can we draw <em>exactly<br>the same image?</em></h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together, using earlier groups as clues. <strong>We found</strong> that those patches sit side by side in GPU memory. One range can replace a list of addresses.</p>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. <strong>We store them side by side</strong> so the GPU can write a whole group in one range.</p>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
       <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${coverPhoto(k)}"></button>`).join("")}</div>
+      <div class="beginDemo">
       <div class="row start">
-        ${btn("begin",ico("play")+"Play 60-second tour","bright")}
+        ${btn("begin",ico("play")+"Watch the demo · 60 s","bright")}
         ${btn("quick","Race all nine","glass")}
+      </div>
+      <div class="captionDemo">The demo plays automatically. Watch the race, see how it works, then check what changed.</div>
       </div>
     </div></div>`;
   function reveal(v){
@@ -205,16 +213,25 @@ function selectSubject(k) {
   useRecording();
   go("home");
 }
-function gallery() {
-  const nineWay=page==="nine";
-  pop("Saved runs",`<p>Choose a GPU recording to play ${nineWay?"all nine methods":"the three-way race"}. These are the actual GPU outputs. The cover illustrates how patches appear.</p>
-    <div class="gallery">${featured.map(k=>`<button data-pick="${k}"><img src="${recordings.get(cidFor(k)).rows[0].images[0]}" alt="">${names[k]}</button>`).join("")}</div>
-    <div class="row">${link("proof","Check pixel matches","quiet")}${btn("savedRuns","Open or save a run","quiet")}</div>`,true);
+let raceCount=3;
+function gallery(){
+  raceCount=page==="nine"?9:3;
+  go("runs");
+}
+function runs(){
+  screen("Choose a recorded race",
+    "Each thumbnail shows the baseline’s output. Select a subject to replay the same input with three or nine methods. The clock follows the recorded GPU times.",
+    "RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per method",`
+    <div class="recordGrid">${featured.map(k=>`<button data-pick="${k}">
+      <img src="${preview(k)}" alt=""><span>${names[k]} <b>▶</b></span></button>`).join("")}</div>
+    <div class="bar runFiles"><span>Have a recording of your own?</span>${btn("savedRuns","Open or save a run","secondary")}</div>`,
+    segment("recordCount",[[3,"Three methods"],[9,"All nine"]],raceCount,"Methods to race"));
+  bindSegment("recordCount",v=>{raceCount=+v});
   $("savedRuns").onclick=sourceDialog;
   all("[data-pick]").forEach(b=>b.onclick=()=>{
     subject=b.dataset.pick;
     settings.cid=cidFor(subject);settings.seed=defaultSeed(settings.cid);
-    useRecording();go(nineWay?"nine":"race",true);
+    useRecording();go(raceCount===9?"nine":"race",true);
   });
 }
 function proof() {
@@ -275,12 +292,45 @@ function swipe(el,fn) {
   };
 }
 
-function about(){
-  pop("How it works",`<p>A token is a number that represents a patch of an image. The model predicts 256 of them, then a decoder turns the 16 × 16 grid into a 256 × 256 image.</p>
-    <p>In autoregressive generation, each prediction uses earlier predictions. <a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Zhang et al. introduced Locality-aware Parallel Decoding (LPD)</a>, which groups distant patches so it can predict several at once and use them as clues for nearby patches later.</p>
-    <p><strong>Our contribution.</strong> We use the order of prediction to plan cache writes, specialize attention and replay GPU operations. The same trained model can run faster. We compare both the sampled tokens and the final pixels to see which changes preserve the image.</p>
-    <p>The tour advances on its own. Select a patch or adjust a control to pause it. Resume tour picks up the guided playback. Use <kbd>Space</kbd> to play or pause, <kbd>←</kbd> <kbd>→</kbd> to change views and <kbd>F</kbd> for full screen.</p>
-    <div class="row">${link("cache","Explore the cache","solid")}${link("activity","See the 3.81× result","quiet")}${repository}</div>`);
+function guide(){
+  const summary={
+    baseline:"Give the GPU a list of cache addresses.",
+    ranged_writes:"Write the same rows as one range.",
+    hh_layout:"Group tokens by attention head for both writing and reading.",
+    hn_layout:"Write by head, then copy into token order for reading.",
+    ml_patch:"Combine writes and plan each step’s offsets on the CPU.",
+    final_query_only:"Skip outputs the last layer never uses.",
+    split_unified_fixed:"Process earlier patches and new positions separately in one kernel.",
+    direct_reader:"Read temporary values where they were computed.",
+    fused_reader:"Compute temporary values inside the kernel that reads them."
+  };
+  screen("How LPD draws an image",
+    "Locality-aware Parallel Decoding (LPD) predicts distant patches together. Each patch gets a number called a token. Later groups use the earlier tokens as clues. A decoder turns the 256 tokens into pixels.",
+    '<a class="repoLink" href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Original LPD paper</a>',`
+    <div class="primer">
+      <div class="progression">
+        ${[6,12,17,20].map(n=>`<div>${board("example"+n,"Illustration at step "+n)}<span>Step ${n}</span></div>`).join("")}
+        <div class="idea"><strong>Our contribution</strong><p>LPD fixes the order in advance. We use it to plan memory writes and reuse GPU operations across images.</p></div>
+      </div>
+      <div class="glossary">${ids.map(id=>`<button data-explain="${id}"><strong>${methods[id][0]} ›</strong><span>${summary[id]}</span></button>`).join("")}</div>
+    </div>`,link("nine","Compare times","secondary"));
+  const data=fullRun(),layout=schedule(data.groups,data.order);
+  const stages=[6,12,17,20];
+  const checkpoints=stages.map(n=>Math.max(1,Math.round(n*layout.n/20)));
+  const image=data.rows[0].images[data===record?sampleIndex:0];
+  stages.forEach((n,i)=>{
+    const title="Step "+checkpoints[i];
+    const canvas=$("example"+n);
+    canvas.setAttribute("aria-label",title);
+    canvas.nextElementSibling.textContent=title;
+  });
+  currentDraw=()=>stages.forEach((n,i)=>drawGrid("example"+n,image,layout,checkpoints[i]));
+  if(chapter>=0)chapterFrame=t=>{
+    const focus=Math.min(3,Math.floor(t/2));
+    stages.forEach((n,i)=>$("example"+n).classList.toggle("inFocus",i===focus));
+  };
+  currentDraw();
+  all("[data-explain]").forEach(b=>b.onclick=()=>{methodIndex=ids.indexOf(b.dataset.explain);go("nine")});
 }
 function fullscreen(){
   if(document.fullscreenElement)document.exitFullscreen();
@@ -294,10 +344,6 @@ function labelFullScreen(){
 }
 labelFullScreen();
 $("full").onclick=fullscreen;
-$("help").onclick=about;
-$("help").innerHTML=ico("info")+"How it works";
-$("source").onclick=gallery;
-$("source").innerHTML=ico("stack")+"Saved runs";
 $("index").innerHTML=ico("grid")+"All experiments";
 $("gpu").innerHTML=ico("chip")+"Live GPU";
 $("gpu").onclick=()=>openSettings(false);
@@ -309,16 +355,25 @@ document.addEventListener("click",e=>{
   if(!b)return;
   if(b.dataset.go){
     if(b.dataset.go==="race")compareID=null;
-    if(b.dataset.go==="difference"){useLast=false;reading="fused_reader"}
-    go(b.dataset.go,b.dataset.go==="race"||b.dataset.go==="nine")
+    if(b.dataset.go==="difference"){useLast=true;reading="fused_reader"}
+    go(b.dataset.go,["race","nine","difference"].includes(b.dataset.go))
   }
   else pop("Measurement details",notes[b.dataset.note]());
 });
 function takeControl(e){
-  if(playing && e.isTrusted && e.target.closest("main button:not([data-chapter]), main canvas, main input, main select, [data-slot]"))pauseTour();
+  if(playing && e.isTrusted && e.target.closest("main button:not([data-go]), main canvas[tabindex], main input, main select, [data-slot]"))pauseTour("Exploring");
 }
 for(const event of ["click","input","change"])document.addEventListener(event,takeControl,true);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseTour();stop()}});
+let resumeOnReturn=false;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    resumeOnReturn=playing;
+    if(playing)pauseTour();
+  }else if(resumeOnReturn){
+    resumeOnReturn=false;
+    resumeTour();
+  }
+});
 document.addEventListener("keydown",e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||$("modal").open||e.target.closest("input,select,textarea,canvas"))return;
   if(e.key==="f"||e.key==="F")fullscreen();
