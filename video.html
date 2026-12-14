@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08172b">
+<meta name="description" content="Watch how a change to the attention cache speeds up parallel image generation. A captioned walkthrough of the GPU experiments in Mind the Cache.">
+<title>Mind the Cache | Demo video</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08172b;color:#f6f9ff;display:grid;min-height:100vh;min-height:100svh;place-items:center;font:16px/1.4 system-ui,sans-serif}
+main{width:min(94vw,1536px,calc((100dvh - 146px) * 16/9));min-width:min(540px,94vw);padding:12px 0}
+header,footer,nav{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+h1{font:500 clamp(1.45rem,3.25vw,2.2rem)/1.1 Georgia,serif;margin:0}
+header,footer{color:#b4c9e5;font-size:clamp(.85rem,1.25vw,1rem)}
+h1,a{color:#fff}
+a{text-underline-offset:5px;text-decoration-color:#6797cd}
+a:hover,a:focus-visible{color:#b9d8ff;text-decoration-color:currentColor}
+video{display:block;width:100%;aspect-ratio:16/9;margin:15px 0;background:#020911;box-shadow:0 12px 32px #0003}
+@media(max-height:490px) and (orientation:landscape){main{width:min(100vw,177.7778dvh);min-width:0;padding:0}header,footer{display:none}video{margin:0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Mind the Cache</h1><span>Demo video &nbsp;·&nbsp; 1:24 &nbsp;·&nbsp; On-screen captions</span></header>
+<video controls muted autoplay playsinline preload="auto" aria-label="Mind the Cache. A silent, captioned walkthrough of parallel image generation on a GPU." src="demo.mp4">
+<a href="demo.mp4">Open the video</a>
+</video>
+<footer><nav aria-label="Experiments"><a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/">Run on MIT’s GPU</a><a href="./">Replay saved runs</a></nav>
+<nav aria-label="Resources"><a href="https://github.com/joseph-mit/mind-the-cache">Code and results</a><a href="demo.mp4">Open MP4</a></nav></footer>
+</main>
+</body>
+</html>
