@@ -143,7 +143,7 @@ function payback() {
   };
 }
 
-let useLast=false;
+let useLast=true;
 const selectedRun=()=>useLast&&record?record:recordings.get(258);
 function difference(){
   const data=selectedRun(),k=data===record?sampleIndex:0;
@@ -154,7 +154,8 @@ function difference(){
   const delta=compareIDs(get("baseline").tokens[k],get(reading).tokens[k],layout);
   const counts=delta.counts, edges=layout.offsets;
   const start=earliest(counts), N=counts.length;
-  screen("Can one prediction change the rest of the image?",
+  const label=esc(names[data.cid]||cap(STUDY.classes[data.cid]));
+  screen(start?`${label} · The first change appears at step ${start}`:`${label} · All 256 tokens match`,
     "Each token represents a patch. Changing the order of calculations can affect rounding. Once the model samples a different token, later patches see different clues.",
     runLabel(data),`
     <div class="drift">
@@ -163,7 +164,7 @@ function difference(){
       <div class="driftbody">
         <div class="driftdata">
           <div class="bignum" id="differenceCount"></div>
-          <div class="columns">${range(N).map(i=>`<button data-drift="${i+1}" aria-label="Step ${i+1}, ${counts[i]} of ${edges[i+1]} differ">
+          <div class="columns">${range(N).map(i=>`<button data-drift="${i+1}" ${i+1===start?"data-first":""} aria-label="Step ${i+1}, ${counts[i]} of ${edges[i+1]} differ">
            <i style="height:${100*(edges[i+1]-counts[i])/256}%"></i><i style="height:${100*counts[i]/256}%"></i></button>`).join("")}</div>
           <div class="bar axis"><span>Step 1</span><span>Step ${N}</span></div>
           ${key([["past","Matching tokens"],["diff","Changed tokens"]])}
@@ -172,7 +173,7 @@ function difference(){
       </div>
       ${player(N)}
       <div id="changeNote"></div>
-    </div>`,record&&record!==recordings.get(258)?btn("switchCase",useLast?"Samoyed example":"Last run","secondary"):link("pairs","Inspect a photo pair","secondary"));
+    </div>`,record&&record!==recordings.get(258)?btn("switchCase",useLast?"Try Samoyed":"Back to run","secondary"):link("pairs","Inspect a photo pair","secondary"));
   if($("switchCase"))$("switchCase").onclick=()=>{useLast=!useLast;reading="fused_reader";go("difference")};
   $("reading").onchange=e=>{reading=e.target.value;go("difference")};
   bindSample();
@@ -194,13 +195,13 @@ function difference(){
       });
     }
     $("changeNote").innerHTML=result(!start?"Every token matched.":n<start?"Still identical.":n===start?"The first disagreement.":n===N?`${c} of 256 token positions differ.`:`${edges[n]-c} positions still match.`,
-      n===N&&start&&start<N?`The first change at step ${start} altered the context for later predictions.`:n===N?equality(get(reading),k,data):n===start?'Red marks the first changed patch.<span class="autoNote"> Playback resumes automatically.</span>' :"A token represents one patch. It can affect pixels beyond that patch.");
-  },{pause:start,rate:184});
+      n===N&&start&&start<N?`The first change at step ${start} altered the context for later predictions.`:n===N?equality(get(reading),k,data):n===start?'Red marks the first changed patch.' :"A token represents one patch. It can affect pixels beyond that patch.");
+  },{rate:220});
   all("[data-drift]").forEach(b=>b.onclick=()=>seek(+b.dataset.drift));
   $("first").onclick=()=>seek(start||N);$("end").onclick=()=>seek(N);
   if(chapter>=0)chapterFrame=seconds=>{
     const first=Math.max(1,(start||N)-6);
-    const step=Math.round(playbackValue(first,N,5100,seconds*1000,start,2700));
+    const step=Math.round(playbackValue(first,N,7800,seconds*1000));
     if(lastDrawn!==step)seek(step);
   };
   if(goAuto&&start&&!reduced.matches){seek(Math.max(1,start-6));$("play").click()}

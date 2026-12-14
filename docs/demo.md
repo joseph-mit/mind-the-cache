@@ -1,21 +1,24 @@
 # Mind the Cache · Interactive demo
 
-[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Choose a subject, then press **Play 60-second tour**. You can follow the tour without installing anything or connecting to a GPU.
+[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Choose a subject, then press **Watch the demo · 60 s**. You can follow the tour without installing anything or connecting to a GPU.
 
 [![Follow a tiger from the first prediction to the finished image.](figures/web/demo.svg)](https://joseph-mit.github.io/mind-the-cache/)
 
 ## Follow the tour
 
-The model predicts distant patches in groups. We use their prediction order to place them side by side in memory. The GPU can then write each group as a range. The tour advances automatically and runs through the finish. The final chapter slows down at the first changed token.
+The model predicts distant patches in groups. We use their prediction order to place them side by side in memory. The GPU can then write each group as a range. The tour advances automatically and runs through the finish. The final chart marks the first token that differs and follows the two images to completion.
 
 1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner also prepares the positions for each step in advance.
 2. **All nine.** Watch the same input pass through nine implementations. Select a row to see its time and compare its output with the baseline.
-3. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
-4. **GPU time.** Replaying a recorded sequence of operations closes gaps between launches. Warm image latency falls from 223.37 to 58.66 ms on the H20.
-5. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
-6. **Tokens.** In the featured Samoyed, the baseline and fused reader first differ at one position in step 8. By step 32, 176 of 256 token positions differ.
+3. **LPD.** Follow an image through four stages of Locality-aware Parallel Decoding and compare the nine implementations.
+4. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
+5. **GPU time.** Replaying a recorded sequence of operations closes gaps between launches. Warm image latency falls from 223.37 to 58.66 ms on the H20.
+6. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
+7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 8. By step 32, 176 of 256 token positions differ.
 
-Use **Full screen** or **F** for a presentation. Adjusting a control pauses the tour. **Resume tour** returns to guided playback. **All experiments** opens the complete collection, including comparisons across devices, batch sizes and generation schedules.
+The four sections stay visible throughout the tour. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** examines tokens, images and batch sizes. **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
+
+Use **Full screen** or **F** for a presentation. Adjusting a control pauses the tour. **Resume demo** returns to guided playback. **All experiments** opens the complete collection, including comparisons across devices, batch sizes and generation schedules.
 
 ## What the clocks measure
 
@@ -32,7 +35,7 @@ The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on
 
 ## Save and reopen a run
 
-On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Saved runs** → **Open or save a run** → **Save run**. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
+On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Generate** → **Saved runs** → **Open or save a run** → **Save run**. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
 
 ## Use the local trace viewer
 
