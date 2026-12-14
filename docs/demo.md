@@ -1,6 +1,6 @@
 # Mind the Cache · Interactive demo
 
-[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Press **Watch the demo · 60 s** for the tiger, or choose another subject first. You can follow the tour without installing anything or connecting to a GPU.
+[Open the interactive demo](https://joseph-mit.github.io/mind-the-cache/) in your browser. Press **Watch the demo** for the tiger, or select another subject on Home. The opening compares the revised cache with released LPD and step replay with eager PyTorch. Both results stay visible on Home. You can follow the tour without installing anything or connecting to a GPU.
 
 [![Follow a tiger from the first prediction to the finished image.](figures/web/demo.svg)](https://joseph-mit.github.io/mind-the-cache/)
 
@@ -9,9 +9,9 @@
 The model predicts distant patches in groups. LPD already stores each group in consecutive slots. We use the start and end of each range. The tour advances automatically and runs through the finish. The final chart marks the first token that differs and tracks the number of differing tokens to the final step.
 
 1. **Race.** The baseline lists individual addresses. Range writes supply the endpoints. The search winner combines both ranges and prepares the positions for each step in advance.
-2. **All nine.** Watch the same input pass through nine implementations. Each card explains a change to the code. Select it to compare the time and the output with the baseline.
-3. **LPD.** Follow an image through four stages of Locality-aware Parallel Decoding and compare the nine implementations.
-4. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
+2. **LPD.** Follow an image through four stages of Locality-aware Parallel Decoding and compare the nine implementations.
+3. **Cache.** Select a patch to find its slot in memory. Advance one step to see its contents replace a temporary position marker.
+4. **All nine.** Watch the same input pass through nine implementations. Each card explains a change to the code. Select it to compare the time and the output with the baseline.
 5. **GPU time.** Replaying a recorded sequence of operations closes gaps between launches. Warm image latency falls from 223.37 to 58.66 ms on the H20.
 6. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
 7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 15. By step 32, 70 of 256 token positions differ.

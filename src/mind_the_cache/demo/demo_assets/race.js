@@ -44,12 +44,12 @@ function race(){
   if(chapter>=0)outputRecord=null;
   let photo=!actual||(canIllustrate&&outputRecord!==record);
   const message=chapter>=0?
-    "The model draws 256 patches in groups. Each version uses the same inputs. Watch how a different way of writing to memory changes the time to finish.":actual?
-    (canIllustrate?"The model draws a new image from a class and a seed. The photo illustrates its progress. Range writes replace the baseline’s list of addresses with two endpoints per group.":scheduled?"The baseline lists each address. Range writes specify the endpoints. Compare progress at the same time or predictions at the same step.":"Choose Same step to compare predictions at the same point in generation."):
+    "The model predicts 256 patches in groups. Each group leaves clues in GPU memory for the next. We changed how the GPU writes those clues.":actual?
+    (canIllustrate?"The model stores earlier predictions in GPU memory. We replace the list of addresses with two endpoints per group. The photo shows progress. Model output shows the generated image.":scheduled?"The baseline lists each address. Range writes specify the endpoints. Compare progress at the same time or predictions at the same step.":"Choose Same step to compare predictions at the same point in generation."):
     "First reuse memory and prepare the attention masks. Then replace each list of addresses with a range. The clock shows how much time each change saves.";
   const more=!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
     backend?btn("raceMore","Run all nine","solid"):link("nine","Recorded nine","solid");
-  screen(actual?"Which version finishes first?":"Can better memory use shorten the wait?",message,
+  screen(actual?"How quickly can the GPU draw "+(record.batch===1?"one image?":"a batch of "+record.batch+"?"):"Can better memory use shorten the wait?",message,
     actual?runLabel():`H20 · One image · 20 steps · Median of 7 blocks · Photo illustration · ${names[subject]}`,`
     <div class="racebox">
       <div class="bar">
@@ -157,15 +157,15 @@ function race(){
 }
 // Keep the explanation next to its time in both views of the race.
 const methodCue={
-  baseline:"List every address",
-  ranged_writes:"Give just the endpoints",
-  hh_layout:"Read in the order written",
-  hn_layout:"Reorder before reading",
-  ml_patch:"Plan and merge writes",
-  final_query_only:"Skip unused outputs",
-  split_unified_fixed:"Skip hidden pairs",
-  direct_reader:"Read without copying",
-  fused_reader:"Compute while reading"
+  baseline:"List each memory address",
+  ranged_writes:"Write a range of rows",
+  hh_layout:"Keep the same layout",
+  hn_layout:"Copy into a new layout",
+  ml_patch:"Plan and combine writes",
+  final_query_only:"Skip unused predictions",
+  split_unified_fixed:"Skip blocked patch pairs",
+  direct_reader:"Read rows in place",
+  fused_reader:"Build rows as needed"
 };
 function nine() {
   const data=fullRun(),fresh=data===record,k=fresh?sampleIndex:0;
@@ -179,15 +179,15 @@ function nine() {
   });
   const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
   const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
-  const context=fresh?"Each version uses the same model, subject and random seed. ":"This separate recording covers all nine versions. ";
-  const describe=grid=>context+(grid?"We changed how the GPU stores or reads earlier predictions. Choose a card for details.":"Shorter bars mean less time. Choose a row to see how each method works and whether the image changed.");
+  const context=fresh?"The model and seed stay fixed. ":"This separate recording covers all nine versions. ";
+  const describe=grid=>context+(grid?"The first five methods change how the GPU stores earlier predictions. The last four change how it uses them.":"Compare the first five ways to store predictions with four ways to use them. Shorter bars mean less time.");
   screen("Nine ways to run the same model",describe(false),
     source,
     `<div class="ninebox" id="numbers"><div class="ranking"><div class="tableline tablehead"><span>Method and change</span><span>Time to image</span><span>Speedup</span></div>
-    ${items.map((r,i)=>`<button data-method="${i}" class="tableline ${r===fastest?"champ":""}">
+    ${items.map((r,i)=>`<button data-method="${i}" class="tableline ${r===fastest?"champ":""}" data-family="${i<5?"write":"read"}">
       <span>${methods[r.id][0]}<small class="rowCue">${r.hint}</small></span><span class="hbar"><i id="moving${i}" style="width:${r.ms/max*100}%"></i><b>${r.ms.toFixed(1)} ms</b></span><span>${(refTime/r.ms).toFixed(2)}×</span></button>`).join("")}
     </div><div class="methodPanel" id="methodPanel"></div></div>
-    <div class="film" id="film" hidden>${items.map(({id,ms,hint},i)=>`<button data-watch="${i}">
+    <div class="film" id="film" hidden>${items.map(({id,ms,hint},i)=>`<button data-watch="${i}" data-family="${i<5?"write":"read"}">
       ${board("film"+i,methods[id][0])}<span><strong>${methods[id][0]}</strong><span class="filmCue">${hint}</span><b>${ms.toFixed(1)} ms</b><small id="state${i}"></small></span></button>`).join("")}</div>
     <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("clock",0,max,max,"Common clock","any")}<b id="clockLabel"></b>${pictureRace?segment("nineSource",[["photo","Photo map"],["output","Model output"]],usePhoto?"photo":"output","Image source"):""}</div>`,
     `<div class="row">${fresh?samplePicker():""}${btn("viewNine","Image grid","secondary")}${btn("runAll",backend?ico("chip")+"Run all nine":ico("grid")+"Subjects","secondary")}</div>`);
