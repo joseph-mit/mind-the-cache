@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><strong>Run on MIT’s GPU</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/">Replay saved runs</a>&emsp;·&emsp;<a href="docs/demo.md">How to read the results</a>
+  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><strong>Run on MIT’s GPU</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/video.html"><strong>Watch the video (1:24)</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/">Replay saved runs</a>
 </p>
 
 <p align="center">

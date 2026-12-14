@@ -1,6 +1,6 @@
 # Mind the Cache · Interactive demo
 
-[**Run on MIT’s GPU**](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/) or [replay the six recorded comparisons](https://joseph-mit.github.io/mind-the-cache/).
+[**Run on MIT’s GPU**](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/) · [Watch the video (1:24)](https://joseph-mit.github.io/mind-the-cache/video.html) · [Replay saved runs](https://joseph-mit.github.io/mind-the-cache/)
 
 Choose **Samoyed** on the MIT site and press **Race nine live**. The server runs each method separately so the nine implementations can use the same GPU without competing with one another. The browser plays their timings side by side. Open **Compare → Close-up** and switch from **Range writes** to **Fused reader** to see where the predictions first differ.
 
@@ -8,7 +8,7 @@ The photograph illustrates progress. The model receives a class label and a seed
 
 [![Open the live GPU demo at MIT.](figures/web/demo.svg)](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
 
-For a one-minute introduction, choose **Watch the demo**. If the GPU is busy or offline, the recorded version has the same tour and interactive comparisons. It uses timings and predictions saved on a previous run.
+The video follows a single tiger through the cache, the race and the first prediction that changes. To try another subject, choose **Watch the demo** on the interactive site. The one-minute tour follows your selection. If the GPU is busy or offline, the recorded version has the same tour and interactive comparisons. It uses timings and predictions saved on a previous run.
 
 ## Follow the tour
 
