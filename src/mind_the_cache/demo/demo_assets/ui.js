@@ -62,7 +62,7 @@ function pop(title,html,wide=false) {
   if (!$("modal").open) $("modal").showModal();
   $("body").scrollTop=0;
 }
-function closePop() {if($("modal").open) $("modal").close()}
+function closePop() {if($("modal").open){stopRequest();$("modal").close()}}
 function loadImage(src) {
   if (!artwork.has(src)) {
     // Only allow the selected illustration or this batch item.

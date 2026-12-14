@@ -216,7 +216,7 @@ function inspectRunPair(row,name=methods[row.id][0]){
 function pairs(){
   const choices=record.rows.filter(row=>row.id!=="baseline");
   if(!choices.some(row=>row.id===reading))reading=choices.at(-1).id;
-  screen("Inspect a patch",
+  screen("Close-up · "+esc(runSubject(record)),
     "Select a patch in either image to magnify both outputs. Red shading marks different token IDs. RGB checks compare the original pixels.",
     imageLabel()+" · "+runLabel(),
     comparisonView(`<div class="row">${options("reader","Compare with baseline",choices.map(({id})=>[id,methods[id][0]]),reading)}${samplePicker()}</div>`),
@@ -229,7 +229,7 @@ function pairs(){
 // The nine-way race measures one split reader. Tuned tiles and two kernels
 // exist only in the independent L40S experiment, never in the selected run.
 const splitID="split_unified_fixed";
-function retriever(){
+function splitAttention(){
   const row=rowFor(splitID);
   const title="Split attention · "+esc(runSubject(record));
   const studyButton=btn("openStudy","Three variants on L40S","secondary");

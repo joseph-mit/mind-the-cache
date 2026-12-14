@@ -4,7 +4,7 @@
 
 Choose **Samoyed** on the MIT site and press **Race nine live**. The server runs each method separately so the nine implementations can use the same GPU without competing with one another. The browser plays their timings side by side. Open **Compare → Close-up** and switch from **Range writes** to **Fused reader** to see where the predictions first differ.
 
-Home and the guided tour use photographs to illustrate prediction order. The model receives a class label and a seed. Live races and reopened runs show the images each method generated. In **Compare**, you can inspect those outputs for the six recordings as well.
+The model receives a class label and a seed. For the six built-in recordings, Home and the guided tour use photographs to illustrate prediction order. **Compare** shows the generated images. After a live run or a file import, Home shows the baseline output for the selected batch image. The tours and comparisons follow that same run until you choose another one.
 
 [![Open live interactive demo on MIT’s GPU.](figures/web/live-interactive-demo.svg)](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
 
@@ -51,6 +51,8 @@ The **Search winner** (`ml_patch`) combines cache writes and prepares offsets on
 ## Save and reopen a run
 
 On a GPU server, choose **Live GPU** to change the subject, seed or batch size. Each method runs alone. After generation, choose **Generate** → **Saved runs** → **Open or save a run** → **Save run**. Open the resulting JSON in the same menu on any computer. The browser reads it locally. The live service and the six built-in recordings share the `cache-race-v2` format.
+
+When you reload the page, the tab tries to restore the current run and image. It uses temporary browser session storage for live and imported outputs. Large batches can exceed the available space. Save the JSON if you want to keep a run or move it between the MIT site and the offline demo.
 
 ## Use the local trace viewer
 

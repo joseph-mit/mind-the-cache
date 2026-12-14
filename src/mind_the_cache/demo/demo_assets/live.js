@@ -1,7 +1,6 @@
 "use strict";
 
 let sourceMode="recorded", backend=null, record=recordings.get(292), sampleIndex=0, controller=null;
-let settings={cid:292, seed:record.seed, cfg:7, top_k:0, temperature:1, batch_size:1,repeats:1};
 const defaultSeed=cid=>recordings.get(cid)?.seed??({483:12,980:16,817:32,973:25,985:13}[cid]??0);
 const endpoint=(name,params={})=>"api/"+name+"?"+new URLSearchParams(params);
 const service=document.documentElement.dataset.service;
@@ -24,38 +23,70 @@ function showSource() {
   $("gpu").title=backend?"Choose a class and time GPU inference":"Check the GPU connection";
   $("index").classList.toggle("current",page==="results");
 }
-function useRecording() {
-  artwork.clear();
-  sourceMode="recorded";
-  record=recordings.get(subject);
-  compareID=null;sampleIndex=0;reading="fused_reader";
+// Only selecting a recording, opening a file or completing a GPU run changes
+// the active data. Navigation and the guided tour share that same selection.
+function useRecording(cid) {
+  activateRun(recordings.get(cid),"recorded");
 }
-function activateRun(data,mode){
+function activateRun(data,mode,index=0){
   validateRun(data);
   artwork.clear();
+  record=data;
+  sourceMode=mode;
+  sampleIndex=Number.isInteger(index)&&index>=0&&index<data.batch?index:0;
+  compareID=null;
   reading=data.rows.at(-1).id;
-  methodIndex=ids.indexOf(data.rows.find(r=>r.id==="ml_patch")?.id??reading);
-  record=data;sourceMode=mode;sampleIndex=0;compareID=null;
-  if(featured.includes(data.cid))subject=data.cid;
-  if(mode==="import")settings=settingsForRun(data);
+  methodIndex=ids.indexOf(rowFor("ml_patch")?"ml_patch":reading);
 }
 function settingsForRun(data){
   return {cid:data.cid,seed:data.seed,cfg:data.cfg,top_k:Number(data.top_k??0),
     temperature:Number(data.temperature??1),batch_size:data.batch,repeats:Number(data.repeats??1)};
 }
-function extendRun(){
-  // An unsuccessful request may have left different values in the dialog.
-  settings=settingsForRun(record);
-  openSettings(true);
+function extendRun(){openSettings(true)}
+
+// Keep a reload on the same run. The tab owns a single temporary copy, never
+// a URL containing images or an upload. A cached page already has its state.
+const reloadKey="mind-the-cache:reload:"+location.pathname;
+const visitId=Date.now();
+function rememberSelection(){
+  // The history entry must be stamped while the document is still active.
+  const selection={id:visitId,sourceMode,cid:record.cid,sampleIndex,reading,methodIndex};
+  try{history.replaceState({selection},"")}catch{/* Some file viewers disable history. */}
 }
-// The tour illustrates prediction order. Quantitative comparisons use the
-// selected run on every host, including a saved run opened from a file.
-const showOutput=()=>liveData() && (sourceMode!=="recorded" ||
-  (chapter<0 && ["difference","pairs","retriever"].includes(page)));
-const illustrationSource=()=>sourceMode==="recorded"?visualSource():ref().images[sampleIndex];
-const illustrationLabel=()=>sourceMode==="recorded"?photoLabel():
+window.addEventListener("pagehide",event=>{
+  if(event.persisted)return;
+  try{
+    sessionStorage.removeItem(reloadKey);
+    if(!isRecording())sessionStorage.setItem(reloadKey,JSON.stringify({id:visitId,record,reading,methodIndex}));
+  }catch{/* Some browsers block storage. A large batch may exceed the tab quota. */}
+});
+function restoreSelection(){
+  const saved=history.state?.selection;
+  if(!saved)return;
+  try{
+    if(saved.sourceMode==="recorded")useRecording(saved.cid);
+    else{
+      const copy=JSON.parse(sessionStorage.getItem(reloadKey));
+      sessionStorage.removeItem(reloadKey);
+      if(!["live","import"].includes(saved.sourceMode)||copy?.id!==saved.id||copy.record.cid!==saved.cid)return "expired";
+      activateRun(copy.record,saved.sourceMode,saved.sampleIndex);
+      saved.reading=copy.reading;
+      saved.methodIndex=copy.methodIndex;
+    }
+    if(saved.reading!=="baseline"&&rowFor(saved.reading))reading=saved.reading;
+    if(rowFor(ids[saved.methodIndex]))methodIndex=saved.methodIndex;
+    return "restored";
+  }catch{return "expired"}
+}
+
+const isRecording=()=>sourceMode==="recorded";
+const showOutput=()=>liveData() && (!isRecording() || ["difference","pairs","retriever"].includes(page));
+const visualSource=()=>isRecording()?PORTRAITS[record.cid]:ref().images[sampleIndex];
+const photoLabel=()=>esc(runSubject(record))+" · Photo illustration";
+const illustrationSource=visualSource;
+const illustrationLabel=()=>isRecording()?photoLabel():
   esc(runSubject(record))+" · Baseline output used as illustration";
-const runImage=row=>showOutput()?row.images[sampleIndex]:illustrationSource();
+const runImage=row=>showOutput()?row.images[sampleIndex]:visualSource();
 function imageLabel(){
   if(!showOutput())return illustrationLabel();
   return ref().images[sampleIndex].startsWith("data:image/jpeg;")?"Model output · JPEG preview":"Model output";
@@ -73,21 +104,28 @@ async function sourceDialog(){
     <p class="error" id="localNote" role="status"></p>
     ${record?btn("resume","Show last run","solid")+" "+btn("download",ico("save")+"Save run","quiet"):""}
     <div id="legacy"></div>`);
-  if($("retry"))$("retry").onclick=async()=>{await checkBackend();if(backend)openSettings(false);else sourceDialog()};
+  if($("retry"))$("retry").onclick=async e=>{
+    const retry=e.currentTarget;
+    await checkBackend();
+    if(!retry.isConnected||!$("modal").open)return;
+    if(backend)openSettings(false);else sourceDialog();
+  };
   if($("download"))$("download").onclick=exportRun;
   if($("resume"))$("resume").onclick=()=>go("race");
   $("local").onchange=async e=>{
-    const input=e.target.files[0];
+    const picker=e.target,input=picker.files[0];
+    const current=()=>$("modal").open && $("local")===picker && picker.files[0]===input;
     if(!input)return;
     try{
       if(input.size>50000000)throw Error("Choose a recording smaller than 50 MB.");
       const data=JSON.parse(await input.text());
+      if(!current())return;
       if(data.schema==="mind-the-cache.demo-trace.v1"){
         text("localNote","Open this trace with the command mind-the-cache demo followed by its filename. Choose Saved traces on the local server.");
         return;
       }
       activateRun(data,"import");go("race",true);
-    }catch(err){text("localNote",err.message)}
+    }catch(err){if(current())text("localNote",err.message)}
   };
   if(location.protocol!=="file:" && service==="traces"){
     try{
@@ -116,7 +154,7 @@ function resolveSubject(input) {
   if(Object.hasOwn(aliases,s))return aliases[s];
   return s==="cardigan"?-1:STUDY.classes.findIndex(t=>t.toLowerCase()===s);
 }
-function openSettings(nineWay){
+function openSettings(nineWay,settings=settingsForRun(record)){
   if(!backend){sourceDialog();return}
   const name=classLabel(settings.cid);
   pop("Time image generation on the GPU",`<div class="settings">
@@ -152,7 +190,7 @@ function openSettings(nineWay){
   }
   for(const id of ["run3","run9"])$(id).onclick=()=>{
     const opts=values();if(!opts)return;
-    settings=opts;runGPU(id==="run9");
+    runGPU(id==="run9",opts);
   };
   resolve();
 }
@@ -172,11 +210,15 @@ async function* frames(stream) {
   } finally {reader.releaseLock()}
 }
 function stopRequest(){controller?.abort();controller=null}
-$("modal").addEventListener("close",stopRequest);
+// A queued close event from a previous dialog must not abort a newer run.
+$("modal").addEventListener("cancel",stopRequest);
+$("modal").addEventListener("close",()=>{if(!$("modal").open)stopRequest()});
 
-async function runGPU(allMethods) {
+async function runGPU(allMethods,opts) {
   if(!backend){sourceDialog();return}
-  const opts={...settings}, chosen=allMethods?ids:overviewIDs;
+  const chosen=allMethods?ids:overviewIDs;
+  const sameBatch=opts.cid===record.cid && opts.seed===record.seed && opts.batch_size===record.batch;
+  const index=sameBatch?sampleIndex:0;
   stopRequest();
   const ctrl=new AbortController();
   controller=ctrl;
@@ -185,8 +227,8 @@ async function runGPU(allMethods) {
     <p>${outputNote(opts.batch_size)}</p>
     <progress id="waiting" max="${chosen.length}" value="0"></progress>
     <p id="progress" role="status">Waiting for the GPU. Each implementation runs alone.</p>
-    ${btn("cancel","Use recordings","quiet")}`);
-  $("cancel").onclick=()=>{stopRequest();useRecording();go("home")};
+    ${btn("cancel","Cancel","quiet")}`);
+  $("cancel").onclick=closePop;
   try{
     const request=async(name,params)=>{
       const r=await fetch(endpoint(name,params),{headers,signal:ctrl.signal});
@@ -202,7 +244,8 @@ async function runGPU(allMethods) {
     const rows=[];
     let meta,complete=false;
     for await(const f of frames(res.body)){
-      if(ctrl.signal.aborted)return;
+      if(ctrl!==controller)return;
+      if(ctrl.signal.aborted)throw Error("Request cancelled.");
       if(f.type==="meta")meta=f;
       if(f.type==="error")throw Error(f.detail);
       if(f.type==="complete"){complete=true;break}
@@ -217,21 +260,23 @@ async function runGPU(allMethods) {
         times:f.runs_ms,fallback:!!info?.fallback,kernel:info?.kernel});
       $("waiting").value=rows.length;
     }
+    if(ctrl!==controller)return;
     if(!complete||meta?.class_id!==cid||meta?.base_seed!==opts.seed||meta?.batch_size!==opts.batch_size||
+       meta.mode!=="fair"||!["cfg","temperature","top_k"].every(key=>meta.sampling?.[key]===opts[key])||
        rows.length!==chosen.length||!chosen.every(id=>rows.some(row=>row.id===id)))throw Error("The GPU returned an incomplete run.");
     const data={...opts,batch:opts.batch_size,gpu:backend.gpu,format:"cache-race-v2",groups:group_sizes,order,
       orderSource:backend.order_source,model:backend.model,precision:backend.precision,boundary:backend.step_boundary||"legacy",
       created:new Date().toISOString(),rows:rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))};
-    activateRun(data,"live");
+    activateRun(data,"live",index);
     controller=null;
     go(allMethods?"nine":"race",true);
   } catch(err) {
     if(ctrl!==controller)return;
     const msg=ctrl.signal.aborted?"The GPU took too long to respond.":err.message;
-    pop("Live run unavailable",`<p>${esc(msg)} Choose a recorded example to keep exploring.</p>
-      <div class="row">${btn("instead","Play a recording","solid")}${btn("try","Adjust settings","secondary")}</div>`);
-    $("instead").onclick=()=>{useRecording();go("race",true)};
-    $("try").onclick=()=>openSettings(allMethods);
+    pop("Live run unavailable",`<p>${esc(msg)} Your previous run is still selected.</p>
+      <div class="row">${btn("instead","Choose a recording","solid")}${btn("try","Adjust settings","secondary")}</div>`);
+    $("instead").onclick=gallery;
+    $("try").onclick=()=>openSettings(allMethods,opts);
   } finally {
     clearTimeout(timer);if(controller===ctrl)controller=null;
   }

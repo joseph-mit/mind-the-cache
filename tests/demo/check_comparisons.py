@@ -31,6 +31,18 @@ def check(page, html):
         first = next(i for i in range(1, len(run["groups"]) + 1)
                      if diff[0] in run["order"][:sum(run["groups"][:i])])
         page.click('#chapters [data-go="difference"]')
+        page.click('.sections [data-go="pairs"]')
+        assert label in page.inner_text("h1")
+        assert page.input_value("#reader") == "fused_reader"
+        for method, row in rows.items():
+            if method == "baseline":
+                continue
+            page.select_option("#reader", method)
+            count = sum(x != y for x, y in zip(a["tokens"][0], row["tokens"][0]))
+            assert f"{count} of 256" in page.inner_text("#pairStats")
+            assert label in page.inner_text(".provenance")
+            assert "golden retriever" not in page.inner_text("main").lower()
+        page.select_option("#reader", "fused_reader")
         page.click('.sections [data-go="retriever"]')
         assert label in page.inner_text("h1") and label in page.inner_text(".provenance")
         assert "golden retriever" not in page.inner_text("main").lower()
@@ -100,6 +112,31 @@ def check(page, html):
     page.wait_for_selector("#modal", state="hidden")
     assert "cockatoo" in page.inner_text(".provenance").lower()
     inspect(saved, "cockatoo")
+    page.click('#chapters [data-go="home"]')
+    assert "cockatoo" in page.inner_text(".choose").lower()
+    assert page.get_attribute("#subjectPhoto", "src") == saved["rows"][0]["images"][0]
+    assert not page.locator('[data-photo][aria-pressed="true"]').count()
+    page.click("#replayIntro")
+    assert page.get_attribute(".titleShot img", "src") == saved["rows"][0]["images"][0]
+    page.click("#skipTitle")
+    page.click("#begin")
+    page.click("#pauseTour")
+    assert "cockatoo" in page.inner_text(".provenance").lower()
+    page.click('.sections [data-go="proof"]')
+    assert "cockatoo" in page.inner_text("h1").lower()
+    page.click('#chapters [data-go="home"]')
+    page.click('.highlights [data-go="difference"]')
+    page.click('.sections [data-go="retriever"]')
+    page.reload()
+    page.wait_for_selector("#pairA")
+    assert "cockatoo" in page.inner_text("h1").lower()
+    assert "golden retriever" not in page.inner_text("main").lower()
+    page.click('#chapters [data-go="home"]')
+    page.click('[data-photo="258"]')
+    page.click('#chapters [data-go="difference"]')
+    page.click('.sections [data-go="retriever"]')
+    assert "Samoyed" in page.inner_text("h1")
+    assert "77 of 256" in page.inner_text("#pairStats")
     assert not errors, errors
 
 
