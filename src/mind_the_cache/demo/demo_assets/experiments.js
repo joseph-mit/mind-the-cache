@@ -6,8 +6,8 @@ function cache() {
   const image=fromRun?ref().images[sampleIndex]:preview(subject);
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
-  screen("One range writes a whole group of patches",
-    "The cache keeps information from earlier patches. We store patches in prediction order, so distant patches sit side by side in memory. Select a patch to find its address.",
+  screen("One range replaces a list of addresses",
+    "The cache stores clues for later predictions. We place patches in prediction order, so the GPU can write a group in one range. Select a patch to see its address.",
     fromRun?runLabel():"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
@@ -62,7 +62,7 @@ function cache() {
 }
 function activity() {
   const modes=STUDY.execs;
-  screen("What happens between GPU operations?",
+  screen("Step replay cuts the wait between GPU operations",
     "Eager execution launches operations one at a time. We prepare the sampler once, then record each step as a CUDA graph. Replaying it closes the pale gaps between operations.",
     "NVIDIA H20 · 20 steps · One image per request · Decoder included",`
     <div class="tracebox">
@@ -108,8 +108,8 @@ function activity() {
 }
 
 function payback() {
-  screen("Replay pays off after setup",
-    "Each request generates one image. Step replay pays once to record GPU operations. Drag the slider to see when the time saved on each image covers that cost.",
+  screen("Step replay wins from the sixth request",
+    "Each request makes one image. Recording GPU operations costs 627 ms up front. Replay then takes 58.66 ms per image. Move the slider to compare total waiting time.",
     "H20 · Setup plus median warm latency × requests · Weights already loaded",`
     <div class="calculator">
       <div class="bar"><label>Requests in sequence <input type="number" id="requestCount" value="4" min="1" max="10000"></label>
@@ -205,56 +205,99 @@ function difference(){
 }
 
 function pairs(){
-  let i=1, picked=STUDY.samples[1].changed[0], show=true;
-  const readers=["Baseline","Fixed tiles","Tuned tiles","Two kernels"];
+  const choices=record.rows.filter(row=>row.id!=="baseline");
+  if(!choices.some(row=>row.id===reading))reading=choices.at(-1).id;
+  const layout=schedule(record.groups,record.order);
+  const source=ref(),k=sampleIndex;
+  screen(`${esc(runSubject(record))} · Inspect the same patch in both images`,
+    "Each red square marks a different token. Select any patch to magnify it in both images. The decoder blends neighboring tokens, so a change can affect pixels beyond that square.",
+    runLabel(),comparisonView(`<div class="row">${options("reader","Compare with baseline",choices.map(({id})=>[id,methods[id][0]]),reading)}${samplePicker()}</div>`),
+    link("difference","Trace the first change","secondary"));
+  bindSample();
+  function select(id){
+    reading=id;
+    const row=rowFor(id),comparison=compareIDs(source.tokens[k],row.tokens[k],layout);
+    const first=earliest(comparison.counts);
+    inspectPair(source.images[k],row.images[k],methods[id][0],comparison.changed,first,
+      result(`${two(source.total)} ms vs. ${two(row.total)} ms.`,equality(row,k)));
+  }
+  $("reader").onchange=e=>select(e.target.value);
+  select(reading);
+}
+
+const splitReaders=["Baseline","Fixed tiles","Tuned tiles","Two kernels"];
+function retriever(){
   const details=[
     "",
-    "This is Split attention from All nine. A single GPU kernel processes a fixed number of rows at a time.",
-    "This version of Split attention tests block sizes and selects a fast one for each shape.",
-    "This version of Split attention uses separate GPU kernels for earlier context and position markers, then combines their results."
+    "Split attention uses one kernel and the same tile size for every group.",
+    "Split attention tests tile sizes and picks one for each group shape.",
+    "Separate kernels process earlier patches and new positions. A final operation combines their results."
   ];
-  screen("Where do two images differ?",
-    "Compare the PyTorch baseline with three versions of Split attention. A tile is a block of rows the GPU processes together. Select a red square to magnify a changed token.",
-    "L40S · 20 steps · Median of 5 blocks · Photos show final outputs",`
-    <div class="pairsbox">
-      <div class="bar">${segment("reader",STUDY.samples.slice(1).map((x,j)=>[j+1,readers[j+1]]),i,"Attention reader")}
-       <label><input id="showMarks" type="checkbox" checked> Mark changes</label></div>
-      <div class="pairvisual">
-        <div class="paired">${board("dogA","PyTorch sample",true)}<b>Baseline</b></div>
-        <div class="paired">${board("dogB","Alternate kernel sample",true)}<b id="dogName"></b></div>
-        <div class="magnified"><div class="zooms"><canvas id="zoomA" width="300" height="300"></canvas><canvas id="zoomB" width="300" height="300"></canvas></div><div id="pairStats"></div></div>
-      </div>
-      <div class="transport">${btn("play",ico("play")+"Race","solid")}${slider("dogClock",0,173,173,"Recorded time in milliseconds")}<b id="clockLabel"></b></div>
-      <div id="outcome"></div>
-    </div>`);
-  let t=0;
-  function draw(v){
-    const a=STUDY.samples[0], b=STUDY.samples[i],end=b.clock.at(-1);
-    t=Math.min(v,end);
-    slide("dogClock",t);
-    text("clockLabel",number(t)+" ms");
-    const drawOne=(id,j,x)=>{
-      drawGrid(id,photos["dog"+j],plan,20,{marks:show&&j?b.changed:[],focus:picked});
-      magnify(j?"zoomB":"zoomA",photos["dog"+j],picked);
-      const elapsed=stepsDone(x.clock,t);
-      return elapsed===21?"Ready":elapsed===20?"Decoding":`Step ${elapsed} / 20`;
-    };
-    const left=drawOne("dogA",0,a),right=drawOne("dogB",i,b);
-    $("dogA").nextElementSibling.textContent="Baseline · "+left;text("dogName",readers[i]+" · "+right);
-    $("pairStats").innerHTML=`<strong>${b.changed.length} of 256 differ</strong><p>First change at step ${b.first}. The selected token ${b.changed.includes(picked)?"differs":"matches"}.</p>`;
-    $("outcome").innerHTML=result(`Baseline ${a.clock.at(-1)} ms · ${readers[i]} ${end} ms.`,details[i]);
+  screen("Split attention · Three ways to read the cache",
+    "In this separate golden retriever experiment, the fixed tiles match the Split attention method in All nine. A tile is a block of rows the GPU processes together. Red squares mark changed tokens.",
+    "L40S · Golden retriever · 20 steps · Median of five timing blocks",
+    comparisonView(segment("reader",splitReaders.slice(1).map((s,i)=>[i+1,s]),1,"Split attention variant")),
+    link("pairs","Back to your image","secondary"));
+  function select(id){
+    const row=STUDY.samples[id],a=STUDY.samples[0];
+    inspectPair(photos.dog0,photos["dog"+id],splitReaders[id],row.changed,row.first,
+      result(`${a.clock.at(-1)} ms vs. ${row.clock.at(-1)} ms.`,details[id]));
   }
-  function choose(p){picked=p;draw(t)}
-  for(const id of ["dogA","dogB"])pickCell($(id),()=>picked,choose);
-  $("showMarks").onchange=e=>{show=e.target.checked;draw(t)};
-  function select(v){stop();i=+v;picked=STUDY.samples[i].changed[0];$("dogClock").max=STUDY.samples[i].clock.at(-1);draw(999)}
-  bindSegment("reader",select);
-  watch("dogClock",v=>{stop();draw(v)});
-  $("play").onclick=()=>{
-    if(anim){stop();return}
-    const end=STUDY.samples[i].clock.at(-1);
-    if(t>=end)t=0;
-    play(t,end,(end-t)*28,draw,()=>{$("play").innerHTML=ico("again")+"Replay"},$("play"));
+  bindSegment("reader",v=>select(+v));
+  select(1);
+}
+
+function comparisonView(controls){
+  return `<div class="pairsbox">
+    <div class="bar">${controls}<label><input id="showMarks" type="checkbox" checked> Mark changes</label></div>
+    <div class="pairvisual">
+      <div class="paired">${board("pairA","Baseline, select a patch",true)}<b>Baseline</b></div>
+      <div class="paired">${board("pairB","Alternative, select a patch",true)}<b id="otherName"></b></div>
+      <div class="magnified">
+        <div class="zooms"><canvas id="zoomA" width="300" height="300" aria-label="Baseline close-up"></canvas><canvas id="zoomB" width="300" height="300" aria-label="Alternative close-up"></canvas></div>
+        <div id="pairStats" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="transport patchPicker">${btn("previousPatch","Previous","secondary")}${slider("patchChoice",1,256,1,"Inspect a patch")}<b id="patchIndex"></b>${btn("nextPatch","Next change","solid")}</div>
+    <div id="outcome"></div>
+  </div>`;
+}
+function inspectPair(a,b,name,changed,first,summary){
+  const sequence=changed.length?changed:range(256);
+  let picked=sequence[0];
+  text("otherName",name);
+  $("pairB").setAttribute("aria-label",name+", select a patch");
+  $("outcome").innerHTML=summary;
+  $("patchChoice").setAttribute("aria-label",changed.length?"Browse changed tokens":"Browse matching tokens");
+  text("previousPatch",changed.length?"Prev. change":"Prev. patch");
+  text("nextPatch",changed.length?"Next change":"Next patch");
+  const draw=()=>{
+    const marks=$("showMarks").checked?changed:[];
+    drawGrid("pairA",a,plan,plan.n,{focus:picked});
+    drawGrid("pairB",b,plan,plan.n,{focus:picked,marks});
+    magnify("zoomA",a,picked);magnify("zoomB",b,picked);
+    const index=sequence.indexOf(picked);
+    const status=changed.includes(picked)?"differs":"matches";
+    const position=`Row ${1+(picked>>4)}, column ${1+picked%16}`;
+    $("pairStats").innerHTML=`<strong>${changed.length} of 256 tokens differ</strong>
+      <p>${first?"First change at step "+first+".":"All token IDs match."}<br>${position} · ${status}</p>`;
+    text("patchIndex",index<0?"Match":`${index+1} / ${sequence.length}`);
+    const sliderEl=$("patchChoice");
+    sliderEl.max=Math.max(2,sequence.length);
+    sliderEl.disabled=sequence.length<2;
+    slide("patchChoice",Math.max(1,index+1),position+", "+status);
+    for(const id of ["previousPatch","nextPatch"])$(id).disabled=sequence.length===1&&index===0;
   };
-  currentDraw=()=>draw(t);select(1);
+  function choose(p){picked=p;draw()}
+  function move(delta){
+    const i=sequence.indexOf(picked);
+    choose(sequence[i<0?(delta>0?0:sequence.length-1):(i+delta+sequence.length)%sequence.length]);
+  }
+  for(const id of ["pairA","pairB"])pickCell($(id),()=>picked,choose);
+  $("showMarks").onchange=draw;
+  $("nextPatch").onclick=()=>move(1);
+  $("previousPatch").onclick=()=>move(-1);
+  watch("patchChoice",n=>choose(sequence[n-1]));
+  currentDraw=draw;
+  draw();
 }

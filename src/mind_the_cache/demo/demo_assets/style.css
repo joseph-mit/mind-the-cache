@@ -756,3 +756,19 @@ body{overflow:hidden}
   .routeCount{font-size:.8rem;text-align:center;max-width:9em}
   .catalog .provenance{font-size:.76rem}
 }
+
+.patchPicker button{flex:none}
+.patchPicker b{white-space:nowrap;min-width:6em;text-align:center}
+.paired canvas{cursor:crosshair}
+#pairStats{font-variant-numeric:tabular-nums}
+.pairsbox .paired{width:min(32%,49cqh)}
+.pairsbox .magnified .zooms canvas{max-width:44%}
+@media(max-width:680px) and (orientation:portrait){
+ .pairsbox .paired{width:min(47%,37cqh)}
+ .patchPicker{gap:6px}
+ .patchPicker button{font-size:.79rem;padding-inline:8px}
+ .patchPicker b{min-width:4.7em;font-size:.8rem}
+ .pairsbox>.bar .switch button{padding-inline:7px;font-size:.78rem}
+ .pairsbox .bar .row,.drift>.bar .row{gap:4px;flex-wrap:wrap}
+ .pairsbox label{max-width:8em}
+}

@@ -16,7 +16,7 @@ The model predicts distant patches in groups. We use their prediction order to p
 6. **Setup.** Each request generates one image. The 627 ms spent preparing and recording the GPU work is paid once. Step replay overtakes eager execution at four requests and the prepared sampler at six.
 7. **Tokens.** The final comparison follows your subject. For example, in the Samoyed recording, the baseline and fused reader first differ at one position in step 15. By step 32, 117 of 256 token positions differ.
 
-The four sections stay visible throughout the tour. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** examines tokens, images and batch sizes. **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
+The four sections stay visible as the demo plays. **Generate** opens the races and saved runs. In **Understand**, [LPD & methods](https://joseph-mit.github.io/mind-the-cache/#guide) shows how patches become an image and what each implementation changes. **Compare** follows the selected image from its first differing token to a [close-up](https://joseph-mit.github.io/mind-the-cache/#pairs). A separate [golden retriever experiment](https://joseph-mit.github.io/mind-the-cache/#retriever) compares three versions of split attention. **Explore** covers GPU choice, tile sizes, prediction schedules and program search.
 
 Use **Full screen** or **F** for a presentation. Adjusting a control pauses the tour. **Resume demo** returns to guided playback. **All experiments** opens the complete collection, including comparisons across devices, batch sizes and generation schedules.
 
@@ -26,7 +26,8 @@ Use **Full screen** or **F** for a presentation. Adjusting a control pauses the 
 | :--- | :--- | :--- |
 | Six subjects, nine implementations each | RTX PRO 6000 Blackwell Max-Q, one image, 32 steps | One measured request per method, including decoding. The page compares token IDs and the RGB bytes of the final images. |
 | H20 study and GPU activity | [H20 timing blocks and traces](reproduce.md) | Separate controlled experiments. The 3.81× speedup compares warm, single-image requests with weights loaded. |
-| Close-up | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
+| First difference and close-up | Selected run, same input and random draws | Inspect matching coordinates or jump to each changed token. |
+| Split attention | [Paired L40S outputs](../src/mind_the_cache/results/studies/paired_outputs.npz) | Red squares locate different token IDs. A patch can affect nearby pixels during decoding. |
 | Batches | [H20 sampling benchmark](experiments.md) | Token grids per second. Decoding follows sampling. |
 
 We chose six recordings for visual clarity. The opening image and the baseline in each comparison come from the same run. The photographs on the experiment cards are illustrations. Class 88 covers macaws. The selected example shows the red, yellow and blue plumage of a scarlet macaw. Every method ran separately. Each GPU timestamp marks the end of sampling for one group. **Same step** compares the token IDs at a common point in the prediction order. The animation reveals patches of the final image, which the model decodes once.

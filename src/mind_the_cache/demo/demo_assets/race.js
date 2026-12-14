@@ -31,7 +31,7 @@ function race(){
   const pair=actual&&compareID&&rowFor(compareID);
   const records=actual?(pair?[ref(),pair]:overviewIDs.map(rowFor).filter(Boolean)):null;
   let rows=actual ? (records.length>1?records:record.rows.slice(0,3)).map(r=>({...r,name:methods[r.id][0],src:r.images[k],
-    desc:r.id==="baseline"?"List each memory address":r.id==="ml_patch"?"ML patch · plan writes in advance":r.id==="ranged_writes"?"Write a range of addresses":"Same class and seed"})) :
+    desc:r.id==="baseline"?"List the addresses one by one":r.id==="ml_patch"?"Plan the writes in advance":r.id==="ranged_writes"?"Write the addresses as one range":"Same class and seed"})) :
     STUDY.write.map((x,i)=>({name:["Released LPD","Reused cache","Range writes"][i],
       desc:["New cache · index list","Same storage · index list","Same storage · one range"][i],
       total:x.total,src:ref().images[sampleIndex],marks:layout.groups.map((_,j)=>x.sample*(j+1)/layout.n)}));
@@ -44,7 +44,7 @@ function race(){
     "First reuse memory and prepare the attention masks. Then replace a list of addresses with a single range. The clock shows how much time each change saves.";
   const more=chapter>=0||!actual?"":record.rows.length===9?link("nine","Race all nine","solid"):
     backend?btn("raceMore","Run all nine","solid"):link("nine","Recorded nine","solid");
-  screen(actual?"Who finishes first?":"Can better memory use shorten the wait?",message,
+  screen(actual?"Which version finishes first?":"Can better memory use shorten the wait?",message,
     actual?runLabel():"H20 · One image · 20 steps · 7 blocks · Median times include decoding",`
     <div class="racebox">
       <div class="bar">
@@ -150,7 +150,7 @@ function nine() {
   const items=ids.map(id=>({id,ms:data.rows.find(r=>r.id===id).total}));
   const refTime=items[0].ms,max=Math.max(...items.map(x=>x.ms));
   const fastest=items.reduce((a,b)=>a.ms<b.ms?a:b);
-  screen("Which change saves the most time?","Arrows show writer → reader. Head-major stores each head’s tokens together. Token-major stores each token’s heads together. Switching order requires a copy.",
+  screen("Nine implementations, one input","Select a method to see what it changes. In the layout names, the arrow runs from writer to reader. Head-major groups tokens by head. Token-major groups heads by token.",
     source,
     `<div class="ninebox" id="numbers"><div class="ranking"><div class="tableline tablehead"><span>Method</span><span>Time to image</span><span>Speedup</span></div>
     ${items.map((r,i)=>`<button data-method="${i}" class="tableline ${r===fastest?"champ":""}">

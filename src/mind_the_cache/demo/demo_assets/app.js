@@ -3,16 +3,15 @@
 const sections=[
   ["Generate", [["race","Race"],["proof","Image pairs"],["study","H20 study"],["runs","Saved runs"]]],
   ["Understand",[["nine","All nine"],["guide","LPD & methods"],["cache","Cache writes"],["activity","GPU activity"],["payback","Setup cost"]]],
-  ["Compare",[["difference","First difference"],["pairs","Close-up"],["throughput","Batches"]]],
+  ["Compare",[["difference","First difference"],["pairs","Close-up"],["retriever","Split attention"],["throughput","Batches"]]],
   ["Explore",[["transfer","GPU choice"],["tile","Tile size"],["context","Context"],["budget","Time limit"],["search","Search"]]]
 ];
 const repository='<a class="repoLink" href="https://github.com/joseph-mit/mind-the-cache" target="_blank" rel="noopener">Source code</a>';
 const route=sections.flatMap(([,items])=>items);
 const sectionRoute=page=>route.some(([key])=>key===page);
 const visited=new Set();
-const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, throughput, transfer, tile, context, budget, search, results};
-const subjects=Object.fromEntries(STUDY.grid);
-const names={...subjects,88:"Scarlet macaw",437:"Lighthouse",33:"Sea turtle"};
+const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, retriever, throughput, transfer, tile, context, budget, search, results};
+const names={...Object.fromEntries(STUDY.grid),88:"Scarlet macaw",437:"Lighthouse",33:"Sea turtle"};
 const featured=[292,258,88,96,33,437];
 const preview=k=>recordings.get(Number(k)).rows[0].images[0];
 let subject=292, page="home", section=0, goAuto=false;
@@ -161,11 +160,11 @@ function results(finished=false){
   const actions={
     race:"Race three methods",proof:"Check every pixel",study:"Time the cache writes",runs:"Choose a recording",
     nine:"Race all nine",guide:"Learn how LPD works",cache:"Follow a patch",activity:"See the GPU trace",payback:"Count setup costs",
-    difference:"Find the first change",pairs:"Magnify your image",throughput:"Compare batches",sweep:"Try seven batch sizes",
+    difference:"Find the first change",pairs:"Magnify your image",retriever:"Test split attention",throughput:"Compare batches",sweep:"Try seven batch sizes",
     transfer:"Switch GPUs",tile:"Add one row",context:"Regroup the patches",budget:"Set a time limit",search:"See which edits won"
   };
   const icons={proof:"check",study:"chip",runs:"grid",guide:"play",cache:"stack",activity:"chip",payback:"again",
-    pairs:"full",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
+    pairs:"full",retriever:"stack",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
   const visitedMark=k=>visited.has(k)?`<span class="seen" aria-label="Explored">${ico("check")}</span>`:"";
   let title="Choose an experiment",summary="Start with the race or pick a question to investigate. A check mark on the right shows what you’ve seen.";
   if(finished){
@@ -274,7 +273,7 @@ function runs(){
   });
 }
 function proof() {
-  const list=featured.map(Number);
+  const list=featured;
   const checks=list.map(id=>{
     const {rows}=recordings.get(id);
     const a=rows[0],b=rows.find(r=>r.id==="ranged_writes");
@@ -285,7 +284,7 @@ function proof() {
   const first=subject;
   let i=list.indexOf(first);
   screen("Did any pixels change?",
-    "We changed how the model writes to memory, from indexed writes to range writes. With the same random draws, we compared every predicted token and every decoded pixel.",
+    "We replaced indexed writes with range writes. The GPU receives a start and end address instead of a list. We kept the random draws fixed and checked every token and pixel.",
     "Recorded · RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per request",`
     <div class="split proofview">
       <div class="contact" role="group" aria-label="Select a generated image">
@@ -358,10 +357,10 @@ function guide(){
       </div>
       <div class="glossary">${ids.map(id=>`<button data-explain="${id}"><strong>${methods[id][0]} ›</strong><span>${summary[id]}</span></button>`).join("")}</div>
     </div>`,link("nine","Compare times","secondary"));
-  const data=record||fullRun(),layout=schedule(data.groups,data.order);
+  const data=record,layout=schedule(data.groups,data.order);
   const stages=[6,12,17,20];
   const checkpoints=stages.map(n=>Math.max(1,Math.round(n*layout.n/20)));
-  const image=data.rows.find(r=>r.id==="baseline").images[data===record?sampleIndex:0];
+  const image=ref().images[sampleIndex];
   stages.forEach((n,i)=>{
     const title="Step "+checkpoints[i];
     const canvas=$("example"+n);
@@ -399,7 +398,7 @@ document.addEventListener("click",e=>{
   if(!b)return;
   if(b.dataset.go){
     if(b.dataset.go==="race")compareID=null;
-    if(page==="home" && b.dataset.go!=="home")useRecording();
+    if(page==="home" && b.dataset.go!=="home" && sourceMode==="recorded")useRecording();
     if(b.dataset.go==="difference" && page!=="pairs")reading="fused_reader";
     go(b.dataset.go,["race","nine","difference","study","activity"].includes(b.dataset.go))
   }
