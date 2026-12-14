@@ -2,7 +2,7 @@
 
 function throughput(){
   screen("One preview or a full queue?",
-    "A batch is a group of images generated together. A larger batch can produce more samples per second, even if you wait longer for the first one.",
+    "Batch size counts images generated together. Here we time one batch after warmup. Each rate counts completed token grids before the decoder turns them into images.",
     "H20 · 32 steps · 5 warmups, 30 trials · Sampling only, before pixel decoding",`
     <div class="batchview">
       <div class="bar"><div id="mosaic"></div>${segment("batchMode",[[1,"1 image"],[64,"64 images"]],1,"Images per batch")}</div>
@@ -14,7 +14,7 @@ function throughput(){
     const v=STUDY.throughput, base=v.baseline[n].mean_ms;
     const order=ids.slice().sort((a,b)=>v[b][n].imgs_per_sec-v[a][n].imgs_per_sec);
     const best=v[order[0]][n], width=best.imgs_per_sec;
-    $("mosaic").innerHTML=STUDY.grid.slice(0,n===1?1:8).map(([cid])=>`<img src="${photos[cid]}" alt="">`).join("");
+    $("mosaic").innerHTML=featured.slice(0,n===1?1:6).map(k=>`<img src="${preview(k)}" alt="">`).join("");
     $("rates").innerHTML=order.map((id,i)=>{
       const a=v[id][n], rate=a.imgs_per_sec;
       return `<button data-working="${id}" class="batchline ${i===0?"champ":""}"><span>${methods[id][0]}</span>
@@ -25,7 +25,7 @@ function throughput(){
       pop(methods[id][0],`<p>${methods[id][1]}</p><p>At ${n} per batch, sampling takes ${a.mean_ms.toFixed(2)} ms on average (standard deviation ${two(a.std_ms)} ms). At that pace, ${number(projected)} token grids would finish in ten seconds, counting only complete batches.</p><p>The decoder still needs to turn the grids into pixels.</p>`);
     });
     $("batchNote").innerHTML=result(`${methods[order[0]][0]} leads at batch ${n}.`,
-     n===1?"The fused reader beats the baseline here. Try 64 to see how the ranking changes.":"Sampling 64 grids together raises the fastest rate to 120.75/s. That first batch takes 530 ms.");
+      `The search winner (ML patch) samples ${(base/v.ml_patch[n].mean_ms).toFixed(2)}× as fast as the baseline. The first batch takes ${ms(v.ml_patch[n].mean_ms)}.`);
   }
   bindSegment("batchMode",n=>show(+n));show(1);
 }
@@ -33,7 +33,7 @@ function throughput(){
 function transfer(){
   let batch=24, model="LPD", device="H20";
   screen("Does the faster kernel stay faster?",
-    "Two GPU programs read the same temporary data. One loads the values from memory. The other computes them as it goes. Which is faster depends on the GPU, the model and the batch size.",
+    "The direct reader loads values from memory. The fused reader computes them as it goes. Switch from 24 images to 16, or select any cell to compare times.",
     "20-step LPD and 18-block RandAR · Time per decoded image · Matched inputs within each pair",`
     <div class="comparison">
       <div class="bar filters">${segment("generator",[["LPD","LPD"],["RandAR","RandAR"]],model,"Generator")}
@@ -75,7 +75,7 @@ function transfer(){
 function tile(){
   let batch=24,n=32;
   screen("What changes with one extra row?",
-    "The GPU works on blocks of rows called tiles. We packed the temporary data into a smaller block. Try adding one row to see why that change can cost time.",
+    "The GPU works on blocks of rows called tiles. Select 33 rows to see how one extra row affects the tile size and the cost of packing data.",
     "H20 · One synthetic layer · 192 earlier rows · 20 markers · 11 paired blocks per setting",`
     <div class="tilebox">
       <div class="bar">
@@ -138,7 +138,7 @@ function context(){
 }
 function budget(){
   screen("How many steps fit a time limit?",
-    "More steps let the model use more intermediate predictions. Adjust the time available for a preview and see which schedules fit, then compare their image quality.",
+    "More steps let the model use more intermediate predictions. Drag the time limit, then switch between the two ways of writing to memory.",
     "H20 · One image · Guidance 4.8 · 30 timing blocks · 50,000 images per quality estimate",`
     <div class="calculator">
       <div class="bar"><h2 id="deadline"></h2>${segment("policy",[["range_ms","Range writes"],["released","Released LPD"]],"range_ms","Writer")}</div>
@@ -159,7 +159,7 @@ function budget(){
 }
 function search(){
   screen("Can a search learn from failed edits?",
-    "Two language models edited the same starting program. After each round, we gave them either no feedback, a list of failed checks, or the checks and a timing report.",
+    "Two language models edited the same program. Select Astra or Sol to see how often later edits passed when we shared test failures and timing results.",
     "H20 · GPT-6 Astra and GPT-6.1 Sol · Five searches each · Two edits per round",`
     <div class="calculator">
       <div class="bar">${key([["active","Passed"],["slash","Failed checks"]])}${segment("modelPick",[["both","Both"],["astra","Astra"],["sol","Sol"]],"both","Search model")}</div>

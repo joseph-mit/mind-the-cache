@@ -1,13 +1,13 @@
 "use strict";
 
 const methods = {
-  baseline: ["Baseline", "Allocate a fresh cache and look up each destination in an index list."],
-  ranged_writes: ["Range writes", "Give the GPU the start and end of each consecutive group of rows."],
-  hh_layout: ["Shared layout", "Keep the cache between requests. Each attention head reads the rows in the same order it writes them."],
-  hn_layout: ["Two layouts", "Write rows by attention head, then copy the new rows into a second cache organized by position."],
-  ml_patch: ["Tuned program", "Program search found two changes. Write both groups together and keep their sizes on the CPU, so it can launch the next step without waiting for the GPU to report a size."],
+  baseline: ["Baseline", "Allocate a fresh cache for each request. Supply an index for every row the GPU writes."],
+  ranged_writes: ["Range writes", "Write the same rows by giving the GPU one start and end address per range."],
+  hh_layout: ["Head → head", "The writer and reader both use head-major order. Each head’s tokens sit together, so the reader can use the same buffer without a copy."],
+  hn_layout: ["Head → token", "The writer groups tokens by head (head-major). The reader groups heads by token (token-major). Copying each new group puts it in the reader’s order."],
+  ml_patch: ["Search winner", "Program search found this sampler (ML patch). It writes adjacent groups together and keeps their sizes on the CPU so each step can start without waiting for a size from the GPU."],
   final_query_only: ["Last layer", "Only the new queries predict tokens. Skip the other output rows in the last layer."],
-  split_unified_fixed: ["Split attention", "Process context and position markers separately to avoid work on pairs that cannot interact."],
+  split_unified_fixed: ["Split attention", "One GPU kernel handles earlier patches and position markers separately, skipping forbidden pairs. It processes fixed-size blocks of rows called tiles."],
   direct_reader: ["Direct reader", "Read temporary rows where the model computed them. This avoids copying them into the cache."],
   fused_reader: ["Fused reader", "Compute temporary keys and values inside the GPU program that uses them. This saves a trip to memory."]
 };

@@ -55,6 +55,7 @@ const board = (id,title,click=false) => `<canvas id="${id}" width="640" height="
 const watch = (id,fn) => {$(id).oninput=e=>fn(+e.target.value)};
 
 function pop(title,html,wide=false) {
+  pauseTour();
   stop();
   text("modal-title",title);
   $("body").innerHTML=html;
@@ -137,18 +138,27 @@ function stop() {
   cancelAnimationFrame(anim);
   if (onStop) onStop();
   anim=0; onStop=null;
+  document.body.classList.remove("replaying");
 }
-function play(from,to,duration,draw,finish,button) {
+// Hold the same frame long enough to read the comparison, then resume on the same clock.
+function playbackValue(from,to,duration,ms,holdAt,holdMs=2400) {
+  const hold=holdAt>from && holdAt<to ? duration*(holdAt-from)/(to-from) : Infinity;
+  if(ms>=hold && ms<hold+holdMs)return holdAt;
+  const active=ms>=hold?ms-holdMs:ms;
+  return active>=duration?to:from+(to-from)*clamp(active/duration,0,1);
+}
+function play(from,to,duration,draw,finish,button,holdAt) {
   stop();
   const origin=performance.now();
+  document.body.classList.add("replaying");
   if(button) {
     button.innerHTML=ico("pause")+"Pause";
     onStop=()=>{button.innerHTML=ico("play")+"Play"};
   }
   function tick(now) {
-    const f=duration>0?clamp((now-origin)/duration,0,1):1;
-    draw(from+f*(to-from));
-    if(f<1)anim=requestAnimationFrame(tick);
+    const value=playbackValue(from,to,duration,now-origin,holdAt);
+    draw(value);
+    if(value!==to)anim=requestAnimationFrame(tick);
     else {stop();if(finish)finish()}
   }
   anim=requestAnimationFrame(tick);
@@ -165,10 +175,9 @@ function timeline(title,max,initial,render,{pause=0,rate=240,first=1}={}) {
   $("play").onclick=()=>{
     if(anim){stop();return}
     if(n===max)n=first;
-    const end=pause>n?pause:max;
-    play(n,end,Math.max(280,(end-n)*rate),seek,()=>{
-      $("play").innerHTML=end===max?ico("again")+"Replay":ico("play")+"Continue";
-    },$("play"));
+    play(n,max,Math.max(280,(max-n)*rate),seek,()=>{
+      $("play").innerHTML=ico("again")+"Replay";
+    },$("play"),pause);
   };
   watch("timeline",v=>{stop();seek(v);$("play").innerHTML=ico("play")+"Play"});
   seek(n);

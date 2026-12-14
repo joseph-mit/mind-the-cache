@@ -3,11 +3,11 @@
 function cache() {
   const fromRun=liveData();
   const layout=fromRun?schedule(record.groups,record.order):plan;
-  const image=fromRun?ref().images[sampleIndex]:photos[subject];
+  const image=fromRun?ref().images[sampleIndex]:coverPhoto(subject);
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
   screen("Far apart in the image, side by side in memory",
-    "Each patch gets a number called a token. A cache holds information about earlier tokens. Click a patch to find its address and see when the model can use it.",
+    "The GPU stores clues from earlier patches in a cache. Even distant patches occupy consecutive slots, so we can write a whole group at once. Select a patch to find its slot.",
     fromRun?runLabel():"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
@@ -41,6 +41,20 @@ function cache() {
     $("slotInfo").innerHTML=result(n<when?"This patch is still ahead.":n===when?"The model predicts this patch now.":`Step ${when} predicted this patch.`,detail);
     text("follow",last===when&&when<layout.n?"See next step":"Find prediction");
   });
+  if(chapter>=0){
+    const firstSlot=slot;
+    let shown=-1;
+    chapterFrame=seconds=>{
+      const step=Math.min(first+(seconds>=5?1:0),layout.n);
+      const phase=seconds>=8?2:seconds>=5?1:0;
+      if(phase===shown && last===step && slot===firstSlot)return;
+      slot=firstSlot;seek(step);shown=phase;
+      if(phase===2){
+        $("slotInfo").innerHTML=result("One range replaces the full address list.",
+          "This change alone cut time per image by 16.5% in a separate H20 test.");
+      }
+    };
+  }
   function choose(p){slot=layout.rank[p];seek(layout.when[p])}
   pickCell($("space"),()=>layout.order[slot-1],choose);
   $("slots").onclick=e=>{if(e.target.dataset.slot)choose(layout.order[+e.target.dataset.slot-1])};
@@ -49,7 +63,7 @@ function cache() {
 function activity() {
   const modes=STUDY.execs;
   screen("What happens between GPU operations?",
-    "The CPU launches thousands of small GPU programs. Preparing the buffers saves work. Recording each step lets the GPU replay it without waiting for the CPU between operations.",
+    "Eager execution launches operations one at a time. We prepare the sampler once, then record each step as a CUDA graph. Replaying it closes the pale gaps between operations.",
     "NVIDIA H20 · 20 steps · One image per request · Decoder included",`
     <div class="tracebox">
       <div class="bar">${key([["active","GPU busy"],["empty","Idle"]])}${segment("zoom",[["full","Full request"],["detail","First 5 ms"]],"full","Trace window")}</div>
@@ -85,17 +99,23 @@ function activity() {
   }
   bindSegment("zoom",v=>{stop();zoom=v;render(1)});
   $("play").onclick=playTrace;render(1);if(goAuto&&!reduced.matches)playTrace();
+  if(chapter>=0)chapterFrame=seconds=>{
+    const view=seconds>=7?"detail":"full";
+    if(zoom!==view)$("zoom").querySelector(`[data-opt="${view}"]`).click();
+    const progress=Math.min(1,seconds/4.8);
+    if(progress!==pos)render(progress);
+  };
 }
 
 function payback() {
   screen("When does replay pay for itself?",
-    "Recording the GPU operations costs time once. Change the number of images you request one after another. Each request generates one image.",
+    "Batch size stays at one. Each request adds one more image. Step replay pays once to record GPU operations, then reuses them. The search winner in the race uses a different sampler.",
     "H20 · Setup plus median warm latency × requests · Weights already loaded",`
     <div class="calculator">
-      <div class="bar"><label>Requests <input type="number" id="requestCount" value="4" min="1" max="10000"></label>
+      <div class="bar"><label>Requests in sequence <input type="number" id="requestCount" value="4" min="1" max="10000"></label>
         <div class="row presets">${[1,4,6,8,1000].map(n=>btn("n"+n,number(n),"secondary")).join("")}</div></div>
       ${slider("requests",0,1000,0,"Successive single-image requests")}
-      ${key([["warmup","One-time setup"],["active","Time generating images"]])}
+      ${key([["warmup","One-time setup"],["active","Image generation"]])}
       <div id="costs" class="costs"></div>
       <div id="decision"></div>
     </div>`);
@@ -108,14 +128,18 @@ function payback() {
       <div class="stackbar"><i style="width:${100*m.setup/max}%"></i><i style="width:${100*n*m.ms/max}%"></i></div>
       <small>${number(m.setup)} ms setup + ${number(n)} × ${two(m.ms)} ms</small></div>`).join("");
     const win=modes[0].total-min;
-    $("decision").innerHTML=result(winner.name+" is fastest.", win>0?`Save ${ms(win)} over eager execution. Replay beats eager at 4 requests and preparation alone at 6.`:
-      `Replay still costs ${ms(modes[2].total-min)} extra. Its setup takes ${ms(modes[2].setup)}.`);
+    $("decision").innerHTML=result(winner.name+" is fastest.", win>0?`Save ${ms(win)} over eager execution. Replay overtakes eager at 4 images and preparation alone at 6.`:
+      `Replay costs ${ms(modes[2].setup)} to set up. After that, each image takes just ${two(modes[2].ms)} ms.`);
     all(".presets button").forEach(b=>b.setAttribute("aria-pressed",String(b.id==="n"+n)));
   }
   watch("requests",v=>update(v<=380?1+v/20:20*500**((v-380)/620)));
   $("requestCount").onchange=e=>update(+e.target.value);
   all(".presets button").forEach(b=>b.onclick=()=>update(+b.id.slice(1)));
   update(4);
+  if(chapter>=0)chapterFrame=seconds=>{
+    const requests=seconds<3.3?1:seconds<6.6?4:8;
+    if(+$("requestCount").value!==requests)update(requests);
+  };
 }
 
 let useLast=false;
@@ -129,8 +153,8 @@ function difference(){
   const delta=compareIDs(get("baseline").tokens[k],get(reading).tokens[k],layout);
   const counts=delta.counts, edges=layout.offsets;
   const start=earliest(counts), N=counts.length;
-  screen("How far can one changed token spread?",
-    "Each token describes a patch. A tiny rounding difference can change which token the model picks. Later predictions can then change because they use that patch.",
+  screen("Can one prediction change the rest of the image?",
+    "Each token represents a patch. Changing the order of calculations can affect rounding. Once the model samples a different token, later patches see different clues.",
     runLabel(data),`
     <div class="drift">
       <div class="bar"><div class="row">${options("reading","Compare with baseline",choices.map(id=>[id,methods[id][0]]),reading)}${data===record?samplePicker():""}</div>
@@ -168,24 +192,36 @@ function difference(){
         if(p!=null)magnify(i?"zoomB":"zoomA",row.images[k],p);
       });
     }
-    $("changeNote").innerHTML=result(!start?"Every token matched.":n<start?"Still identical.":n===start?"The first disagreement.":n===N?"Final image.":`${edges[n]-c} positions still match.`,
-      n===N?equality(get(reading),k,data):n===start?"Resume playback to see how later predictions change.":"A token represents one patch. It can affect pixels beyond that patch.");
+    $("changeNote").innerHTML=result(!start?"Every token matched.":n<start?"Still identical.":n===start?"The first disagreement.":n===N?`${c} of 256 token positions differ.`:`${edges[n]-c} positions still match.`,
+      n===N?equality(get(reading),k,data):n===start?'Red marks the first changed patch.<span class="autoNote"> Playback resumes automatically.</span>' :"A token represents one patch. It can affect pixels beyond that patch.");
   },{pause:start,rate:184});
   all("[data-drift]").forEach(b=>b.onclick=()=>seek(+b.dataset.drift));
   $("first").onclick=()=>seek(start||N);$("end").onclick=()=>seek(N);
+  if(chapter>=0)chapterFrame=seconds=>{
+    const first=Math.max(1,(start||N)-6);
+    const step=Math.round(playbackValue(first,N,5100,seconds*1000,start,2700));
+    if(lastDrawn!==step)seek(step);
+  };
   if(goAuto&&start&&!reduced.matches){seek(Math.max(1,start-6));$("play").click()}
 }
 
 function pairs(){
   let i=1, picked=STUDY.samples[1].changed[0], show=true;
+  const readers=["Baseline","Fixed tiles","Tuned tiles","Two kernels"];
+  const details=[
+    "",
+    "This is Split attention from All nine. A single GPU kernel processes a fixed number of rows at a time.",
+    "This version of Split attention tests block sizes and selects a fast one for each shape.",
+    "This version of Split attention uses separate GPU kernels for earlier context and position markers, then combines their results."
+  ];
   screen("Where do two images differ?",
-    "These images came from the same class and seed. Red squares mark different token IDs. Select a patch to magnify the same location in both final images.",
-    "L40S · Golden retriever · 20 steps · Seed 0 · One image · Median of 5 timing blocks",`
+    "Compare the PyTorch baseline with three versions of Split attention. A tile is a block of rows the GPU processes together. Select a red square to magnify a changed token.",
+    "L40S · 20 steps · Median of 5 blocks · Photos show final outputs",`
     <div class="pairsbox">
-      <div class="bar">${segment("reader",STUDY.samples.slice(1).map((x,j)=>[j+1,x.name]),i,"Attention reader")}
+      <div class="bar">${segment("reader",STUDY.samples.slice(1).map((x,j)=>[j+1,readers[j+1]]),i,"Attention reader")}
        <label><input id="showMarks" type="checkbox" checked> Mark changes</label></div>
       <div class="pairvisual">
-        <div class="paired">${board("dogA","PyTorch sample",true)}<b>PyTorch</b></div>
+        <div class="paired">${board("dogA","PyTorch sample",true)}<b>Baseline</b></div>
         <div class="paired">${board("dogB","Alternate kernel sample",true)}<b id="dogName"></b></div>
         <div class="magnified"><div class="zooms"><canvas id="zoomA" width="300" height="300"></canvas><canvas id="zoomB" width="300" height="300"></canvas></div><div id="pairStats"></div></div>
       </div>
@@ -205,9 +241,9 @@ function pairs(){
       return elapsed===21?"Ready":elapsed===20?"Decoding":`Step ${elapsed} / 20`;
     };
     const left=drawOne("dogA",0,a),right=drawOne("dogB",i,b);
-    $("dogA").nextElementSibling.textContent="PyTorch · "+left;text("dogName",b.name+" · "+right);
+    $("dogA").nextElementSibling.textContent="Baseline · "+left;text("dogName",readers[i]+" · "+right);
     $("pairStats").innerHTML=`<strong>${b.changed.length} of 256 differ</strong><p>First change at step ${b.first}. The selected token ${b.changed.includes(picked)?"differs":"matches"}.</p>`;
-    $("outcome").innerHTML=result("PyTorch finished in 158 ms.",`${b.name} took ${end} ms. The counters replay recorded steps. Both photos show the final decoded images.`);
+    $("outcome").innerHTML=result(`Baseline ${a.clock.at(-1)} ms · ${readers[i]} ${end} ms.`,details[i]);
   }
   function choose(p){picked=p;draw(t)}
   for(const id of ["dogA","dogB"])pickCell($(id),()=>picked,choose);
@@ -219,8 +255,7 @@ function pairs(){
     if(anim){stop();return}
     const end=STUDY.samples[i].clock.at(-1);
     if(t>=end)t=0;
-    const until=t<158?158:end;
-    play(t,until,(until-t)*28,draw,()=>{$("play").innerHTML=t===158?ico("play")+"Continue":ico("again")+"Race"},$("play"));
+    play(t,end,(end-t)*28,draw,()=>{$("play").innerHTML=ico("again")+"Replay"},$("play"));
   };
   currentDraw=()=>draw(t);select(1);
 }
