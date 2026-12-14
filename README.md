@@ -23,21 +23,29 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-173F67" alt="MIT License"></a>
 </p>
 
+<p align="center">
+  Choose <strong>Samoyed → Race nine live</strong> to time nine implementations on the same GPU.<br>
+  The photo illustrates prediction order. <a href="docs/demo.md">Compare → Close-up</a> shows where the generated tokens differ.
+</p>
+
 ## Results
 
-An autoregressive image generator draws a picture in stages. At each stage it uses
-attention to look back at what it has drawn. In [Locality-aware Parallel Decoding
-(LPD)](https://arxiv.org/abs/2507.01957), the GPU spent **more time saving information
-for later stages than computing attention**.
+**Can an image generator take more steps and still finish sooner?** With our cache,
+20 steps took **154.45 ms** on an NVIDIA H20. Released LPD needed **173.80 ms** for 16.
+The extra steps improved image quality, lowering Fréchet Inception Distance (FID)
+from **2.5606 to 2.3613**. [Compare the four schedules](#how-many-steps-fit).
 
-LPD predicts distant patches together. Their positions in the image are scattered, but
-their slots in the attention cache are consecutive. We replace a list of addresses with
-two endpoints and store each group in the order the attention kernel will read it.
+[Locality-aware Parallel Decoding (LPD)](https://arxiv.org/abs/2507.01957) predicts distant
+patches together. At the next step, attention reads what the model has drawn so far.
+In a profile of one image, the GPU spent **29.21 ms writing the cache** and **25.02 ms
+computing attention**. That made the writer our first target.
 
-**Our cache cut the time to generate one image by 33.1%** on an NVIDIA H20, from 242.49 to
-162.27 ms. Across four schedules, all **51.2 million predicted codes** matched those of
-[released LPD](https://github.com/mit-han-lab/lpd) in 200,000 image pairs. With the time saved,
-the model could take [20 steps in less time than 16](#how-many-steps-fit), with a better image quality score.
+The patches are scattered across the image, but their cache slots are consecutive.
+The writer can specify a range once, and the reader can use the same layout without
+copying the data. In a controlled 20-step experiment, **range writes alone saved 16.5%**.
+The full redesign, including buffer reuse and mask preparation, **saved 33.1%** relative to
+[released LPD](https://github.com/mit-han-lab/lpd). With each schedule held fixed, every
+one of the **51.2 million predicted tokens** matched across 200,000 image pairs.
 
 <p align="center">
   <img src="docs/figures/tile-speed.svg" width="100%" alt="The revised cache cut median time per decoded image by 33.1% on H20. Released LPD-L took 242.49 ms. Reusing buffers with indexed writes took 194.31 ms. Range writes took 162.27 ms. The last two results isolate the 16.5% saving from addressing.">
@@ -45,17 +53,20 @@ the model could take [20 steps in less time than 16](#how-many-steps-fit), with 
 
 <p align="center"><a href="#from-a-patch-to-a-cache-slot">Compare the writers&nbsp;›</a>&emsp;&emsp;<a href="docs/tutorial.md">Reproduce one result&nbsp;›</a></p>
 
-LPD fixes which patches can use each other as context. Our [split attention kernel](#when-does-a-specialized-kernel-help)
-skips forbidden pairs, cutting time per image by **10.1%** at batch 64. We also tried computing
-temporary keys inside attention. [Switching GPUs](#does-the-choice-transfer) reversed the result
-at the same batch size of 24.
+Two properties of LPD guide our kernels. Some patch pairs can never interact, so
+[split attention](#when-does-a-specialized-kernel-help) skips their scores. That saved
+**10.1%** per decoded image at batch 64. Some keys last only one step, so we also tried
+computing them inside attention. [One extra row](#why-one-row-matters) turned a **14.8%
+saving into a 14.9% penalty** in a single layer.
 
 ### Nine implementations, one benchmark
 
-How does the choice change when a GPU draws many images at once? A **batch** is the set of
-images it draws together. We timed each implementation on the same H20 with a batch of one
-and a batch of 64. **The program found by search was fastest at both sizes.** Among the other
-eight, a shared layout was fastest for one image and split attention for 64.
+The fastest program at both batch sizes came from [searching the whole sampler](#what-does-program-search-find).
+It combined two neighboring writes and kept the group sizes on the CPU. Among the eight
+alternatives, a shared layout won for one image and split attention won for 64.
+
+**The table times sampling for the entire batch** on H20 at 32 steps. Each speedup uses
+the indexed baseline in the same column. Values below 1× indicate a slowdown.
 
 | Implementation | Main change | 1 image | Speedup | 64 images | Speedup |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -69,12 +80,11 @@ eight, a shared layout was fastest for one image and split attention for 64.
 | Fused reader | Compute temporary keys inside attention | 309.10 ms | 1.14× | 1,153.73 ms | 0.54× |
 | **[Program search](#what-does-program-search-find)** | **Plan groups and combine writes** | **220.42 ms** | **1.61×** | **530.00 ms** | **1.18×** |
 
-Each time is the **mean for the whole batch** over 30 trials after five warmups. The
-[32-step benchmark](src/mind_the_cache/results/studies/variants.json) uses LPD-L at 256 × 256
-and guidance 5.4. Its clock covers sampling and stops before spatial reordering and pixel decoding.
-Divide the indexed baseline time by each time in the same column to get the speedup.
-A value below 1× means the method took longer. The 33.1% result above uses a separate
-20-step experiment that times generation through the final pixels.
+The [benchmark](src/mind_the_cache/results/studies/variants.json) averages 30 trials after
+five warmups with LPD-L at 256 × 256 and guidance 5.4. Timing stops before spatial reordering
+and pixel decoding. The [20-step cache experiment](#from-a-patch-to-a-cache-slot) includes both.
+The [measurement guide](docs/reproduce.md#why-do-the-starting-times-differ) identifies the
+reference for each experiment.
 
 ## Reproduce
 
@@ -193,8 +203,7 @@ including file writes and waits, still took about 17 ms per image.
 
 ### Compute temporary keys where they are used
 
-Batch size governs how long a
-caller waits and how many images the GPU can produce each second. With PyTorch, increasing
+A batch is a set of images generated together. With PyTorch, increasing
 the batch from 32 to 64 raised throughput from **71.8 to 81.0 images per second**. The wait
 for the batch grew from **445 to 790 ms**.
 
@@ -221,8 +230,11 @@ the rows, we timed one layer with 24 images and held the number of position mark
 
 ![With 12 context rows and 20 markers the attention tile fits in 32 rows. One more row doubles its height to 64. Packing the marker projection changes from a 14.8% saving to a 14.9% penalty.](docs/figures/web/boundary.svg)
 
-Packing the markers together kept their projection in 32 rows. Once attention needed
-64 rows, the GPU had to rearrange the results. At 33 and 40 rows the packed version
+Across 20 steps, packing reduced the total number of projection rows from **800 to 448**.
+At 32 active rows, projection and attention fit in tiles of the same height. At 33,
+attention needed a 64-row tile. Moving the packed results into that larger tile came
+with higher register use and over three times as many tensor instructions in the fused kernel.
+At 33 and 40 rows the packed version
 took longer in **65 of 66** timing blocks across three batch sizes.
 [Inspect the counters](docs/masks-and-fusion.md#the-32-row-boundary) · [Repeat the sweep](docs/experiments.md#measure-one-layer)
 
@@ -274,6 +286,20 @@ assembling the images.
 
 <p align="center"><a href="docs/protocols.md">Experiment protocols&nbsp;›</a></p>
 
+**Do the specialized kernels preserve image quality?** We paired each method with its own
+reference on 50,000 inputs. Lower FID means the generated images more closely match
+the reference dataset in feature space.
+
+| Change | Reference FID | New FID | Difference | Paired 95% interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Combined range write | 2.3664 | 2.3664 | 0 | Identical features |
+| Fixed-tile split | 2.3834 | 2.3803 | −0.0031 | [−0.0356, +0.0300] |
+| Fused reader | 2.3907 | 2.3970 | +0.0063 | [−0.0259, +0.0418] |
+
+Both kernel intervals include zero. Individual images can still change. In the
+[recorded Samoyed run](docs/demo.md#follow-the-tour), the fused reader first changed
+one token at step 15. By step 32, **70 of 256** tokens differed.
+
 ## Which patches get to see each other?
 
 Moving a group earlier lets later patches use its predictions. We exchanged two runs of groups
@@ -287,10 +313,7 @@ while keeping the spatial order and the number of attention scores fixed. The sw
 The red square marks the same patch in both illustrations. The 17 blue outlines mark
 additional patches it can use when the larger groups come first.
 
-To measure image quality, we generated 50,000 matched pairs. A classifier describes each image
-with a vector of numbers. Fréchet Inception Distance (FID) compares the means and covariances
-of these vectors for generated and real images. Lower is better. Putting the larger groups
-first raised FID from **3.510 to 3.913**, a change of +0.403 [0.328, 0.476]. The difference in latency
+Across 50,000 matched pairs, putting the larger groups first raised FID from **3.510 to 3.913**, a change of +0.403 [0.328, 0.476]. The difference in latency
 was +0.54 ms [−0.51, 1.15]. Counting attention scores predicts neither which patches
 supply context nor how well the generator will use them. [Derivation and measurements →](docs/experiments.md#group-boundaries)
 
@@ -316,11 +339,15 @@ is fast. [Inspect the search and confirmation runs](docs/experiments.md#schedule
 
 ## What does program search find?
 
-Each search had a budget of 180 GPU seconds. A search over the full sampler found two changes
-in every run. Each program combined adjacent writes and kept group sizes on the CPU.
-On L40S, the CPU used to wait **259 times** for a value from the GPU while generating
-one image. With the sizes available locally, it waited **once**. On new H20 inputs the programs took **8.0% less time at 20 steps** and **10.1% less at 32 steps** than
-the best of eight handwritten choices.
+We gave GPT-6.1 Sol **180 GPU seconds per search**, including compilation, correctness
+checks and failed proposals. We varied which parts of the sampler it could edit.
+All three whole-program searches combined adjacent writes and kept group sizes on
+the CPU. On L40S, that reduced waits for a GPU value from **259 to one** per image.
+
+We froze each winning program and tested it on new classes and patch orders on H20.
+Against the best of eight handwritten choices, time per decoded image fell from
+**42.95 to 39.51 ms** at 20 steps (8.0%) and **65.89 to 59.22 ms** at 32 steps (10.1%).
+Each batch contained four images. The whole-program winners led in all six comparisons.
 
 <p align="center">
   <img src="docs/figures/tile-search.svg" width="100%" alt="A search over three functions cut the median from 158.98 to 143.83 ms relative to eight handwritten choices. The example combines adjacent writes and avoids reading group sizes back from the GPU. On new inputs the programs saved 8.0% at 20 steps and 10.1% at 32.">
@@ -336,18 +363,22 @@ the results of the correctness checks, or those checks and the measured times.
 
 ![Of 40 edits in rounds two and three, 16 passed without feedback, 38 with validation alone and 40 with validation and timing feedback.](docs/figures/web/feedback.svg)
 
-The checks helped both models propose valid programs. The timing data had a less
-consistent effect. On a fresh sampling seed, GPT-6.1 Sol without feedback had the
+Without feedback, **16 of 40** later proposals passed. Reporting failures raised that to
+**38 of 40**. Adding timings brought it to **40 of 40**. Both models had repeatedly proposed
+the same invalid attention edit without feedback. The effect on speed was less clear. On a fresh sampling seed, GPT-6.1 Sol without feedback had the
 lowest median (**142.40 ms**). Conventional tuning saved the most time relative to
 the starting program within each repeat (**1.63 ms** median saving). It beat Sol without feedback in three of
 five repeats and tied in one.
+
+Of 30 follow-up searches, eight kept the original program. Of the 22 that changed it,
+**21 chose CUDA Graph replay for the image decoder**. The next experiment measures
+a different use of replay, inside the sampler.
 
 [Compare the search strategies](docs/search.md) · [Inspect the selected programs](src/mind_the_cache/search/winners.py)
 
 ## Where the rest of the time goes
 
-The cache and attention experiments above ran with replay disabled. The next question is
-how quickly the CPU can issue the remaining GPU work. In eager PyTorch, the CPU sends
+How quickly can the CPU issue the remaining GPU work? In eager PyTorch, the CPU sends
 one operation at a time. If the GPU finishes
 before the next operation arrives, it waits. We first prepare the buffers, masks and offsets
 for all 20 steps. That brings the median down from **223.37 to 151.31 ms** on H20. We then record the operations
@@ -383,7 +414,7 @@ all the scores and cache entries we checked matched as well.
 
 Preparation and recording cost **0.63 seconds** up front. Once those costs are paid,
 the median of 58.66 ms leaves about 41 ms of a 100 ms preview budget for the rest of an application.
- For four successive images, preparing the sampler and
+For four successive images, preparing the sampler and
 running it directly has the lowest estimated total in all six runs. For eight, replay has the
 lowest total in all six. Each column below includes setup once.
 
