@@ -6,7 +6,7 @@ const runSubject=data=>recordings.get(data.cid)===data?names[data.cid]:cap(STUDY
 const runLabel=(data=record)=>`${data!==record||sourceMode==="recorded"?"Recorded":sourceMode==="import"?"Saved":"Live"} · ${gpuLabel(data)} · ${esc(runSubject(data))} · Batch ${data.batch} · ${data.groups.length} steps`;
 let showingStudy=false;
 const liveData=()=>!showingStudy && !!record;
-const fullRun=()=>record?.rows.length===9?record:recordings.get(cidFor(subject));
+const fullRun=()=>record?.rows.length===9?record:recordings.get(subject);
 function showStudy(){go("study",true)}
 const rowFor=id=>record?.rows.find(x=>x.id===id);
 const ref=()=>rowFor("baseline");
@@ -34,7 +34,7 @@ function race(){
     desc:r.id==="baseline"?"List each memory address":r.id==="ml_patch"?"ML patch · plan writes in advance":r.id==="ranged_writes"?"Write a range of addresses":"Same class and seed"})) :
     STUDY.write.map((x,i)=>({name:["Released LPD","Reused cache","Range writes"][i],
       desc:["New cache · index list","Same storage · index list","Same storage · one range"][i],
-      total:x.total,src:coverPhoto(subject),marks:layout.groups.map((_,j)=>x.sample*(j+1)/layout.n)}));
+      total:x.total,src:ref().images[sampleIndex],marks:layout.groups.map((_,j)=>x.sample*(j+1)/layout.n)}));
   const goal=Math.min(...rows.map(r=>r.total)), end=Math.max(...rows.map(r=>r.total)), leader=rows.find(r=>r.total===goal);
   const b=rows[0], delta=actual?rows.slice(1).map(x=>compareIDs(b.tokens[k],x.tokens[k],layout)):null;
   const stable=actual&&delta.every(x=>x&&!x.changed.length);
@@ -175,7 +175,7 @@ function nine() {
       ${stat((refTime/ms).toFixed(2)+"×","vs. baseline")}${stat(match+"/256","token matches")}</div>
       <div><p>${equality(other,k,data)}</p>
       <div class="row">${i?btn("compare","Compare tokens","solid"):""}${fresh&&i?btn("pairRace","Race pair","secondary"):""}${link("guide","LPD & methods","quiet")}</div></div>`;
-    if($("compare"))$("compare").onclick=()=>{if(!fresh)useRecording();reading=id;useLast=true;go("difference")};
+    if($("compare"))$("compare").onclick=()=>{if(!fresh)useRecording();reading=id;go("difference")};
     if($("pairRace"))$("pairRace").onclick=()=>chooseCompare(id);
   }
   all("[data-method]").forEach((b,i)=>b.onclick=()=>show(i));show(methodIndex);

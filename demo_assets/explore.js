@@ -121,8 +121,8 @@ function context(){
     text("gain",Math.abs(priors[1]-priors[0])+" links differ");
     priors.forEach((n,i)=>{
       text("prior"+i,n+" earlier patches");
-      drawGrid("context"+i,photos.portrait,plan,0,{focus:p});
-      const im=loadImage(photos.portrait);
+      drawGrid("context"+i,ref().images[sampleIndex],plan,0,{focus:p});
+      const im=loadImage(ref().images[sampleIndex]);
       if(!im.naturalWidth)return;
       const ctx=$("context"+i).getContext("2d"),d=im.naturalWidth/16;
       for(let pos=0;pos<n;pos++){
@@ -132,7 +132,7 @@ function context(){
       }
     });
   }
-  $("score").onclick=()=>pop("Same work, different context",`<p>The two schedules allow 64,969 attention pairs each. Of the 30,738 links from predictions to earlier patches, 645 are replaced. That changes what 213 predictions can use.</p><p>Fréchet Inception Distance compares distributions of image features. Lower scores mean closer agreement with the reference data. The score increased by 0.403 (95% interval 0.328 to 0.476).</p><p>Time rose from 220.71 to 221.26 ms. The paired difference of 0.54 ms has a 95% interval from −0.51 to 1.15 ms. The tiger illustrates visibility under the two schedules.</p>`);
+  $("score").onclick=()=>pop("Same work, different context",`<p>The two schedules allow 64,969 attention pairs each. Of the 30,738 links from predictions to earlier patches, 645 are replaced. That changes what 213 predictions can use.</p><p>Fréchet Inception Distance compares distributions of image features. Lower scores mean closer agreement with the reference data. The score increased by 0.403 (95% interval 0.328 to 0.476).</p><p>Time rose from 220.71 to 221.26 ms. The paired difference of 0.54 ms has a 95% interval from −0.51 to 1.15 ms. The selected image illustrates visibility under the two schedules.</p>`);
   for(const i of [0,1])pickCell($("context"+i),()=>plan.order[rank-1],p=>draw(plan.rank[p]));
   watch("targetRank",draw);currentDraw=()=>draw(rank);draw(rank);
 }

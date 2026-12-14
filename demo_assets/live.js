@@ -26,8 +26,8 @@ function showSource() {
 }
 function useRecording() {
   sourceMode="recorded";
-  record=recordings.get(cidFor(subject));
-  compareID=null;sampleIndex=0;useLast=true;reading="fused_reader";
+  record=recordings.get(subject);
+  compareID=null;sampleIndex=0;reading="fused_reader";
 }
 async function sourceDialog(){
   const status=backend?esc(backend.gpu)+" · "+backend.steps+" steps":"Use one of the six recordings or open a run from your computer.";
@@ -52,7 +52,7 @@ async function sourceDialog(){
         return;
       }
       validateRun(data);
-      record=data;sourceMode="import";useLast=true;sampleIndex=0;compareID=null;go("race",true);
+      record=data;sourceMode="import";sampleIndex=0;compareID=null;go("race",true);
     }catch(err){text("localNote",err.message)}
   };
   if(location.protocol!=="file:" && service==="traces"){
@@ -214,7 +214,7 @@ async function runGPU(allMethods) {
       orderSource:backend.order_source,model:backend.model,precision:backend.precision,boundary:backend.step_boundary||"legacy",
       created:new Date().toISOString(),rows:rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))};
     validateRun(data);
-    sourceMode="live";record=data;useLast=true;compareID=null;sampleIndex=0;
+    sourceMode="live";record=data;compareID=null;sampleIndex=0;
     if(allMethods)reading="fused_reader";
     controller=null;
     go(allMethods?"nine":"race",true);
