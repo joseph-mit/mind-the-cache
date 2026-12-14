@@ -64,10 +64,14 @@ function pop(title,html,wide=false) {
 }
 function closePop() {if($("modal").open) $("modal").close()}
 function loadImage(src) {
-  if (src!==visualSource()) throw new Error("Select a Home photograph to draw a patch grid.");
   if (!artwork.has(src)) {
+    // Only allow the selected illustration or this batch item.
+    if (src!==visualSource() && !record.rows.some(row=>row.images[sampleIndex]===src))
+      throw Error("This image does not belong to the selected run.");
     const pic=new Image();
-    pic.addEventListener("load",()=>currentDraw?.(),{once:true});
+    const redraw=()=>{if(artwork.get(src)===pic)currentDraw?.()};
+    pic.addEventListener("load",redraw,{once:true});
+    pic.addEventListener("error",redraw,{once:true});
     pic.src=src;
     artwork.set(src,pic);
   }
@@ -79,7 +83,15 @@ function paint(canvas,pic,draw) {
     if(canvas.isConnected)draw(canvas.getContext("2d"),pic);
   };
   if(pic.complete && pic.naturalWidth)update();
-  else canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
+  else {
+    const ctx=canvas.getContext("2d");
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(pic.complete){
+      ctx.fillStyle="#425570";ctx.textAlign="center";
+      ctx.font="bold "+canvas.width/18+"px system-ui";
+      ctx.fillText("Image unavailable",canvas.width/2,canvas.height/2);
+    }
+  }
 }
 function pickCell(canvas,selected,fn) {
   canvas.onclick=e=>{

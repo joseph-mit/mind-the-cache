@@ -210,7 +210,7 @@ function context(){
   })+1 || gainExample;
   screen("Regrouping changed the clues for 213 of 256 patches",
     "Each patch can use clues from earlier groups. We kept the patch order and the total number of attention pairs fixed. Pick a patch to see which clues changed.",
-    `${photoLabel()} · H20 · 20 groups · 64,969 attention pairs each · 50,000 paired images`,`
+    `${illustrationLabel()} · H20 · 20 groups · 64,969 attention pairs each · 50,000 paired images`,`
     <div class="contextbox">
       <div class="twogrids">${ranks.map((_,i)=>`<div><h3>${i?"Large":"Small"} groups first</h3>
       ${board("context"+i,"Select a patch to compare visible context",true)}<b id="prior${i}"></b></div>`).join("")}</div>
@@ -224,7 +224,7 @@ function context(){
     const delta=Math.abs(priors[1]-priors[0]);
     slide("targetRank",rank);text("target","Patch "+r);
     text("gain",delta?delta+(delta===1?" link differs":" links differ"):"Same context");
-    const src=visualSource(),im=loadImage(src);
+    const src=illustrationSource(),im=loadImage(src);
     priors.forEach((n,i)=>{
       text("prior"+i,n+" earlier "+(n===1?"patch":"patches"));
       drawGrid("context"+i,src,plan,0,{focus:p});
@@ -282,7 +282,7 @@ function budget(){
 
 function search(){
   screen("Three searches found the same two edits",
-    "Our search combined adjacent writes and kept group sizes on the CPU. It cut time per image by 9.5% against the best of eight handwritten programs. On new inputs it saved 8.0% at 20 steps and 10.1% at 32.",
+    "GPT-6.1 Sol combined adjacent writes and kept group sizes on the CPU. Time per image fell 9.5% relative to the best of eight handwritten programs. On new inputs the savings were 8.0% at 20 steps and 10.1% at 32.",
     "H20 · Follow-up with GPT-6 Astra and GPT-6.1 Sol · Five searches per model and condition · Rounds 2 and 3",`
     <div class="calculator">
       <div class="bar"><h3>Follow-up · Did feedback help later edits pass?</h3>${segment("modelPick",[["both","Both"],["astra","Astra"],["sol","Sol"]],"both","Search model")}</div>
