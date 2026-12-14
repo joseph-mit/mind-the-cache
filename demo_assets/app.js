@@ -11,9 +11,12 @@ const route=sections.flatMap(([,items])=>items);
 const sectionRoute=page=>route.some(([key])=>key===page);
 const visited=new Set();
 const pages={home, race, study:race, proof, runs, guide, cache, activity, payback, nine, difference, pairs, retriever, throughput, transfer, tile, context, budget, search, results};
-const names={...Object.fromEntries(STUDY.grid),88:"Scarlet macaw",437:"Lighthouse",33:"Sea turtle"};
+const names={...Object.fromEntries(STUDY.grid),88:"Scarlet macaw",96:"Toco toucan",437:"Lighthouse",33:"Sea turtle"};
 const featured=[292,258,88,96,33,437];
 const preview=k=>recordings.get(Number(k)).rows[0].images[0];
+let firstVisit=!location.hash||location.hash==="#home";
+const illustrated=()=>sourceMode==="recorded"&&record===recordings.get(subject);
+const visualSource=()=>illustrated()?PORTRAITS[subject]:ref().images[sampleIndex];
 let subject=292, page="home", section=0, goAuto=false;
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
@@ -70,7 +73,7 @@ function startTour(){
   useRecording();
   openChapter(0);
 }
-function go(next,auto=false,index=-1) {
+function go(next,auto=false,index=-1,fromHistory=false) {
   showingStudy=next==="study";
   if(!Object.hasOwn(pages,next))next="home";
   const continuing=chapter>=0 && (index>=0 || next==="results");
@@ -88,8 +91,8 @@ function go(next,auto=false,index=-1) {
   });
   $("main").className=showingStudy?"race":page;
   document.body.className=page==="home"?"cover":"";
-  if(location.hash!=="#"+next){
-    try{history[continuing?"replaceState":"pushState"](null,"","#"+next)}
+  if(!fromHistory && location.hash!=="#"+next){
+    try{history[continuing||!location.hash?"replaceState":"pushState"](null,"","#"+next)}
     catch{location.hash=next}
   }
   showSource();
@@ -156,7 +159,7 @@ function screen(title,description,tag,html,tools="") {
 }
 // The gallery artwork illustrates the four topics. Experiments use the selected GPU run.
 function results(finished=false){
-  const artwork=[photos.portrait,PORTRAITS[88],PORTRAITS[258],preview(437)];
+  const artwork=[292,88,258,437].map(k=>PORTRAITS[k]);
   const actions={
     race:"Race three methods",proof:"Check every pixel",study:"Time the cache writes",runs:"Choose a recording",
     nine:"Race all nine",guide:"Learn how LPD works",cache:"Follow a patch",activity:"See the GPU trace",payback:"Count setup costs",
@@ -166,7 +169,7 @@ function results(finished=false){
   const icons={proof:"check",study:"chip",runs:"grid",guide:"play",cache:"stack",activity:"chip",payback:"again",
     pairs:"full",retriever:"stack",throughput:"stack",sweep:"grid",tile:"grid",context:"stack",budget:"again",search:"tune"};
   const visitedMark=k=>visited.has(k)?`<span class="seen" aria-label="Explored">${ico("check")}</span>`:"";
-  let title="Choose an experiment",summary="Start with the race or pick a question to investigate. A check mark on the right shows what you’ve seen.";
+  let title="Choose an experiment",summary="Start with the race or jump to a result. Each check mark on the right shows an experiment you’ve opened.";
   if(finished){
     const original=ref(), winner=overviewIDs.map(rowFor).reduce((a,b)=>a.total<b.total?a:b);
     const equal=original.hashes[0]===winner.hashes[0];
@@ -202,32 +205,39 @@ function enableLive(){
   };
 }
 function home() {
+  const welcome=firstVisit&&!reduced.matches;
+  firstVisit=false;
   const chosen=recordings.get(subject);
   const order=schedule(chosen.groups,chosen.order);
   if(sourceMode==="recorded"&&record!==chosen)useRecording();
   $("main").innerHTML=`<div class="hero">
     <div class="hero-art"><div class="portrait" data-class="${subject}">
-      <img id="subjectPhoto" alt="${names[subject]}" src="${preview(subject)}">
+      <img id="subjectPhoto" alt="${names[subject]}" src="${PORTRAITS[subject]}">
       <div class="dissolve" aria-hidden="true">${range(256).map(i=>`<i style="--step:${order.when[i]}"></i>`).join("")}</div>
-      <div class="signature"><div id="artlabel"></div>${slider("portraitStep",1,order.n,order.n,"Preview the recording by step")}</div>
+      <div class="signature"><div id="artlabel"></div>${slider("portraitStep",1,order.n,order.n,"Reveal the photograph in prediction order")}</div>
     </div></div>
     <div class="intro">
-      <div class="eyebrow"><i></i>Autoregressive image generation</div>
+      <div class="eyebrow"><i></i>MIT TinyML · Image generation</div>
+      <div class="opening${welcome?" premiere":""}">
+      ${welcome?`<div class="firstView" aria-hidden="true"><div class="heroNumber">3.81×</div><strong>faster image generation</strong>
+        <p>223.37 → 58.66 ms per image<br>One H20 GPU · After setup</p></div>`:""}
+      <div class="openingText">
       <h1>How much faster<br>can we draw <em>exactly<br>the same image?</em></h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. <strong>We store them side by side</strong> so the GPU can write a whole group in one range.</p>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> predicts distant patches together. Their memory addresses are consecutive. <strong>We write each group as a range</strong> and replay each step on the GPU.</p>
+      </div></div>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
-      <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${preview(k)}"></button>`).join("")}</div>
+      <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
       <div class="beginDemo">
       <div class="row start">
         ${btn("begin",ico("play")+"Watch the demo · 60 s","bright")}
         ${btn("quick","Race all nine","glass")}
       </div>
-      <div class="captionDemo">The demo plays automatically. Watch the race, see how it works, then check what changed.</div>
+      <div class="captionDemo">Watch the race, see how we sped it up and check the generated images. The demo advances automatically.</div>
       </div>
     </div></div>`;
   function reveal(v){
     let n=Math.round(v);
-    text("artlabel",names[subject]+"  ·  "+order.offsets[n]+" of 256 patches");
+    text("artlabel",names[subject]+"  ·  Photo  /  "+order.offsets[n]+" of 256 patches");
     slide("portraitStep",n,`Step ${n} of ${order.n}`);
     all(".dissolve i").forEach((cell,i)=>cell.classList.toggle("revealed",order.when[i]<=n));
   }
@@ -236,6 +246,13 @@ function home() {
     if(reduced.matches){reveal(order.n);return}
     reveal(3);
     play(3,order.n,2100,reveal);
+  }
+  const opening=document.querySelector(".opening");
+  if(welcome){
+    opening.addEventListener("animationend",e=>{
+      if(e.animationName==="introOut")opening.classList.remove("premiere");
+    });
+    opening.onpointerdown=()=>opening.classList.remove("premiere");
   }
   all("[data-photo]").forEach(el=>el.onclick=()=>selectSubject(el.dataset.photo));
   watch("portraitStep",v=>{stop();reveal(v)});
@@ -258,7 +275,7 @@ function gallery(){
 }
 function runs(){
   screen("Choose a recorded race",
-    "Each thumbnail shows the baseline’s output. Select a subject to replay the same input with three or nine methods. The clock follows the recorded GPU times.",
+    "These are the images the model generated for the six subjects. Select a subject to replay the same input with three or nine methods. The clock follows the recorded GPU times.",
     "RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per method",`
     <div class="recordGrid">${featured.map(k=>`<button data-pick="${k}">
       <img src="${preview(k)}" alt=""><span>${names[k]} <b>▶</b></span></button>`).join("")}</div>
@@ -283,8 +300,8 @@ function proof() {
   const matched=checks.filter(c=>c.same&&c.matches===256).length;
   const first=subject;
   let i=list.indexOf(first);
-  screen("Did any pixels change?",
-    "We replaced indexed writes with range writes. The GPU receives a start and end address instead of a list. We kept the random draws fixed and checked every token and pixel.",
+  screen("Range writes preserved every pixel",
+    "These are the model’s outputs. We changed indexed writes to range writes and kept the random draws fixed. We checked every token and every pixel.",
     "Recorded · RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per request",`
     <div class="split proofview">
       <div class="contact" role="group" aria-label="Select a generated image">
@@ -353,14 +370,14 @@ function guide(){
     <div class="primer">
       <div class="progression">
         ${[6,12,17,20].map(n=>`<div>${board("example"+n,"Illustration at step "+n)}<span>Step ${n}</span></div>`).join("")}
-        <div class="idea"><strong>Our contribution</strong><p>LPD fixes the order in advance. We use it to plan memory writes and reuse GPU operations across images.</p></div>
+        <div class="idea"><strong>Our contribution</strong><p>LPD sets the order in advance. We use that order to plan writes and replay GPU operations across images.</p></div>
       </div>
       <div class="glossary">${ids.map(id=>`<button data-explain="${id}"><strong>${methods[id][0]} ›</strong><span>${summary[id]}</span></button>`).join("")}</div>
     </div>`,link("nine","Compare times","secondary"));
   const data=record,layout=schedule(data.groups,data.order);
   const stages=[6,12,17,20];
   const checkpoints=stages.map(n=>Math.max(1,Math.round(n*layout.n/20)));
-  const image=ref().images[sampleIndex];
+  const image=visualSource();
   stages.forEach((n,i)=>{
     const title="Step "+checkpoints[i];
     const canvas=$("example"+n);
@@ -428,7 +445,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft")$("back")?.click();
 });
 document.addEventListener("fullscreenchange",labelFullScreen);
-window.addEventListener("popstate",()=>go(location.hash.slice(1)));
+window.addEventListener("popstate",()=>go(location.hash.slice(1)||"home",false,-1,true));
 // Preserve the full experiment on short projectors and split screens.
 function fitWindow(){
   const w=document.documentElement.clientWidth,h=window.innerHeight;

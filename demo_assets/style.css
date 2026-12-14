@@ -105,7 +105,7 @@ body:not(.touring) .pauseTour{background:var(--blue);color:white}
 .intro p a:hover{color:white}
 @media(prefers-reduced-motion:no-preference){
   .portrait img{animation:settle 2.5s cubic-bezier(.2,.68,.33,1)}
-  .intro h1,.screen .lede{animation:enter .42s ease-out}
+  .screen .lede{animation:enter .42s ease-out}
   .highlights button{animation:enter .53s ease-out both}
   .highlights button:nth-child(2){animation-delay:.12s}
   .highlights button:nth-child(3){animation-delay:.24s}
@@ -771,4 +771,26 @@ body{overflow:hidden}
  .pairsbox>.bar .switch button{padding-inline:7px;font-size:.78rem}
  .pairsbox .bar .row,.drift>.bar .row{gap:4px;flex-wrap:wrap}
  .pairsbox label{max-width:8em}
+}
+
+.opening{display:grid;position:relative}
+.openingText,.firstView{grid-area:1/1;align-self:center}
+.openingText{display:grid;gap:clamp(11px,2dvh,24px)}
+.firstView{display:none;pointer-events:none}
+.premiere .firstView{display:block;animation:introOut 3.35s ease both}
+.premiere .openingText{animation:introIn 3.35s ease both}
+.heroNumber{font:400 clamp(86px,min(12.6vw,18dvh),214px)/1 Georgia,serif;letter-spacing:-.075em;color:#c1ddff}
+.firstView strong{font:400 clamp(24px,min(3.2vw,4.8dvh),50px)/1.15 Georgia,serif;letter-spacing:-.035em}
+.firstView p{margin-top:1.9dvh}
+@keyframes introOut{0%{opacity:0;transform:translateY(8px)}12%,81%{opacity:1;transform:none}94%,100%{opacity:0;transform:translateY(-8px)}}
+@keyframes introIn{0%,89%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.portrait[data-class="96"] img,.subjects [data-photo="96"] img{object-position:90% center}
+.portrait[data-class="437"] img,.subjects [data-photo="437"] img{object-position:50% 32%}
+@media(max-width:680px) and (orientation:portrait){
+ .openingText{gap:1.25dvh}
+ .heroNumber{font-size:5.5rem}
+ .firstView p{margin-top:9px}
+ .racebox>.bar:has(#pictureMode){flex-wrap:wrap;gap:5px}
+ .racebox>.bar:has(#pictureMode)>.row{display:none}
+ #pictureMode button,#alignment button{font-size:.79rem;padding-inline:5px}
 }
