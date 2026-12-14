@@ -20,7 +20,7 @@ let subject=292, page="home", section=0, goAuto=false;
 
 // Each chapter controls the same charts and recorded samples as its interactive view.
 const overview=[
-  ["race","Race"],["nine","All nine"],["guide","LPD"],["cache","Cache"],["activity","GPU time"],["payback","Setup"],["difference","Tokens"]
+  ["race","Race"],["guide","LPD"],["cache","Cache"],["nine","All nine"],["activity","GPU time"],["payback","Setup"],["difference","Tokens"]
 ];
 const further=[["throughput","Batches"],["transfer","GPUs"],["tile","Tiles"],["context","Context"],["search","Search"]];
 let chapters=overview, chapterStarts=prefix([8,9,8,9,8,9,9]), tourLength=60;
@@ -78,6 +78,7 @@ function startTour(){
   openChapter(0);
 }
 function go(next,auto=false,index=-1,fromHistory=false) {
+  closeIntro();
   showingStudy=next==="study";
   if(!Object.hasOwn(pages,next))next="home";
   const continuing=chapter>=0 && (index>=0 || next==="findings");
@@ -111,8 +112,8 @@ function highlights(){
   return `<div class="highlights">
     ${btn("cacheStudy","<b>33.1%</b><span>less time vs. LPD<strong>Compare writes →</strong></span>")}
     ${link("activity","<b>3.81×</b><span>vs. eager PyTorch<strong>Why it’s faster →</strong></span>")}
-    ${link("proof","<b>6/6</b><span>identical images<strong>Check pixels →</strong></span>")}
-    ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>Fused reader →</strong></span>")}
+    ${link("proof","<b>6/6</b><span>pixel matches<strong>Check pixels →</strong></span>")}
+    ${link("difference","<b>"+changed+"</b><span>tokens changed<strong>With fusion →</strong></span>")}
   </div>`;
 }
 function footer(){
@@ -242,9 +243,62 @@ function enableLive(){
   if(!button)return;
   button.innerHTML=ico("chip")+"Generate live";
   button.onclick=()=>{
-    settings.cid=subject;settings.seed=defaultSeed(settings.cid);
+    const {seed,cfg,temperature,top_k}=recordings.get(subject);
+    settings={cid:subject,seed,cfg,temperature,top_k,batch_size:1,repeats:1};
     runGPU(false);
   };
+}
+// The opening runs once per visit. Its two comparisons stay on Home.
+let closeIntro=()=>{};
+function showIntro(){
+  closeIntro();
+  const panel=document.createElement("section");
+  panel.id="cinema";
+  panel.setAttribute("aria-label","Mind the Cache introduction");
+  panel.innerHTML=`<div class="titleScene">
+    <div class="titleShot" data-class="${subject}"><img alt="${names[subject]} photograph" src="${PORTRAITS[subject]}"></div>
+    <div class="titleCopy">
+      <div class="eyebrow"><i></i>Mind the Cache · MIT TinyML</div>
+      <h1>We made <em>LPD</em> faster.</h1>
+      <p>Locality-aware Parallel Decoding (LPD) generates images in groups of patches. We changed how the GPU stores and reuses each group.</p>
+      <div class="titleFigures">
+        <div><b>33.1%</b><span>less time per image<br>than released LPD</span></div>
+        <div><b>3.81×</b><span>as fast as eager PyTorch<br>with GPU replay</span></div>
+      </div>
+      <small>Two experiments on one NVIDIA H20 · 20 steps after setup</small>
+      <div class="row">
+        ${btn("startMovie",$("begin").innerHTML,"bright",'aria-label="Watch the demo · 60 s"')}
+        ${btn("skipTitle","Go to home →","glass")}
+      </div>
+    </div>
+    <span class="titleEnd" aria-hidden="true"></span>
+  </div>`;
+  const underneath=[$("main"),$("foot"),document.querySelector("header")];
+  const wasFocused=document.activeElement?.id==="replayIntro";
+  underneath.forEach(el=>el.inert=true);
+  $("frame").append(panel);
+  $("startMovie").onclick=startTour;
+  if(wasFocused)$("startMovie").focus({preventScroll:true});
+  let timer=0,remaining=5600,start=0;
+  function visibility(){
+    clearTimeout(timer);
+    if(start)remaining-=performance.now()-start;
+    panel.classList.toggle("frozen",document.hidden);
+    start=document.hidden?0:performance.now();
+    if(!document.hidden)timer=setTimeout(finish,Math.max(0,remaining));
+  }
+  function finish(){
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange",visibility);
+    panel.remove();
+    underneath.forEach(el=>el.inert=false);
+    closeIntro=()=>{};
+    if(wasFocused)$("replayIntro")?.focus({preventScroll:true});
+  }
+  closeIntro=finish;
+  $("skipTitle").onclick=finish;
+  document.addEventListener("visibilitychange",visibility);
+  visibility();
 }
 function home() {
   const welcome=firstVisit;
@@ -261,33 +315,28 @@ function home() {
     </div></div>
     <div class="intro">
       <div class="eyebrow"><i></i>MIT TinyML · Image generation</div>
-      <div class="opening${welcome?" premiere":""}">
-      ${welcome?`<div class="firstView" aria-hidden="true">
-        <strong>One model. One GPU.</strong>
-        <div class="heroNumber">3.81×</div>
-        <strong>as fast with our sampler</strong>
-        <div class="openingTimes">
-          <div><span>Eager PyTorch</span><b>223.37 ms</b></div>
-          <div><span>Our GPU replay</span><b>58.66 ms</b></div>
-        </div>
-        <small>One image after setup · 20 steps · NVIDIA H20</small>
-      </div>`:""}
+      <div class="opening">
       <div class="openingText">
-      <h1>We cut LPD’s time<br>per image by <em>33.1%.</em></h1>
-      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. We noticed that they sit side by side in memory. Reusing the cache and writing each group as a range helped cut the wait from <strong>242 to 162 ms</strong> on one H20.</p>
+      <h1>We made LPD faster.<br><em>33.1% less time</em><br>per image.</h1>
+      <p><a href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Locality-aware Parallel Decoding (LPD)</a> draws distant patches together. We found that they sit side by side in GPU memory. We write each group as a range and replay the GPU steps for new images.</p>
+      <div class="scorecard">
+        ${btn("originalScore",'<span>Released LPD → our cache</span><strong>242.49 → 162.27 ms</strong>')}
+        ${link("activity",'<span>Eager PyTorch → our replay</span><strong>223.37 → 58.66 ms</strong>')}
+      </div>
+      <p class="condition">Two H20 experiments · One image · 20 steps after setup</p>
       </div></div>
       <div class="beginDemo">
       <div class="row start">
         ${btn("begin",'<span class="playDisc">'+ico("play")+'</span>Watch the demo<span class="duration">60 s</span>',"bright",'aria-label="Watch the demo · 60 s"')}
         ${link("results",'19 experiments <span class="navArrow" aria-hidden="true">→</span>',"glass catalogLink")}
       </div>
-      <div class="captionDemo">Follow a patch into memory and see which changes save time.</div>
+
       </div>
       <div class="choose"><span>Choose a subject</span><strong>${names[subject]}</strong></div>
       <div class="subjects" role="group" aria-label="Choose a subject">${featured.map(k=>`<button data-photo="${k}" title="${names[k]}" aria-pressed="${String(subject)===String(k)}" aria-label="${names[k]}"><img alt="" src="${PORTRAITS[k]}"></button>`).join("")}</div>
     </div>
     <div class="extraTour">
-      ${btn("replayIntro",ico("again")+(welcome?"Skip intro":"Replay intro"))}
+      ${btn("replayIntro",ico("again")+"Replay intro")}
       ${btn("quick","Race all nine")}
       ${btn("deeper",ico("play")+"Part 2 · 50 s")}
     </div>
@@ -305,29 +354,17 @@ function home() {
     reveal(3);
     play(3,order.n,2100,reveal);
   }
-  const opening=document.querySelector(".opening");
-  function finishIntro(){
-    opening.classList.remove("premiere");
-    $("replayIntro").innerHTML=ico("again")+"Replay intro";
-  }
-  if(welcome){
-    opening.addEventListener("animationend",e=>{
-      if(e.animationName==="introOut")finishIntro();
-    });
-    opening.onpointerdown=finishIntro;
-    // A static title card also advances when the viewer prefers reduced motion.
-    setTimeout(()=>{if(opening.isConnected)finishIntro()},reduced.matches?4400:6300);
-  }
-  $("replayIntro").onclick=()=>{
-    if(opening.classList.contains("premiere"))finishIntro();
-    else{firstVisit=true;home()}
-  };
+  $("replayIntro").onclick=showIntro;
+  $("originalScore").onclick=showStudy;
   all("[data-photo]").forEach(el=>el.onclick=()=>selectSubject(el.dataset.photo));
   watch("portraitStep",v=>{stop();reveal(v)});
   $("begin").onclick=startTour;
   if($("quick"))$("quick").onclick=()=>{useRecording();go("nine",true)};
   if(backend)enableLive();
-  animate();
+  if(welcome){
+    reveal(order.n);
+    showIntro();
+  }else animate();
 }
 function selectSubject(k) {
   subject=Number(k);
@@ -344,7 +381,7 @@ function gallery(){
 function runs(){
   outputRecord=null;
   screen("Choose a recorded race",
-    "Choose a photograph to illustrate the race. Each model run starts from the class name and a seed. The clock follows the recorded GPU times.",
+    "Choose a subject. The photo shows where each patch goes. Model output shows the image LPD drew from the subject and a random seed.",
     "RTX PRO 6000 Blackwell Max-Q · 32 steps · One image per method",`
     <div class="recordGrid">${featured.map(k=>`<button data-pick="${k}">
       <img src="${PORTRAITS[k]}" data-subject="${k}" alt=""><span>${names[k]} <b>▶</b></span></button>`).join("")}</div>
@@ -438,12 +475,12 @@ function guide(){
     fused_reader:"Compute temporary values inside the kernel that reads them."
   };
   screen("How LPD draws an image",
-    "Locality-aware Parallel Decoding (LPD) predicts distant patches together. Each patch gets a number called a token. Later groups use the earlier tokens as clues. A decoder turns the 256 tokens into pixels.",
+    "Locality-aware Parallel Decoding (LPD) predicts a group of patches at a time. Each patch gets a code called a token. A cache stores clues from earlier groups. A decoder turns the 256 tokens into pixels.",
     '<a class="repoLink" href="https://arxiv.org/abs/2507.01957" target="_blank" rel="noopener">Original LPD paper</a>',`
     <div class="primer">
       <div class="progression">
         ${[6,12,17,20].map(n=>`<div>${board("example"+n,"Illustration at step "+n)}<span>Step ${n}</span></div>`).join("")}
-        <div class="idea"><strong>Our contribution</strong><p>LPD sets the order in advance. We use that order to plan writes and replay GPU operations across images.</p></div>
+        <div class="idea"><strong>Our contribution</strong><p>LPD sets the order in advance. We use it to plan cache writes and replay the GPU operations for new images.</p></div>
       </div>
       <div class="glossary">${ids.map(id=>`<button data-explain="${id}"><strong>${methods[id][0]} ›</strong><span>${summary[id]}</span></button>`).join("")}</div>
     </div>`,link("nine","Compare times","secondary"));
@@ -513,6 +550,11 @@ document.addEventListener("visibilitychange",()=>{
 document.addEventListener("keydown",e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||$("modal").open||e.target.closest("input,select,textarea,canvas"))return;
   if(e.key==="f"||e.key==="F")fullscreen();
+  if($("cinema")){
+    if(e.key==="Escape")closeIntro();
+    else if(e.key==="ArrowRight"||e.key===" "&&!e.target.closest("button")){e.preventDefault();startTour()}
+    return;
+  }
   if(e.key===" "&&!e.target.closest("button")){
     e.preventDefault();($("pauseTour")||$("play")||$("begin"))?.click();
   }

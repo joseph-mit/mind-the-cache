@@ -7,7 +7,7 @@ function cache() {
   let slot=fromRun?layout.offsets[Math.floor(layout.n*0.65)]+1:149;
   const first=layout.when[layout.order[slot-1]];
   screen("Each group needs just two addresses",
-    "LPD stores patches in prediction order. Even distant patches sit together in memory. We give the GPU the start and end of each group. Select a patch to follow it.",
+    "The cache holds clues from earlier predictions. LPD puts each group in consecutive slots. A range write needs just the start and end. Select a patch to find its slot.",
     fromRun?(illustrated()?"Photo illustration · "+runLabel():runLabel()):"LPD · 16 × 16 patches · 20-step order · H20 write comparison",`
     <div class="split memoryview">
       <div class="picture">${board("space","Choose any patch with the pointer or arrow keys",true)}</div>
@@ -74,7 +74,7 @@ function activity() {
       </div>
       <div class="bar after">${btn("play",ico("play")+"Trace","solid")}<small>Blue intensity shows time busy. Gaps exceed 10 µs.</small></div>
       <div class="ribbon">${modes.map(m=>stat(two(m.ms)+" ms",m.name)).join("")}${stat("3.81×","warm speedup","accent")}</div>
-      ${result("The GPU was busy 17% of the time in eager mode and 86% with replay.","Preparation alone raised this to 26%. Replay then cut gaps longer than 10 µs from 7,615 to three.")}
+      ${result("GPU activity rose from 17% to 26% with preparation and to 86% with replay.","Replay cut gaps longer than 10 µs from 7,615 to three.")}
     </div>`);
   let zoom="full", pos=1;
   function render(t){
