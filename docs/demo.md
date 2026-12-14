@@ -6,7 +6,7 @@ Choose **Samoyed** on the MIT site and press **Race nine live**. The server runs
 
 The photograph illustrates progress. The model receives a class label and a seed. The token and pixel comparisons use the images it actually generated. You can save those outputs with the run.
 
-[![Open the live GPU demo at MIT.](figures/web/demo.svg)](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
+[![Open live interactive demo on MIT’s GPU.](figures/web/live-interactive-demo.svg)](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
 
 The narrated video follows a tiger through one cache update, a recorded race, and the first prediction that changes. It also compares image quality, GPU models and the cost of preparing a sampler for repeated use. To try another subject, choose **Watch the demo** on the interactive site. The one-minute tour follows your selection. If the GPU is busy or offline, the recorded version has the same tour and interactive comparisons. It uses timings and predictions saved on a previous run.
 

@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><img src="docs/figures/web/demo.svg" width="97%" alt="Open the live interactive demo on MIT’s GPU. Choose a subject and run nine versions of LPD."></a>
+  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><img src="docs/figures/web/live-interactive-demo.svg" width="97%" alt="Open the live interactive demo on MIT’s GPU. Choose a subject and run nine versions of LPD."></a>
 </p>
 
 <p align="center">
-  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><strong>Run on MIT’s GPU</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/video.html"><strong>Watch the video (1:48)</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/">Replay saved runs</a>
+  <a href="https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/"><strong>Open live interactive demo</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/video.html"><strong>Watch the video (1:48)</strong></a>&emsp;·&emsp;<a href="https://joseph-mit.github.io/mind-the-cache/">Replay saved runs</a>
 </p>
 
 <p align="center">
