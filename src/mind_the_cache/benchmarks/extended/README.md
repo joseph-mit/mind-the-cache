@@ -32,7 +32,7 @@ change in token IDs from a change in decoded pixels.
 ### One image or a batch
 
 The [reader sweep](../readers.py) times PyTorch, direct reading and fusion on the same cache.
-In the [paired results](../../results/README.md#from-timing-rounds-to-figure-8), each pair
+In the [paired results](../../results/README.md#from-timing-rounds-to-figure-5), each pair
 of single-image timings uses the same input. At larger batch sizes, multiply
 milliseconds per image by the batch size to recover how long the caller waited.
 

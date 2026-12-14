@@ -4,20 +4,21 @@
 
 A GPU can spend time computing attention, moving data, or waiting for the next instruction.
 Each experiment changes one of these costs. The timings include the decoder that turns tokens
-into pixels unless a table explicitly measures one layer or one operation.
+into pixels unless the experiment times the sampling loop, one layer or one operation separately.
 
 | Question | Paper | From the repository root |
 | :--- | :--- | :--- |
 | How much does addressing cost? | Section 4, Appendix B | `./reproduce.sh --gpu` |
-| What does replay save after preparation? | Section 5, Appendix C | `./reproduce.sh --graphs` |
+| What does replay save after preparation? | Section 9, Appendix C | `./reproduce.sh --graphs` |
 | Does replay return the same tokens and pixels? | Additional check | [`./reproduce.sh --check-replay 8`](#compare-eager-and-replayed-images) |
-| What fills the gaps between kernels? | Figure 5 | `./reproduce.sh --profile` |
+| What fills the gaps between kernels? | Figure 11 | `./reproduce.sh --profile` |
 | Can equal attention counts give different images? | Section 6, Appendix A | `./reproduce.sh --regroup --fid` |
 | Do extra steps buy better images? | Figure 7, Appendix C | `./reproduce.sh --steps --fid` |
-| When does fusion help? | Sections 7–8, Appendices D–E | `./reproduce.sh --readers` |
-| Does packing help across the 32-row boundary? | Section 7, Appendix D | [`./reproduce.sh --tiles`](#measure-one-layer) |
+| Which schedules fit a tighter deadline? | Table 14 | [Repeat the 512-pixel search](#schedule-search-at-512-pixels) |
+| When does fusion help? | Sections 5 and 7, Appendices D–E | `./reproduce.sh --readers` |
+| Does packing help across the 32-row boundary? | Section 5, Appendix D | [`./reproduce.sh --tiles`](#measure-one-layer) |
 | Do the two writers return identical images? | Figure 16 | [`./reproduce.sh --grid`](#check-the-image-grid) |
-| Which edits transfer to new inputs? | Section 9, Appendix G | [Run selected programs](search.md#run-them) |
+| Which edits transfer to new inputs? | Section 8, Appendix G | [Run selected programs](search.md#run-them) |
 | Does a kernel transfer to another generator? | Section 10, Appendix F | [Native LPD and RandAR](#other-models) |
 
 Collect the five timing studies, tile sweep and image check together on a suitable GPU.
@@ -189,18 +190,16 @@ python -m mind_the_cache.benchmarks.extended.schedules \
   --tokenizer "$VQ" --stats-512 "$STATS_512" --out runs/tail
 ```
 
-Use `--timing-only` in place of `--stats-512 "$STATS_512"` for latency. The optional
-`--only search` mode evaluates candidate tails. Use `--plan-only` to inspect the configurations
-and counts on a CPU before launching a run.
+Use `--timing-only` in place of `--stats-512 "$STATS_512"` for latency. Use `--plan-only` to inspect the configurations and counts on a CPU before launching a run.
 
 ## Step budget
 
-The released 20-step sampler took 216.98 ms in this experiment. The optimized sampler can
-fit 24 steps in that time. Among the settings within this budget, 20 steps still gave the
-lowest estimated Fréchet Inception Distance (FID). Each point uses a fresh timing comparison
-at the stated step count, with graph replay disabled.
+The revised cache took **154.45 ms** for 20 steps. Released LPD took **173.80 ms** for 16.
+The extra four steps lowered Fréchet Inception Distance (FID) from 2.5606 to 2.3613.
+At the original 20-step budget of 216.98 ms, even 24 steps fit. The estimated FID at
+24 steps was slightly higher than at 20. We disabled graph replay for every timing run.
 
-![At 24 steps the range writer fits in the time released LPD takes for 20 steps](figures/step_budget.svg)
+![Our cache allows 20 steps in less time than released LPD takes for 16. The markers show 30 timing rounds per setting and 50,000 images per FID.](figures/step_budget.svg)
 
 ```bash
 ./reproduce.sh --steps
@@ -211,8 +210,48 @@ Both commands use guidance 4.8 for 16, 20, 24 and 32 steps and repeat 32-step ti
 5.4. The wrapper checks the released spatial orders at 20 and 32 steps and generates the
 other two sets. Quality runs at 4.8 retain feature and token files for paired analysis.
 Budget disk space for eight sets of 50,000 feature vectors with 2,048 entries each.
-The archived FIDs are point estimates. The small change from 20 to 24 steps does not
-establish a quality gain.
+
+**Check the fixed schedules first.** For each step count, released LPD and our cache
+used the same classes, patch orders and sampling seeds. Across the four schedules every
+token grid matched, as did every image feature vector. The CPU analysis checks the
+paired hashes for all 2,000 chunks of 100 images and reports the 28 comparisons
+between the eight implementations and step counts in `step_pairs.csv`.
+
+**Compare different schedules next.** The 20-step result improves on 16 by 0.1993 FID
+points (paired 95% interval 0.1407–0.2572). The change from 20 to 24 was +0.0121
+[−0.0431, +0.0670]. The intervals use 1,000 paired resamples of image IDs. The
+[records](reproduce.md#which-records-support-each-comparison) include the resulting intervals.
+Fitting a new interval requires the feature vectors from a quality run.
+
+## Schedule search at 512 pixels
+
+The [tail comparison](#group-boundaries) fixes the first 32 groups. This experiment
+also permits changes to earlier groups. It holds the direct reader fixed and asks
+which of 48 schedules can meet a given limit on time per image. With the experiment
+dependencies installed, inspect the plan on a CPU or run it on an H20 with the native
+512-pixel LPD-L checkpoint, tokenizer and matching reference statistics.
+
+```bash
+python -m mind_the_cache.benchmarks.extended.schedules --only search --plan-only --out runs/plan512
+
+python -m mind_the_cache.benchmarks.extended.schedules \
+  --only search --checkpoint-512 "$LPD_L_512" --tokenizer "$VQ" \
+  --stats-512 "$STATS_512" --out runs/search512
+```
+
+The search measures the time for each group shape and adds those times to estimate
+each schedule's cost. It screens ten candidates on 1,000 images each, fixes the
+selection for each budget and tests the three distinct selections on 50,000 fresh
+images each. Screening took 1.99 hours on the original H20, and the full experiment
+took 25.63 hours. Use `--timing-only` to skip quality evaluation.
+
+For a CPU reconstruction, `./reproduce.sh` applies the same selection logic to
+[the saved measurements](../src/mind_the_cache/results/studies/search512.json).
+Inspect `schedule_search.csv` for all four policies at each budget. Deadlines use the
+reference's **screening** time of 559.92 ms. The 40-step schedule met the tightest
+deadline (503.93 ms) in confirmation, at 471.69 ms. Its FID rose to 4.2417 from
+2.5885 for the 48-step reference. The timing model ranked 43 of the 45 pairs of
+screened candidates correctly.
 
 ## Attention readers
 

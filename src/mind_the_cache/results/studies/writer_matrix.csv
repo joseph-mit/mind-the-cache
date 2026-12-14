@@ -1,0 +1,13 @@
+reader,batch,steps,indexed_ms,range_ms,direct_query_ms
+Masked attention,1,20,281.17,254.47,274.37
+"Unified, fixed tiles",1,20,276.77,255.56,271.52
+"Unified, tuned tiles",1,20,288.84,262.24,283.53
+Two-kernel split,1,20,347.05,320.47,320.81
+Masked attention,16,20,22.92,20.31,21.89
+"Unified, fixed tiles",16,20,22.71,20.24,21.70
+"Unified, tuned tiles",16,20,23.21,20.97,22.14
+Two-kernel split,16,20,26.82,24.38,24.41
+Masked attention,16,32,32.00,29.34,30.95
+"Unified, fixed tiles",16,32,31.55,28.92,31.05
+"Unified, tuned tiles",16,32,32.37,29.76,31.94
+Two-kernel split,16,32,39.33,36.24,36.33

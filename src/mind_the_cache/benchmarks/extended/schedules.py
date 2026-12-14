@@ -39,6 +39,7 @@ from mind_the_cache.benchmarks.extended.schedule_utils import (
     pool,
     predicted,
     read,
+    selection,
     tail32,
     verify_reuse,
     write,
@@ -226,41 +227,6 @@ def run_control(a, res, arms, root):
         wall_s=time.perf_counter() - start,
         points=result["points"],
         contrasts=result["contrasts"],
-    )
-
-
-def selection(screen, policies, budgets):
-    """Freeze absolute budgets from screen baseline, never select on held-out data."""
-    base = screen.get("tail32")
-    if base is None:
-        raise ValueError("Search baseline must pass timing and FID")
-    policy_names = {
-        "cost_guided": list(dict.fromkeys(["tail32", *policies["cost_guided"]])),
-        "random_control": list(dict.fromkeys(["tail32", *policies["random_control"]])),
-        "uniform_control": ["tail32", *policies["uniform_control"]],
-        "all_screened": policies["all"],
-    }
-    decisions = []
-    for ratio in budgets:
-        limit = base["ms_image"] * ratio
-        for policy, names in policy_names.items():
-            eligible = [screen[k] for k in names if k in screen and screen[k]["ms_image"] <= limit]
-            chosen = min(eligible, key=lambda x: (x["fid"], x["ms_image"], x["name"])) if eligible else None
-            decisions.append(
-                dict(
-                    policy=policy,
-                    ratio=ratio,
-                    budget_ms_image=limit,
-                    selected=chosen["name"] if chosen else None,
-                    screen_fid=chosen["fid"] if chosen else None,
-                    screen_ms_image=chosen["ms_image"] if chosen else None,
-                )
-            )
-    selected = list(dict.fromkeys(["tail32", *[d["selected"] for d in decisions if d["selected"] is not None]]))
-    return dict(
-        decisions=decisions,
-        selected=selected,
-        notes="Selection uses only screening data. Confirm candidates on fresh seeds/orders; a miss of the frozen budget is reported as a miss, not retuned.",
     )
 
 

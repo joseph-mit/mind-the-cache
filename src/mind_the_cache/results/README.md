@@ -6,7 +6,7 @@ The analysis starts from two sets of measurements. The [first](data/) contains t
 reader and search records. The [second](studies/) covers sampler replay, prediction groups,
 step counts, model transfer and the additional controls. Each set has its own checksums.
 
-![Seven paired differences for single images and throughput versus time to a complete batch](../../../docs/figures/reader_batch.svg)
+![Time saved by fusion relative to direct reading and throughput for three readers](../../../docs/figures/reader_batch.svg)
 
 ## When does replay pay for itself?
 
@@ -54,13 +54,14 @@ preparation brought it to 150.81 ms and replay to 58.64 ms. Replay accounts for
 the six campaigns the share ranged from 53.6% to 58.2%. Compute each fraction before
 pooling the runs. The six calculations are in `studies.json` under `execution.stages`.
 
-## From timing rounds to Figure 8
+## From timing rounds to Figure 5
 
 Each row of [reader_sweep.csv](data/reader_sweep.csv) records one reader in one timing round.
-For panel a, match PyTorch and fusion by round at batch one and subtract the fused time
-from the PyTorch time. A negative bar means that fusion took longer.
+Match the seven rounds for the direct and fused readers at each batch size.
+The bars in Figure 5a show `100 × (1 − median(fused) / median(direct))`.
+The negative value at batch 24 means that fusion took 7.2% longer.
 
-For panel b, latency and throughput come from the same observation. At each
+For the throughput plot, latency and throughput come from the same observations. At each
 batch size we take the median time per image over seven rounds. Multiplying the median
 by the batch size gives the time to return the batch. Dividing 1,000 by the median gives
 the number of images per second.

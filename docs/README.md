@@ -8,6 +8,15 @@ and why moving a group boundary changes the image.
 
 ![The same prediction in two schedules. Blue outlines mark the 17 extra patches available when larger groups come first.](figures/regroup.svg)
 
+## Which part of the cache matters?
+
+The [tutorial](tutorial.md) reconstructs the time saved by an address range.
+The [worked example](cache-example.md#layouts) follows a key from the writer to the
+reader and shows when a second layout forces a copy. [Split attention](masks-and-fusion.md)
+uses the different lifetimes of content and position markers to skip unnecessary work.
+
+[Compare all nine methods](../README.md#nine-implementations-one-benchmark) · [Watch the video](https://joseph-mit.github.io/mind-the-cache/video.html) · [Open live interactive demo](https://mib.media.mit.edu/lpd-demo-tiBQ2IgQ_YzlxEQf/)
+
 ## How soon does replay save time?
 
 ![The first image bears the cost of recording the sampler. Replay recovers that cost at the fourth image in the estimate using median timings.](figures/payback.svg)

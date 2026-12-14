@@ -5,10 +5,9 @@ pareto_comparisons.json, pareto.pdf and pareto.png next to it. Points are labell
 with their step count and, when more than one CFG is present, their CFG.
 
 pareto_comparisons.json leads with the headline: released LPD at 20 steps vs optimized
-LPD at 32 steps (the ~242 vs ~248 ms question), with paired 95% intervals; the plot draws
-it as an arrow. "Same wait" allows optimized points up to --latency-tolerance slower (default 3%).
+LPD at 32 steps. The arrow connects these settings. The comparison uses paired 95% intervals. "Same wait" allows optimized points up to --latency-tolerance slower (default 3%).
 "Same FID" counts an optimized point whose paired FID difference has an
-upper 95% bound within --fid-margin, rather than comparing noisy point estimates.
+upper 95% bound within --fid-margin.
 """
 
 import argparse
@@ -175,8 +174,8 @@ def main(argv=None):
                 latency_tolerance=a.latency_tolerance,
                 comparisons=comparisons(stats, rows, a.fid_margin, a.latency_tolerance),
                 notes=[
-                    "headline: released LPD at 20 steps vs optimized LPD at 32 steps, the report question "
-                    "(about 242 vs 248 ms on the H20). Verdicts use the paired 95% intervals.",
+                    "Compare released LPD at 20 steps with optimized LPD at 32 steps. "
+                    "Use paired 95% intervals to judge each difference.",
                     "within_latency_budget (no slower than released) and within_fid_budget_point_estimate pick by "
                     "point estimates and are descriptive only.",
                     f"within_latency_tolerance: best-FID optimized point whose median latency is at most "

@@ -137,7 +137,7 @@ class Plate:
 
 def overview(data):
     """Follow a position in the released order as its cache row changes roles."""
-    p = Plate(339)
+    p = Plate(323)
     order = document("illustration")
     rank = np.argsort(order["spatial_order"]).reshape(16, 16)
     sizes = order["group_sizes"]
@@ -206,51 +206,23 @@ def overview(data):
         p.text(1, 149.5 + 17 * i, f"Step {15 + i}", 8.9, INK, True)
     p.box(230, 141, 82, 34, "none", INK, 0.9)
     p.line(1, 181, 395, 181)
-    p.title(1, 194, 3, "Prepare the writes and replay all 20 steps")
-    p.text(395, 194, "PyTorch attention  ·  H20", 8.95, GRAY, False, "right")
-    times = data["execution"]["modes"]
-    base = times["ordinary_normal"]["ms"]
-    prepared = times["prepared"]["ms"]
-    replay = times["step_graph"]["ms"]
-    scale = 392 / base
-    parts = [
-        (replay, BLUE, WHITE, "Generation", f"{replay:.2f} ms"),
-        (prepared - replay, LIGHT, INK, "Saved by replay", f"{prepared - replay:.1f} ms"),
-        (base - prepared, FOG, INK, "Saved by preparation", f"{base - prepared:.1f} ms"),
-    ]
-    x = 2
-    for time, color, ink, top, bottom in parts:
-        w = scale * time
-        p.box(x,206,w-1,28,color)
-        p.text(x+w/2,213,top,8.85,ink,True,"center")
-        p.text(x+w/2,226,bottom,10,ink,True,"center")
-        x += w
-    p.text(2,244,f"{base:.2f} ms eager",9.1,INK,True)
-    p.arrow(82,244,108,244)
-    p.text(117,244,f"{prepared:.2f} ms prepared",9.1,INK,True)
-    p.arrow(212,244,238,244)
-    p.text(246,244,f"{replay:.2f} ms with replay",9.1,BLUE,True)
-    p.text(394,244,f"{base/replay:.2f}×",11,BLUE,True,"right")
-    p.line(1, 254, 395, 254)
-    p.text(198,264,"Two alternatives to PyTorch attention, evaluated separately",9.45,GRAY,True,"center")
-
-    p.line(200, 275, 200, 324)
-    p.title(1, 281, 4, "Fuse projection and attention")
+    p.line(200, 188, 200, 250)
+    p.title(1, 194, 3, "Fuse projection and attention")
     for x, w, lab, bg, fg in [
         (2, 46, "Project", LIGHT, INK),
         (65, 56, "Copy", ROSE, RED),
         (138, 53, "Attend", LIGHT, INK),
     ]:
-        p.box(x, 292, w, 13, bg)
-        p.text(x + w / 2, 298.5, lab, 8.7, fg, True, "center")
-    p.arrow(50, 298, 63, 298)
-    p.arrow(123, 298, 136, 298)
-    p.box(2, 309, 189, 14, BLUE)
-    p.text(96.5, 316, "Project and attend in one kernel", 8.7, WHITE, True, "center")
-    p.title(210, 281, 5, "Skip masked pairs")
+        p.box(x, 205, w, 13, bg)
+        p.text(x + w / 2, 211.5, lab, 8.7, fg, True, "center")
+    p.arrow(50, 211, 63, 211)
+    p.arrow(123, 211, 136, 211)
+    p.box(2, 222, 189, 14, BLUE)
+    p.text(96.5, 229, "Project and attend in one kernel", 8.7, WHITE, True, "center")
+    p.title(210, 194, 4, "Split attention by visibility")
     for r in range(4):
         for c in range(7):
-            x, y = 210 + 7.1 * c, 292 + 8 * r
+            x, y = 210 + 7.1 * c, 205 + 8 * r
             skip = r < 2 and c >= 5
             p.box(
                 x,
@@ -262,9 +234,26 @@ def overview(data):
             )
             if skip:
                 p.line(x + 1, y + 6, x + 6, y + 1, GRAY, 0.7)
-    p.text(267, 296, "Tokens see known content.", 8.6, INK, True)
-    p.text(267, 308, "Markers can also see other", 8.6)
-    p.text(267, 319, "markers in their group.", 8.6)
+    p.text(267, 210, "Tokens see known content.", 8.6, INK, True)
+    p.text(267, 221, "Markers can also see other", 8.6)
+    p.text(267, 232, "markers in their group.", 8.6)
+    p.text(2, 245, "Only the marker keys and values expire.", 8.8, GRAY)
+    p.text(210, 245, "Slashes mark pairs the kernel skips.", 8.8, GRAY)
+    p.line(1, 254, 395, 254)
+    p.title(1, 266, 5, "Reuse the same plan for new images")
+    p.text(395, 266, "PyTorch attention on H20", 8.8, GRAY, False, "right")
+    modes = data["execution"]["modes"]
+    eager, prepared, replay = (modes[k]["ms"] for k in ("ordinary_normal", "prepared", "step_graph"))
+    for j, (title, value) in enumerate([
+        ("Eager execution", eager), ("Prepare the sampler", prepared), ("Replay all 20 steps", replay)
+    ]):
+        x = 1 + j * 136
+        ink = WHITE if j == 2 else INK
+        p.box(x, 276, 122, 32, [FOG, LIGHT, BLUE][j])
+        p.text(x + 61, 284, title, 8.8, ink, True, "center")
+        p.text(x + 61, 299, f"{value:.2f} ms", 11.1, ink, True, "center")
+        if j:
+            p.arrow(x - 13, 292, x - 2, 292)
     return p
 
 
@@ -281,7 +270,7 @@ def photographs():
 
 def addresses(data):
     """Map the highlighted positions to memory and compare paired timing blocks."""
-    p = Plate(257)
+    p = Plate(245)
     schedule = document("illustration")
     order = schedule["spatial_order"]
     ends = np.cumsum(schedule["group_sizes"])
@@ -335,40 +324,39 @@ def addresses(data):
     p.line(38, 213, 127, 213, BLUE, 1)
     p.text(1, 224, "Range", 9, BLUE, True)
     p.text(82, 224, "[8, 12)", 10, BLUE, True, "center")
-    p.text(1, 245, "Start at 8, stop before 12.", 8.8, GRAY)
+    p.text(1, 238, "Start at 8, stop before 12.", 8.8, GRAY)
     p.line(138, 147, 138, 254)
-    p.text(150, 152, "One image on H20", 10.2, INK, True)
-    p.text(394, 152, "Median time", 9, GRAY, True, "right")
-    times = {
-        (int(r["block"]), r["cell"]): float(r["request_ms"])
-        for r in rows("cache_requests.csv")
-        if r["run"] == "source20"
-    }
-    p.line(150, 240, 394, 240)
-    for j, (key, label, color) in enumerate(
-        [
-            ("released", "Released LPD", "#A5B6C9"),
-            ("HH-indexed", "Reusable cache, index list", MID),
-            ("HH-masked", "Reusable cache, range", BLUE),
-        ]
-    ):
-        sample = [times[k, key] for k in range(1, 8)]
-        y = 167 + j * 13
-        p.box(150, y - 3.7, 7.4, 7.4, color)
-        p.text(163, y, label, 9, INK, j == 2)
-        p.text(
-            394,
-            y,
-            f"{np.median(sample):.2f} ms",
-            9.5,
-            BLUE if j == 2 else INK,
-            j == 2,
-            "right",
-        )
-        for i, v in enumerate(sample):
-            p.box(154 + 35 * i + 8.7 * j, 240, 7.8, -v * 0.145, color)
-            if j == 1:
-                p.text(166.5 + 35 * i, 249, str(i + 1), 8.6, GRAY, False, "center")
+    p.text(150, 152, "Time per image on H20 (ms)", 9.85, INK, True)
+    p.text(395, 152, "Median", 8.8, GRAY, True, "right")
+    trials = [r for r in rows("cache_requests.csv") if r["run"] == "source20"]
+
+    def x_ms(ms):
+        return 251 + (ms - 140) * 0.70
+
+    for tick in (160, 200, 240):
+        x = x_ms(tick)
+        p.line(x, 161, x, 222, GRID, 0.55)
+        p.text(x, 230, str(tick), 8.6, GRAY, False, "center")
+    for j, (key, label, color) in enumerate([
+        ("released", "Released LPD", GRAY),
+        ("HH-indexed", "Reusable, indexed", MID),
+        ("HH-masked", "Reusable, ranges", BLUE),
+    ]):
+        sample = sorted(float(r["request_ms"]) for r in trials if r["cell"] == key)
+        y = 172 + j * 21
+        p.text(150, y, label, 9.15, INK, j == 2)
+        p.text(395, y, f"{np.median(sample):.2f} ms", 9.15, color if j == 2 else INK, True, "right")
+        stacks = []
+        for value in sample:
+            x = x_ms(value)
+            for dy in (0, -4.2, 4.2, -8.4, 8.4):
+                if all((x - x0) ** 2 + (dy - dy0) ** 2 > 16 for x0, dy0 in stacks):
+                    stacks.append((x, dy))
+                    p.dot(x, y + dy, 2.23, color)
+                    break
+            else:
+                raise ValueError("Request timings overlap")
+    p.text(150, 230, "Seven runs per method", 8.65, GRAY)
     return p
 
 
@@ -451,7 +439,7 @@ def readers(data):
 
 def layouts(data):
     """Separate the cost of a layout conversion from the effect of changing reuse."""
-    p = Plate(189)
+    p = Plate(152)
     p.title(1, 7, "a", "How far apart are two keys for one head?")
     p.text(395, 7, "Time per image on H20", 9, INK, True, "right")
     times = {
@@ -488,7 +476,36 @@ def layouts(data):
     p.text(1, 75, "Blue marks the keys of tokens 0 and 1.", 9.2, BLUE, True)
     p.text(395, 75, "Pink indicates a copy between layouts.", 9.2, RED, True, "right")
     p.line(1, 84, 395, 84)
-    p.title(1, 94, "b", "How does moving a pair earlier change the cache at step 4?")
+    p.title(1, 95, "b", "Cost of changing layout per image")
+    p.text(395, 95, "Median and paired 95% interval", 8.8, GRAY, False, "right")
+    p.text(2, 110, "Steps", 8.8, GRAY, True)
+    p.text(53, 110, "Matched layouts faster", 8.8, GRAY, True)
+    p.text(211, 110, "Time saved (ms)", 8.8, GRAY, True, "center")
+    for j, tick in enumerate((0, 5, 10, 15)):
+        x = 160 + 7 * tick
+        p.line(x, 118, x, 150, GRAY if j == 0 else GRID)
+    for i, key in enumerate(("source20", "confirm32")):
+        entry = data["layout_cost"][key]
+        y = 126 + 17 * i
+        low, high = entry["interval"]
+        ms = entry["penalty_ms"]
+        p.text(14, y, str(entry["steps"]), 9.2, INK, True, "center")
+        p.text(100, y, f"{entry['wins']} of {entry['blocks']} rounds", 9, INK, False, "center")
+        p.line(160, y, 160 + 7 * ms, y, LIGHT, 6)
+        p.line(160 + 7 * low, y, 160 + 7 * high, y, BLUE, 1.5)
+        for x in (low, high):
+            p.line(160 + 7 * x, y - 3, 160 + 7 * x, y + 3, BLUE, 0.85)
+        p.dot(160 + 7 * ms, y, 3.6, BLUE)
+        p.text(317, y, f"{ms:.2f} ms", 9.65, BLUE, True, "right")
+        p.text(395, y, f"[{low:.2f}, {high:.2f}]", 9.2, GRAY, False, "right")
+    return p
+
+
+def visits(data):
+    """Count visits to earlier rows under the two matched orders."""
+    p = Plate(103)
+    p.offset = -86
+    p.text(1, 94, "Moving two patches earlier adds one visit to the cache", 10.3, INK, True)
     p.dot(6, 109, 3.35, WHITE, INK)
     p.text(15, 109, "Patch predicted now", 9.25, INK, True)
     p.box(123, 105.6, 12, 6.8, BLUE)
@@ -696,85 +713,61 @@ def regroup(data):
 
 
 def sweep(data):
-    """Show the quality estimates at each measured step count and the cost of each writer."""
-    p = Plate(116)
-    trials = data["sweep"][:4]
-    budget = trials[1]["released"]
-
-    def x(ms):
-        return 26 + (ms - 110) * 0.90
-
-    def y(fid):
-        return 90 - (fid - 2.32) * 265
-
-    p.text(1, 7, "FID-50K", 9.2, INK, True)
-    p.text(48, 7, "Lower is better", 8.8, GRAY)
-    for col, marker, label, x0 in [
-        (BLUE, "o", "Range", 141),
-        (GRAY, "s", "Released", 191),
-    ]:
-        p.ax.plot(x0, 7, ls="none", marker=marker, ms=5.4, mfc=col, mec=WHITE, mew=0.3)
-        p.text(x0 + 6, 7, label, 8.7, col, True)
-    p.box(x(110), 17, x(budget) - x(110), 73, FOG)
-    p.line(x(budget), 16, x(budget), 91, RED, 0.85, (0, (3, 2)))
-    p.text(x(budget) + 5, 25, f"{budget:.0f} ms budget", 8.9, RED, True)
-    for fid in (2.35, 2.45, 2.55):
-        p.text(22, y(fid), f"{fid:.2f}", 8.45, GRAY, False, "right")
-        p.line(x(110), y(fid), x(350), y(fid), GRID, 0.45)
-    for t in (125, 175, 225, 275, 325):
-        p.text(x(t), 97, str(t), 8.5, GRAY, False, "center")
-    p.text(132, 111, "Time per image (ms)", 9.15, INK, True, "center")
-    for key, col, marker, ls in [
-        ("released", GRAY, "s", "--"),
-        ("range_ms", BLUE, "o", "-"),
-    ]:
-        points = [(x(r[key]), y(r["reported_fid"])) for r in trials]
-        p.ax.plot(
-            *zip(*points),
-            color=col,
-            ls=ls,
-            zorder=2.3 if key == "released" else 2.1,
-            lw=1.3,
-            marker=marker,
-            ms=5.7,
-            mec=WHITE,
-            mew=0.6,
-        )
-        for i, (a, b) in enumerate(points):
-            if key == "range_ms" and i == 1:
-                p.dot(a, b, 6.2, "none", BLUE)
-            dx, dy = (
-                [(11, -3), (-13, 6), (-2, -10), (13, 4)]
-                if key == "range_ms"
-                else [(11, -3), (8, -10), (5, -9), (-1, -10)]
-            )[i]
-            p.text(a + dx, b + dy, str(trials[i]["steps"]), 8.65, col, True, "center")
-    p.line(251, 1, 251, 115)
-    p.text(260, 7, f"Within {budget:.0f} ms?", 9.5, INK, True)
-    for a, name in [(273, "Steps"), (315, "Range"), (370, "FID-50K")]:
-        p.text(a, 24, name, 8.9, GRAY, True, "center")
-    for i, r in enumerate(trials):
-        cy = 40 + i * 21
-        focus = r["steps"] == 20
-        fits = r["range_ms"] <= budget
-        p.box(257, cy - 9, 138, 18, BLUE if focus else FOG if fits else ROSE)
-        for a, s in [
-            (273, str(r["steps"])),
-            (315, f"{r['range_ms']:.1f} ms"),
-            (370, f"{r['reported_fid']:.4f}"),
-        ]:
-            p.text(
-                a, cy, s, 9.2, WHITE if focus else INK if fits else RED, focus, "center"
-            )
+    """Separate the time saved at a fixed schedule from the effect of extra steps."""
+    p = Plate(133)
+    trials = [r for r in data["sweep"] if r["cfg"] == 4.8]
+    p.title(1, 7, "a", "Time per image on H20 (ms)")
+    p.title(214, 7, "b", "Change in FID with more steps")
+    p.line(207.5, 1, 207.5, 132)
+    for x, col, label, marker in [(11, GRAY, "Released LPD", "s"), (115, BLUE, "Our cache", "o")]:
+        p.ax.plot(x, 22, ls="none", marker=marker, ms=5.6, mfc=col, mec=WHITE, mew=0.3)
+        p.text(x + 6, 22, label, 9.1, col, True)
+    p.text(214, 22, "Negative values favor the longer schedule.", 8.7, GRAY)
+    x = lambda n: 23 + (n - 16) * 10.2
+    y = lambda ms: 100 - (ms - 120) * .285
+    limit = trials[1]["released"]
+    p.box(5, y(limit), 197, y(102) - y(limit), FOG)
+    p.line(5, y(limit), 202, y(limit), RED, .70, (0, (3, 2)))
+    p.text(201, y(limit) + 14, f"Budget {limit:.0f} ms", 8.3, RED, True, "right")
+    for r in trials:
+        p.text(x(r["steps"]), 113, str(r["steps"]), 8.75, GRAY, True, "center")
+    p.text(101, 127, "Prediction steps", 9.1, INK, True, "center")
+    for j, (key, color, marker) in enumerate((("released", GRAY, "s"), ("range_ms", BLUE, "o"))):
+        points = [(x(r["steps"]), y(r[key])) for r in trials]
+        p.ax.plot(*zip(*points), color=color, marker=marker, ms=5.7, mec=WHITE, mew=.55, lw=1.35, zorder=2)
+        offsets = [[(-1, -7.9), (-2, -9), (-2, -9), (0, -8)], [(0, 0), (1, 9), (5, 9), (0, -9)]]
+        for i, ((px, py), r) in enumerate(zip(points, trials)):
+            dx, dy = offsets[j][i]
+            if i == 0 and j == 1:
+                dx, dy = 0, -7.1
+            p.text(px + dx, py + dy, f"{r[key]:.1f}", 8.7, color, True, "center", bbox={"facecolor": "white" if py+dy < y(limit) else FOG, "edgecolor": "none", "pad": .25})
+    scale = lambda delta: 55 - 169 * delta
+    for delta in (.1, 0, -.1, -.2):
+        py = scale(delta)
+        p.line(239, py, 395, py, INK if not delta else GRID, .85 if not delta else .45)
+        label = f"{delta:+.1f}".replace("-", "−") if delta else "0"
+        p.text(235, py, label, 8.5, GRAY, False, "right")
+    for i, change in enumerate(data["step_contrasts"]):
+        px = 263 + 54 * i
+        low, high = change["delta_fid_ci"]
+        delta = change["delta_fid"]
+        color = BLUE if high < 0 else GRAY
+        p.line(px, scale(low), px, scale(high), color, 1.6)
+        for bound in (low, high):
+            p.line(px - 5, scale(bound), px + 5, scale(bound), color, 1)
+        p.dot(px, scale(delta), 3.5, color)
+        p.text(px, scale(high) - 7.5, f"{delta:+.3f}".replace("-", "−"), 8.8, color, True, "center", bbox={"facecolor": WHITE, "edgecolor": "none", "pad": 0.12})
+        p.text(px, 113, f"{change['before']} → {change['after']}", 8.65, INK, True, "center")
+    p.text(316, 127, "Paired 95% intervals", 9.1, INK, True, "center")
     return p
 
 
 def batch(data):
-    """Pair the timing rounds and compare throughput with waiting time for the entire batch."""
+    """Compare fusion with direct reading and show the wait for the entire batch."""
     p = Plate(159)
-    p.title(1, 7, "a", "One image at a time")
-    p.title(152, 7, "b", "How long does a batch take?")
-    p.line(144, 1, 144, 158)
+    p.title(1, 7, "a", "When does fusion help?")
+    p.title(168, 7, "b", "How long does a batch take?")
+    p.line(160, 1, 160, 158)
     sample = rows("reader_sweep.csv")
     names = (
         ("contiguous", "PyTorch", BLUE, "o"),
@@ -794,45 +787,46 @@ def batch(data):
             x, y, ls="none", marker=marker, ms=r, mfc=c, mec=WHITE, mew=0.4, zorder=3
         )
 
-    control, fused = times("contiguous", 1), times("fused_query", 1)
-    if control.keys() != fused.keys():
-        raise ValueError("Missing paired timing round")
-    p.text(1, 23, "Time saved by fusion (ms)", 9.05, GRAY)
-    zero = 113
-    p.line(2, zero, 140, zero, GRAY, 0.8)
-    for j, block in enumerate(sorted(control)):
-        saving = control[block] - fused[block]
-        h = saving * 3.28
-        x = 11.5 + 19.6 * j
+    p.text(1, 23, "Time saved vs. direct reading (%)", 8.9, GRAY)
+    zero = 84
+    p.line(2, zero, 157, zero, GRAY, 0.8)
+    for j, batch_size in enumerate(sorted({int(r["batch"]) for r in sample})):
+        direct = times("query_buffer_triton", batch_size)
+        fused = times("fused_query", batch_size)
+        if direct.keys() != fused.keys():
+            raise ValueError("Missing paired timing round")
+        saving = 100 * (1 - np.median(list(fused.values())) / np.median(list(direct.values())))
+        h = saving * 2
+        x = 10.5 + 22.6 * j
         c = BLUE if saving > 0 else RED
         p.box(x - 6.8, zero - max(h, 0), 13.6, abs(h), c)
         p.text(
             x,
             zero - h - (6.6 if h > 0 else -6.6),
             f"{saving:.1f}".replace("-", "−"),
-            8.35,
+            8.1,
             c,
             True,
             "center",
         )
-        p.text(x, 139, str(block), 8.6, GRAY, False, "center")
-    p.text(70, 153, "Paired round", 9, INK, True, "center")
-    p.text(152, 23, "Images per second", 8.8, GRAY)
+        p.text(x, 139, str(batch_size), 8.6, GRAY, False, "center")
+    p.text(79, 153, "Images per batch", 9, INK, True, "center")
+    p.text(168, 23, "Images per second", 8.8, GRAY)
     for j, (_, name, c, marker) in enumerate(names):
-        a = [249, 304, 356][j]
+        a = [255, 307, 355][j]
         symbol(a, 23, marker, c, 5.6)
         p.text(a + 6, 23, name, 8.65, INK)
 
     def coord(wait, rate):
-        return 171 + (wait - 265) * 0.33, 128 - (rate - 45) * 2.26
+        return 184 + (wait - 265) * 0.308, 128 - (rate - 45) * 2.26
 
     for rate in (50, 60, 70, 80):
         x, y = coord(265, rate)
-        p.text(166, y, str(rate), 8.5, GRAY, False, "right")
+        p.text(179, y, str(rate), 8.5, GRAY, False, "right")
         p.line(x, y, 274 if rate == 50 else 393, y, GRID, 0.5)
     for time in (300, 450, 600, 750, 900):
         p.text(coord(time, 45)[0], 139, str(time), 8.6, GRAY, False, "center")
-    p.text(281, 153, "Time to return the batch (ms)", 9, INK, True, "center")
+    p.text(289, 153, "Time to return the batch (ms)", 9, INK, True, "center")
     for key, name, col, marker in reversed(names):
         curve = {}
         for n in (16, 24, 32, 40, 48, 64):
@@ -1191,6 +1185,7 @@ def main():
         details = args.out / "panels"
         details.mkdir(exist_ok=True)
         tile_boundary(data).save(details, "tile_boundary", args.formats)
+        visits(data).save(details, "cache_visits", args.formats)
         feedback(data).save(details, "feedback", args.formats)
 
 

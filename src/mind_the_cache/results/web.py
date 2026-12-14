@@ -316,11 +316,75 @@ def feedback(data):
     return p
 
 
+def layouts(data):
+    """Order two tokens and three heads both ways, then show the four measured combinations."""
+    p = Graphic(615, "Matching readers and writers",
+                "The two diagonal cells avoid a layout conversion. In seven paired rounds the median "
+                "penalty for using different orders was 7.03 ms at 20 steps and 11.62 ms at 32.")
+    p.header("Cache layout", "One order for writing and reading",
+             "Matching the two orders lets attention read the keys and values where the GPU wrote them.")
+    p.text(46, 259, "Write order", 25, GRAY, "start", True)
+    p.text(236, 259, "Three heads (A, B, C) and two tokens (1, 2)", 23, GRAY, "start")
+    p.text(955, 250, "Read by head", 24, GRAY, bold=True)
+    p.text(1150, 250, "Read by token", 24, GRAY, bold=True)
+    medians = {(r["writer"], r["reader"]): float(r["median_ms"]) for r in table("h20_layout")}
+    for i, writer in enumerate(("head", "token")):
+        top = 285 + 106 * i
+        p.text(46, top + 48, f"By {writer}", 29, INK, "start", True)
+        order = ["A1", "A2", "B1", "B2", "C1", "C2"] if i == 0 else ["A1", "B1", "C1", "A2", "B2", "C2"]
+        for k, item in enumerate(order):
+            left = 236 + k * 96 + (k // (i + 2)) * 10
+            bg, fg = {"A": (BLUE, WHITE), "B": (ICE, BLUE), "C": (FOG, INK)}[item[0]]
+            p.rect(left, top, 91, 76, bg, 6)
+            p.text(left + 45, top + 49, item, 31, fg, bold=True)
+        for j, reader in enumerate(("head", "token")):
+            cx = 955 + 195 * j
+            bg, fg = (ICE, BLUE) if i == j else (ROSE, RED)
+            entrance(p.rect(cx - 91, top, 182, 76, bg, 7), 0.18 * (i + j))
+            p.text(cx, top + 34, f"{medians[writer, reader]:.2f} ms", 27, fg, bold=True)
+            p.text(cx, top + 62, "Shared" if i == j else "Copy", 21, fg)
+    p.line(46, 492, 1238, 492)
+    p.text(640, 537, "Median of three rounds on H20 at 20 steps. Each conversion moves 44.44 MiB per image.", 25, GRAY)
+    a, b = (data["layout_cost"][r] for r in ("source20", "confirm32"))
+    p.text(640, 581, f"In seven separate rounds, copies cost {a['penalty_ms']:.2f} ms at 20 steps "
+           f"and {b['penalty_ms']:.2f} ms at 32.", 27, BLUE, bold=True)
+    return p
+
+
+def deadline(data):
+    """Compare latency and quality against the same 16-step reference."""
+    trials = {r["steps"]: r for r in data["sweep"] if r["cfg"] == 4.8}
+    x, y = trials[16], trials[20]
+    change = data["step_contrasts"][0]
+    lo, hi = change["delta_fid_ci"]
+    p = Graphic(588, "Four extra prediction steps in less time",
+                "On one H20, 20 steps with our cache take less time than 16 with the released cache. "
+                "The paired interval for the change in FID lies below zero.")
+    p.header("Prediction schedule", "Four extra steps in less time",
+             "We timed each request through decoding. Lower FID means a closer match to real images.")
+    p.text(45, 256, "Generator", 24, GRAY, "start", True)
+    p.text(324, 256, "Time per image on H20", 24, GRAY, "start", True)
+    p.text(1152, 256, "FID", 24, GRAY, bold=True)
+    for i, (label, ms, score) in enumerate([("LPD · 16 steps", x["released"], x["reported_fid"]),
+                                            ("Ours · 20 steps", y["range_ms"], y["reported_fid"])]):
+        top = 283 + i * 95
+        width = ms * 4.05
+        p.text(45, top + 45, label, 30, INK, "start", True)
+        entrance(p.rect(324, top, width, 67, "url(#ocean)" if i else ICE, 7), 0.2 * i)
+        p.text(304 + width, top + 45, f"{ms:.2f} ms", 30, WHITE if i else BLUE, "end", True)
+        p.text(1152, top + 45, f"{score:.4f}", 33, BLUE if i else GRAY, bold=True)
+    p.line(45, 474, 1235, 474)
+    p.text(45, 534, f"{x['released'] - y['range_ms']:.2f} ms faster", 34, BLUE, "start", True)
+    p.text(1235, 534, f"FID fell by {abs(change['delta_fid']):.3f}  (paired 95% interval "
+           f"{-hi:.3f} to {-lo:.3f})", 28, BLUE, "end", True)
+    return p
+
+
 def build(data, out):
     out.mkdir(parents=True, exist_ok=True)
     for gpu in (False, True):
         navigation(gpu).save(out / ("gpu.svg" if gpu else "cpu.svg"))
-    for draw in (overview, replay, regroup, batches, boundary, transfer, feedback):
+    for draw in (overview, layouts, deadline, replay, regroup, batches, boundary, transfer, feedback):
         draw(data).save(out / f"{draw.__name__}.svg")
 
 

@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from mind_the_cache.cache.schedule import steps
-from mind_the_cache.results import experiments
+from mind_the_cache.results import comparisons, experiments
 from mind_the_cache.results.integrity import require
 
 DATA = files("mind_the_cache.results").joinpath("studies")
@@ -393,14 +393,24 @@ def analyze():
         key_error=key_error(),
         native_models=table("scaling"),
         variants=document("variants"),
+        layout_cost=comparisons.layout_cost(),
+        writers=comparisons.writer_comparisons(table("writer_matrix")),
+        schedule_search=comparisons.schedule_search(document("search512")),
     )
+    data["sampling"] = comparisons.sampling_times(data["variants"])
+    study = document("step_pairs")
+    data.update(comparisons.step_evidence(study, table("step_blocks"), table("step_digests")))
+    scores = {r["steps"]: r["fid"]["released"] for r in study["quality"]}
+    for r in data["sweep"]:
+        if r["cfg"] == 4.8:
+            require(round(scores[r["steps"]], 4) == r["reported_fid"], "Published FID differs from final run")
     data["highlights"] = experiments.highlights(data)
     data["payback"] = experiments.payback(data)
     return data
 
 
 def report(data):
-    lines = [
+    lines = comparisons.sampler_table(data) + [
         "## Sampler execution",
         "",
         "Each row summarizes six process medians on H20. "
@@ -504,12 +514,13 @@ def report(data):
         "",
         "## Step count",
         "",
-        "| Steps | Guidance | Released (ms) | Range (ms) | Wins / 30 | Reported FID |",
+        "| Steps | Guidance | Released (ms) | Our cache (ms) | Wins / 30 | Reported FID |",
         "| ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in data["sweep"]:
         fid = f"{r['reported_fid']:.4f}" if r["reported_fid"] is not None else "—"
         lines.append(f"| {r['steps']} | {r['cfg']} | {r['released']:.2f} | {r['range_ms']:.2f} | {r['wins']} | {fid} |")
+    lines += comparisons.quality_tables(data)
     search = data["search"]
     lines += [
         "",
@@ -662,6 +673,8 @@ def main():
     data = analyze()
     args.out.mkdir(parents=True, exist_ok=True)
     for name, records in [("table4", data["payback"]),
+                          ("sampling", data["sampling"]), ("writers", data["writers"]),
+                          ("step_pairs", data["step_pairs"]), ("schedule_search", data["schedule_search"]["decisions"]),
                           ("latency", [dict(method=k, **v) for k, v in data["latency"].items()]),
                           ("refinement", data["refinement"]["rows"]), ("winners", data["refinement"]["winners"])]:
         with (args.out / f"{name}.csv").open("w", newline="", encoding="utf8") as stream:

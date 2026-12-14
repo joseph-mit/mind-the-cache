@@ -201,7 +201,7 @@ def test_readme_graphics_are_reproducible(results, tmp_path):
     from mind_the_cache.results import web
 
     web.build(results, tmp_path)
-    expected = {"overview", "replay", "regroup", "batches", "boundary", "transfer", "feedback", "cpu", "gpu"}
+    expected = {"overview", "replay", "regroup", "batches", "boundary", "transfer", "feedback", "cpu", "gpu", "layouts", "deadline"}
     assert {p.stem for p in tmp_path.glob("*.svg")} == expected
     for path in tmp_path.glob("*.svg"):
         svg = ElementTree.parse(path)
@@ -232,7 +232,7 @@ def test_all_paper_figures_are_drawn_from_installed_records(tmp_path, monkeypatc
         "reader_transfer",
     }
     assert {p.stem for p in tmp_path.glob("*.pdf")} == names
-    assert {p.stem for p in (tmp_path / "panels").glob("*.pdf")} == {"feedback", "tile_boundary"}
+    assert {p.stem for p in (tmp_path / "panels").glob("*.pdf")} == {"feedback", "tile_boundary", "cache_visits"}
     for name in names:
         assert (tmp_path / f"{name}.pdf").read_bytes().startswith(b"%PDF-")
 

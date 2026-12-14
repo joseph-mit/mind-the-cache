@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1280 588" width="1280" height="588">
+  <title>Four extra prediction steps in less time</title>
+  <desc>On one H20, 20 steps with our cache take less time than 16 with the released cache. The paired interval for the change in FID lies below zero.</desc>
+  <defs>
+    <linearGradient id="ocean" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#103783" />
+      <stop offset="60%" stop-color="#185ac1" />
+      <stop offset="100%" stop-color="#5296ff" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1280" height="588" rx="0" fill="#ffffff" />
+  <text x="640" y="57" fill="#4d5f77" font-size="19" text-anchor="middle" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="4">PREDICTION SCHEDULE</text>
+  <text x="640" y="134" fill="#1d1d1f" font-size="61" text-anchor="middle" font-weight="400" font-family="Georgia, Times New Roman, Liberation Serif, serif" letter-spacing="-1">Four extra steps in less time</text>
+  <text x="640" y="188" fill="#4d5f77" font-size="27" text-anchor="middle" font-weight="400" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">We timed each request through decoding. Lower FID means a closer match to real images.</text>
+  <text x="45" y="256" fill="#4d5f77" font-size="24" text-anchor="start" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">Generator</text>
+  <text x="324" y="256" fill="#4d5f77" font-size="24" text-anchor="start" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">Time per image on H20</text>
+  <text x="1152" y="256" fill="#4d5f77" font-size="24" text-anchor="middle" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">FID</text>
+  <text x="45" y="328" fill="#1d1d1f" font-size="30" text-anchor="start" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">LPD · 16 steps</text>
+  <rect x="324" y="283" width="703.877" height="67" rx="7" fill="#d6e6ff">
+    <animate attributeName="opacity" values="0.25;1" dur="0.45s" begin="0.00s" fill="freeze" />
+  </rect>
+  <text x="1007.88" y="328" fill="#103f9e" font-size="30" text-anchor="end" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">173.80 ms</text>
+  <text x="1152" y="328" fill="#4d5f77" font-size="33" text-anchor="middle" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">2.5606</text>
+  <text x="45" y="423" fill="#1d1d1f" font-size="30" text-anchor="start" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">Ours · 20 steps</text>
+  <rect x="324" y="378" width="625.502" height="67" rx="7" fill="url(#ocean)">
+    <animate attributeName="opacity" values="0.25;1" dur="0.45s" begin="0.20s" fill="freeze" />
+  </rect>
+  <text x="929.502" y="423" fill="#ffffff" font-size="30" text-anchor="end" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">154.45 ms</text>
+  <text x="1152" y="423" fill="#103f9e" font-size="33" text-anchor="middle" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">2.3613</text>
+  <line x1="45" y1="474" x2="1235" y2="474" stroke="#cfdae9" stroke-width="2" />
+  <text x="45" y="534" fill="#103f9e" font-size="34" text-anchor="start" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">19.35 ms faster</text>
+  <text x="1235" y="534" fill="#103f9e" font-size="28" text-anchor="end" font-weight="600" font-family="Arial, Liberation Sans, sans-serif" letter-spacing="0">FID fell by 0.199  (paired 95% interval 0.141 to 0.257)</text>
+</svg>

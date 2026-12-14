@@ -41,11 +41,15 @@
   "schedule_blocks.csv": "bd348eefd74c90cae90d5f9e92d1cad80fdc18390bb1fdb42586c2d773453ed9",
   "schedule_draws.csv": "e643d040ac08039062c12494e3f3bc5d7443b5df99f9df75e7689f02a2f46a4b",
   "schedules.json": "1b5720d3a719d39e0a7644a682311431e7c22d1a8efe7b395b2ed6c701cc6667",
+  "search512.json": "db9deb85d6b02cfd110aa5b36951120e8be1ac39cecf90475b31ab54bc9c52b0",
   "source_changes.json": "8d30f8a9aba2e5205d6c1e934b1122bf74573903c97c31e39ffbaf46fe4399d6",
   "step_blocks.csv": "067e72d4549f5d8cd644c84c3f6f30b9de4decd02a8593eaf17ca17edd73611f",
+  "step_digests.csv": "db46f675e8fece25ec61688fc26570c670a914c0b82d015ed02de03443dab3a8",
+  "step_pairs.json": "864cd2d39429588ecffcf635978d140c6f01cd353c0b551e0998db7fde00b796",
   "step_quality.csv": "a78be853a827ce4c7c1ce78dc2a6af2e366322e583bbe377603c87f1ecb7c44d",
   "tile_blocks.json": "fc4a7ea385c69e2e3edf870790315cbede5e8fad84349acb71f745f85aa58159",
   "traces.csv": "ad9fa9cb61d9f3e38e3845fe378e60ade95d1e007377cf39514dc8bd330651d0",
   "transfer_checks.json": "5ca92c926bd887ea632bc1540fc220829246c0f8d8af72850a20d792b1b8be56",
-  "variants.json": "14c2dddecad6c6b825f94f57d649e12dfaaf71444479ab5cb1751bd0b97b13e7"
+  "variants.json": "14c2dddecad6c6b825f94f57d649e12dfaaf71444479ab5cb1751bd0b97b13e7",
+  "writer_matrix.csv": "ff8243da9789378bff989f0c6ec3069f59c2ac3e641452f25f96b3a305725a2d"
 }
